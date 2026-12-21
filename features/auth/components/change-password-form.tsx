@@ -1,7 +1,7 @@
 "use client"
 
 import { useActionState, useEffect, useRef } from "react"
-import { toast } from "sonner"
+import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -13,11 +13,9 @@ export function ChangePasswordForm() {
   const formRef = useRef<HTMLFormElement>(null)
   const errors = state && !state.ok ? state.fieldErrors : undefined
 
+  useSuccessToast(state, (saved) => saved)
   useEffect(() => {
-    if (state?.ok) {
-      toast.success("Password changed.")
-      formRef.current?.reset()
-    }
+    if (state?.ok) formRef.current?.reset()
   }, [state])
 
   const fields = [

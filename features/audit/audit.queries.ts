@@ -3,8 +3,8 @@ import { requireRole, requireUser } from "@/lib/dal/user"
 import { rolesFor } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
 import type { Json } from "@/lib/supabase/database.types"
+import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
 
-export const AUDIT_PAGE_SIZE = 25
 
 export type AuditAction = "create" | "update" | "delete" | "status_change"
 
@@ -59,34 +59,27 @@ function toEntry(r: Row): AuditEntry {
   }
 }
 
-export type AuditFilters = { table?: string; action?: AuditAction; page?: number }
+export type AuditFilters = { table?: string; action?: AuditAction; limit?: number }
 
 /** Admin's Transaction logs page: every change on every table, newest first. */
 export async function listAuditLogs(filters: AuditFilters) {
   await requireRole(rolesFor("auditLogs.view"))
   const supabase = await createClient()
 
-  const page = Math.max(1, filters.page ?? 1)
-  const from = (page - 1) * AUDIT_PAGE_SIZE
+  const limit = Math.min(Math.max(1, filters.limit ?? LIST_PAGE_SIZE), LIST_MAX_ROWS)
   let query = supabase
     .from("audit_logs")
     .select(COLUMNS, { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    .range(from, from + AUDIT_PAGE_SIZE - 1)
+    .range(0, limit - 1)
   if (filters.table) query = query.eq("table_name", filters.table)
   if (filters.action) query = query.eq("action", filters.action)
 
   const { data, error, count } = await query
   if (error) throw new Error(`Could not load the transaction logs: ${error.message}`)
 
-  const total = count ?? 0
-  return {
-    entries: (data as Row[]).map(toEntry),
-    total,
-    page,
-    pageCount: Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE)),
-  }
+  return { entries: (data as Row[]).map(toEntry), total: count ?? 0 }
 }
 
 /** Tables that appear in the log, for the filter. */

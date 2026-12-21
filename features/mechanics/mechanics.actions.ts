@@ -1,0 +1,112 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { z } from "zod"
+import type { ActionResult, Saved } from "@/lib/action-result"
+import { rolesFor } from "@/lib/dal/permissions"
+import { requireRole } from "@/lib/dal/user"
+import { createClient } from "@/lib/supabase/server"
+import { createMechanicSchema, updateMechanicSchema } from "./mechanics.schema"
+
+const TEXT_FIELDS = ["firstName", "lastName", "position", "phone", "hireDate", "dailyRate"] as const
+
+/** What the user typed, to refill the form after an error. */
+function typedValues(formData: FormData): Record<string, string> {
+  const values: Record<string, string> = {}
+  for (const key of TEXT_FIELDS) values[key] = String(formData.get(key) ?? "")
+  values.isActive = formData.get("isActive") === "on" ? "on" : ""
+  return values
+}
+
+type DbError = { code?: string; message: string }
+
+function dbProblem(error: DbError, values: Record<string, string>): ActionResult<never> {
+  if (error.code === "42501") return { ok: false, error: "You are not allowed to do this.", values }
+  console.error(`Mechanic save failed: ${error.code ?? "unknown"}.`)
+  return { ok: false, error: "The mechanic could not be saved. Try again.", values }
+}
+
+function invalid(error: z.ZodError, values: Record<string, string>): ActionResult<never> {
+  return { ok: false, error: "Check the fields below.", fieldErrors: z.flattenError(error).fieldErrors, values }
+}
+
+export async function createMechanic(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("mechanics.manage"))
+  const values = typedValues(formData)
+
+  const parsed = createMechanicSchema.safeParse(values)
+  if (!parsed.success) return invalid(parsed.error, values)
+  const input = parsed.data
+
+  const supabase = await createClient()
+  const { error } = await supabase.from("employees").insert({
+    employee_type: "field",
+    employee_no: "", // the database fills in the next MEC- number
+    first_name: input.firstName,
+    last_name: input.lastName,
+    field_position: input.position,
+    phone: input.phone,
+    hire_date: input.hireDate,
+    daily_rate: input.dailyRate,
+  })
+  if (error) return dbProblem(error, values)
+
+  revalidatePath("/mechanics")
+  return { ok: true, data: { message: `${input.firstName} ${input.lastName} was added.`, next: "/mechanics" } }
+}
+
+export async function updateMechanic(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("mechanics.manage"))
+  const values = typedValues(formData)
+
+  const id = z.uuid().safeParse(formData.get("id"))
+  if (!id.success) return { ok: false, error: "Mechanic not found.", values }
+
+  const parsed = updateMechanicSchema.safeParse({ ...values, isActive: values.isActive === "on" })
+  if (!parsed.success) return invalid(parsed.error, values)
+  const input = parsed.data
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("employees")
+    .update({
+      first_name: input.firstName,
+      last_name: input.lastName,
+      field_position: input.position,
+      phone: input.phone,
+      hire_date: input.hireDate,
+      daily_rate: input.dailyRate,
+      is_active: input.isActive,
+    })
+    .eq("id", id.data)
+    .eq("employee_type", "field")
+    .is("deleted_at", null)
+    .select("id")
+  if (error) return dbProblem(error, values)
+  if (!data?.length) return { ok: false, error: "Mechanic not found.", values }
+
+  revalidatePath("/mechanics")
+  return { ok: true, data: { message: `${input.firstName} ${input.lastName} was updated.`, next: "/mechanics" } }
+}
+
+/** Soft delete: the record stays (repair orders and the history still point at it) but disappears from the lists. */
+export async function deleteMechanic(rawId: string): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("mechanics.manage"))
+
+  const id = z.uuid().safeParse(rawId)
+  if (!id.success) return { ok: false, error: "Mechanic not found." }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("employees")
+    .update({ deleted_at: new Date().toISOString(), is_active: false })
+    .eq("id", id.data)
+    .eq("employee_type", "field")
+    .is("deleted_at", null)
+    .select("id")
+  if (error) return dbProblem(error, {})
+  if (!data?.length) return { ok: false, error: "Mechanic not found." }
+
+  revalidatePath("/mechanics")
+  return { ok: true, data: { message: "The mechanic was deleted.", next: "/mechanics" } }
+}

@@ -3,12 +3,13 @@
 import Link from "next/link"
 import { useActionState, useState } from "react"
 import { UserPlus } from "lucide-react"
+import { FieldText } from "@/components/layout/field-text"
 import { SelectField } from "@/components/layout/select-field"
+import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { TemporaryPasswordBox } from "@/components/layout/temporary-password-box"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { registerEmployee, updateEmployee } from "@/features/employees/employees.actions"
@@ -17,22 +18,6 @@ import { ROLE_HELP, ROLE_LABELS, ROLE_VALUES } from "@/lib/auth/roles"
 
 type Errors = Record<string, string[]> | undefined
 type Values = Record<string, string> | undefined
-
-function FieldText({
-  name, label, errors, defaultValue, type = "text", autoComplete, description, required,
-}: {
-  name: string; label: string; errors: Errors; defaultValue?: string; type?: string
-  autoComplete?: string; description?: string; required?: boolean
-}) {
-  return (
-    <Field data-invalid={Boolean(errors?.[name])}>
-      <FieldLabel htmlFor={name}>{label}{required ? <span className="text-destructive"> *</span> : null}</FieldLabel>
-      <Input id={name} name={name} type={type} autoComplete={autoComplete ?? "off"} defaultValue={defaultValue} aria-invalid={Boolean(errors?.[name])} />
-      {description ? <FieldDescription>{description}</FieldDescription> : null}
-      <FieldError errors={errors?.[name]?.map((message) => ({ message }))} />
-    </Field>
-  )
-}
 
 /** The employee fields, shared by the registration and edit forms. */
 function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) {
@@ -62,6 +47,7 @@ function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) 
 
 function RegisterEmployeeFormInner({ onAnother }: { onAnother: () => void }) {
   const [state, action, pending] = useActionState(registerEmployee, null)
+  useSuccessToast(state, (done) => ({ message: `${done.fullName} was registered as ${done.employeeNo}.` }))
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const values = state && !state.ok ? state.values : undefined
   const [createLogin, setCreateLogin] = useState(true)
@@ -161,6 +147,7 @@ export function RegisterEmployeeForm() {
 
 export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
   const [state, action, pending] = useActionState(updateEmployee, null)
+  useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
   const values: Record<string, string> = typed ?? {

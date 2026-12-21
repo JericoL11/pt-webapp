@@ -12,7 +12,7 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
 5. **Actions** `features/<module>/<module>.actions.ts`: `'use server'`; `create…`, `update…`, `delete…` (soft);
    each starts with `requireRole([...])`, `safeParse`s input, returns `ActionResult`, revalidates the list path.
    Status changes call `rpc('transition_status', …)`.
-6. **Components** `features/<module>/components/`: `<module>-columns.tsx`, `<module>-table.tsx`,
+6. **Components** (follow `design-system.md`) `features/<module>/components/`: `<module>-columns.tsx`, `<module>-table.tsx`,
    `<module>-form.tsx` (one form for create and edit), `<module>-details.tsx` if it has a details page.
 7. **Pages** under `app/(app)/<module>/`: `page.tsx` (list), `new/page.tsx`, `[id]/edit/page.tsx`, and
    `[id]/page.tsx` with **Details · History** tabs where the module has a details page. Data inside `<Suspense>`.
@@ -21,3 +21,23 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
 10. **Verify**: `npm run lint` and `npm run build` pass; click through as each role (Admin, Manager, Service Admin,
     Staff); confirm RLS blocks what the UI hides; check the History tab shows create/update entries.
 11. **Commit** on the feature branch: `<Feature>: <what changed>`; merge to `main` when the step is done.
+
+## Shared building blocks (use these, do not rebuild them)
+
+Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module. It reuses:
+
+- `components/layout/field-text.tsx` (`FieldText`): labelled input with helper text and field error.
+- `components/layout/select-field.tsx` (`SelectField`): every dropdown; never a bare `<select>`.
+- `components/layout/load-more.tsx` (`LoadMore`): lazy loading of list rows (first 20, then 20 more as you scroll, via `?limit=`); `page-header.tsx`, `page-skeleton.tsx`: list page chrome.
+- Filters on a list use `ListFilters` + `FilterSubmit` (`components/layout/list-filters.tsx`): client-side navigation, so the sidebar and layout do not reload, with a Search spinner and faded rows while loading. Never a plain `<form>`.
+- `components/layout/page-loading.tsx` (`PageLoading`) and `loading-pill.tsx` (`LoadingPill`): the one "Loading…" pill while changing page, from the click until the data has loaded (`PageSkeleton` shows the same pill). `PageLoading` lives in the `(app)` layout, so modules get it without doing anything.
+- `components/layout/full-screen-loading.tsx` (`FullScreenLoading`): the one blue full-screen loading page, used by sign-in and the signed-in shell.
+- `components/layout/record-tabs.tsx` (`RecordTabs`): URL tabs such as `?tab=history`.
+- `features/audit/record-history.tsx` (`RecordHistory`): the History tab (who created, last changed, every change).
+- `lib/zod-fields.ts` (`text`, `optionalText`, `optionalDate`, `optionalMoney`): Zod pieces for form fields.
+- `lib/format.ts` (`formatDate`, `formatMoney`): "Dec 21, 2026" and "₱1,234.50".
+- `lib/search-params.ts` (`firstParam`, `limitParam`, `oneOf`, `listHref`, `LIST_PAGE_SIZE`): read filters and the row limit from `searchParams`, build list links.
+
+Pay or other restricted columns are read in a separate query, only for roles that may see them, so they are
+never sent to the browser of anyone else. Soft delete sets `deleted_at` (and `is_active = false`) behind an
+`AlertDialog` confirmation; the History keeps the record's entries.

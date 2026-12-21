@@ -2,9 +2,9 @@ import "server-only"
 import { requireRole } from "@/lib/dal/user"
 import { rolesFor, type AppRole } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
+import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
 
-export const USERS_PAGE_SIZE = 20
-const MAX_ROWS = 500 // tens of logins: read once, then filter and page in the server
+const MAX_ROWS = LIST_MAX_ROWS // tens of logins: read once, then filter and cut to the requested size
 
 export type UserRow = {
   id: string
@@ -18,7 +18,7 @@ export type UserRow = {
   jobTitle: string | null
 }
 
-export type UserFilters = { q?: string; role?: AppRole; status?: "active" | "inactive"; page?: number }
+export type UserFilters = { q?: string; role?: AppRole; status?: "active" | "inactive"; limit?: number }
 
 type EmployeeEmbed = { employee_no: string; first_name: string; last_name: string; email: string | null; job_title: string | null }
 
@@ -61,7 +61,5 @@ export async function listUsers(filters: UserFilters) {
   if (filters.status === "inactive") rows = rows.filter((r) => !r.isActive)
 
   const total = rows.length
-  const pageCount = Math.max(1, Math.ceil(total / USERS_PAGE_SIZE))
-  const page = Math.min(Math.max(1, filters.page ?? 1), pageCount)
-  return { rows: rows.slice((page - 1) * USERS_PAGE_SIZE, page * USERS_PAGE_SIZE), total, page, pageCount }
+  return { rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
 }

@@ -1,0 +1,156 @@
+# Design system rules
+
+How every screen in the PT Cebu app looks and behaves. Follow this when building a module, and keep it
+current: if you add a shared component or change a convention, update this file in the same commit.
+Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference implementation. The clickable mock-up of every
+screen is the "PT Cebu fleet service app skeleton" canvas. Related: `.claude/skills/shadcn/SKILL.md` (how to add shadcn
+components), `module-checklist.md`. Data tables use TanStack Table; charts use shadcn charts (Recharts).
+
+## 1. Principles
+
+1. **Consistent before clever.** The same job looks and works the same everywhere: one list pattern, one form
+   pattern, one way to confirm, one way to say "saved".
+2. **Compose, do not copy.** Build screens from `components/ui` (shadcn) and the shared pieces in section 4.
+   If you are about to copy markup from another module, it belongs in a shared component instead.
+3. **Plain words.** Users are shop staff, not developers. Short sentences, no jargon, no database terms.
+4. **Never rely on color alone.** Status always shows its word; icons that act always have an `aria-label`.
+5. **The server decides.** The UI hides what a role cannot use (`can()`), but `requireRole()` and RLS enforce it.
+
+## 2. Foundations (tokens live in `app/globals.css`; never hard-code a hex in a component)
+
+| Role | Token / class | Use |
+|---|---|---|
+| Brand | `bg-primary` / `text-primary` (navy `#1E3A5F`) | Primary buttons, links, focus ring, active tab |
+| Accent | amber `#F59E0B` (`sidebar-primary`, `chart-2`) | Sidebar active bar, one highlight per screen at most |
+| Sidebar | `#0F2742` (`bg-sidebar`) | The app navigation only |
+| Surfaces | `bg-background`, `bg-card`, `bg-muted` | Page, panels, subtle blocks |
+| Text | `text-foreground`, `text-muted-foreground` | Body, helper text and secondary lines |
+| Danger | `text-destructive`, `variant="destructive"` | Delete, errors. Never for normal actions |
+| Borders | `border`, `border-input`, `ring-ring` | Tables, inputs, focus |
+
+- **Type:** Geist Sans for everything, Geist Mono (`font-mono text-xs`) only for codes such as `MEC-0001`.
+  Page title `text-2xl font-semibold tracking-tight` (via `PageHeader`); section title `text-base font-semibold`;
+  helper text `text-sm text-muted-foreground`.
+- **Radius and spacing:** use the theme radius (`rounded-md`/`rounded-lg`, set by `--radius`). Vertical rhythm is
+  `space-y-6` between page sections, `space-y-4` inside a section, `gap-5` between form fields, `gap-2` between buttons.
+- **Width:** forms are `max-w-2xl`; tables use the full content width; never center a form on a wide page.
+- **Icons:** `lucide-react` only, 16px inside buttons (the Button handles size). Icon-only buttons need `aria-label`.
+- **Dark mode:** tokens exist, but light is the supported theme for now. Do not add `dark:` overrides by hand.
+- **Sidebar:** dark navy with lucide icons and collapsible groups (Overview, Operations, Finance, Administration), count
+  badges, and the active item marked with an amber bar. Groups and items are filtered by role with `can()`.
+- **Status badges** (the same colors in the app and in Excel exports): Pending amber · Completed green · Cancelled red ·
+  Paid green · Partial orange · Unpaid red · Warranty blue · VIP "★ VIP" in a yellow outline. Always show the word.
+
+## 3. Language and formats
+
+- Sentence case everywhere ("Add mechanic", not "Add Mechanic"). Buttons start with a verb: Add, Save changes,
+  Delete, Cancel, Search, Clear. The page's main action is "Add <thing>"; the form's submit repeats it.
+- Money `formatMoney()` → `₱1,234.50`, right-aligned in tables (`text-right tabular-nums`). Dates `formatDate()` →
+  `Dec 21, 2026`. Date and time of an event: Asia/Manila. Missing values show an em dash `—`, never "null".
+- Codes and numbers: `MEC-0001`, `EMP-0001` in `font-mono text-xs`.
+- Status words: Active / Inactive for people and records; Pending, Completed, Cancelled for workflow;
+  Paid, Partial, Unpaid for payments. Badges: `secondary` for the normal state, `outline` for the quiet one.
+- Toast wording: `"<Name> was added."`, `"<Name> was updated."`, `"The <thing> was deleted."`. Errors say what to do:
+  "The mechanic could not be saved. Try again."
+
+## 4. Shared building blocks (use these; add to this list when you create one)
+
+| Need | Use | Where |
+|---|---|---|
+| Page title row + actions | `PageHeader` | `components/layout/page-header.tsx` |
+| Loading shape for a page | `PageSkeleton` inside `<Suspense>` | `components/layout/page-skeleton.tsx` |
+| Dropdown (never a bare `<select>`) | `SelectField` | `components/layout/select-field.tsx` |
+| Labelled text input with error | `FieldText` | `components/layout/field-text.tsx` |
+| Filter form on a list (Search spinner, results fade while loading, no full page reload) | `ListFilters` + `FilterSubmit` | `components/layout/list-filters.tsx` |
+| The one "Loading…" pill: from the click on a link until the new page's data has loaded (`PageLoading` in the layout, `LoadingPill` inside `PageSkeleton`; do not add per page) | `PageLoading`, `LoadingPill` | `components/layout/page-loading.tsx`, `loading-pill.tsx` |
+| The one full-screen loading page (blue): signing in, opening the app, reloading | `FullScreenLoading` (`AppLoading` wraps it) | `components/layout/full-screen-loading.tsx`, `app-shell.tsx` |
+| Rows that load as you scroll | `LoadMore` + `?limit=` (`limitParam`, `listHref`) | `components/layout/load-more.tsx`, `lib/search-params.ts` |
+| Tabs that live in the URL | `RecordTabs` (`?tab=history`) | `components/layout/record-tabs.tsx` |
+| History tab for any record | `RecordHistory` | `features/audit/record-history.tsx` |
+| Success toast + go next | `useSuccessToast` with the action's `Saved` result | `components/layout/use-success-toast.ts` |
+| One-time secret (temporary password) | `TemporaryPasswordBox` | `components/layout/temporary-password-box.tsx` |
+| Money and date text | `formatMoney`, `formatDate` | `lib/format.ts` |
+| Form field validation pieces | `text`, `optionalText`, `optionalDate`, `optionalMoney` | `lib/zod-fields.ts` |
+
+## 5. Patterns
+
+**Page routes** (every module):
+
+| Route | Page | Notes |
+|---|---|---|
+| `/x` | List, the main page | Title, short description, primary "Add …" button top-right, search and filters, table. Rows load as you scroll (`LoadMore`, `?limit=`), no page numbers |
+| `/x/new` | Create form | Breadcrumb, card form in sections, Cancel and Save in the footer |
+| `/x/[id]/edit` | Update form | The same `<module>-form.tsx` as create, prefilled |
+| `/x/[id]` | Details (Customers and Repair orders only) | Read-only, tabs **Details · History**, actions in the header. Customers edit in a Dialog (`?edit=1`) |
+
+Status is never a form field: it changes only through the workflow buttons. Every async section has a `<Suspense>`
+fallback shaped like the content (shadcn `Skeleton`); use `loading.tsx` only where the whole page waits.
+
+**List page** (`/x`): `PageHeader` (title, one-line description, primary "Add …" button only for roles that can
+add) → filter bar `ListFilters` (search `Input`, `SelectField`s, Search button, Clear link when a filter is active) → table
+in a bordered rounded container → `LoadMore`. Hide secondary columns on small screens (`hidden md:table-cell`).
+Columns restricted by role (pay, margins) are not selected for other roles at all. Empty result: a dashed box
+saying "No <things> match."; never an empty table.
+
+**Create / edit form**: one `<module>-form.tsx` for both, a Client Component with `useActionState`. Sections with
+an `h2`, `FieldGroup`, two-column grid `sm:grid-cols-2`, required marked with a red `*`, helper text under the
+field, errors under the field, a general error as `role="alert"` above the buttons. Footer: submit button (disabled
+with `Spinner` while `pending`, label changes to "Saving…") and a `Cancel` outline button back to the list. The
+action returns `Saved`; the form calls `useSuccessToast(state, (saved) => saved)`. Keep what the person typed after
+an error (`values` in the action result). Status is a `Switch` on edit only, never on create.
+
+**Edit page with history**: `PageHeader` (name, number, destructive action on the right) → `RecordTabs`
+(Details · History) → form or `RecordHistory`. Records with a real details page (Customers, Repair orders) use the
+`/x/[id]` route above instead; its History tab is the same `RecordHistory`.
+
+**Destructive actions**: `AlertDialog` with the consequence in plain words and a destructive confirm button. Prefer
+"switch off" (Active/Inactive) over delete; workflow actions such as Cancel confirm the same way, and Cancel asks for a reason; delete is a soft delete and the History keeps the record. A delete
+from a record's own page is called directly from the confirm button (`startTransition` + `await action(id)`), then
+`toast.success` and `router.push` in that handler: after it succeeds Next re-renders the page, which no longer has
+the record (a 404), so a toast driven by form state would never show. Copy `delete-mechanic-button.tsx`.
+
+**Feedback**: success → toast after the save (`sonner`); validation → inline under the field; failure of the whole
+action → inline at the top of the form; background failure → `toast.error`. Never `alert()`.
+
+**Loading**: every request-time section is inside `<Suspense>` with a skeleton shaped like the content. Never
+block the layout on data.
+**Loading icon**: anything the person clicks that takes time shows feedback at once, never a frozen screen, and there is
+**exactly one loading indicator for one wait**. Three kinds, each used for one job:
+1. **Full-screen loading page** (`FullScreenLoading`: navy background, logo, spinner, "Loading your workspace…"): signing in,
+   opening the app, and reloading. Signing in shows this same page on top of the login form, and the signed-in shell shows it
+   (`AppLoading`) until the session has loaded, so going from one to the other changes nothing on screen. Always the blue
+   one: never a white or blurred overlay. The sidebar and the page then appear together, with the "Welcome back, <name>." toast.
+2. **The "Loading…" pill** (`LoadingPill`): changing page inside the app. `PageLoading` (in the layout) shows it from the click;
+   `PageSkeleton` shows the same pill, in the same place, while the new page's data loads. Next changes the address as soon as the
+   page's skeleton appears, so the pill must live in the skeleton too, or it would vanish while the data is still coming. Do not
+   add a second spinner for the same navigation (none on the sidebar item, no top bar, none beside the skeleton shapes).
+3. **Inline spinners** for one control: a submit `Button` shows a `Spinner` and is disabled (`pending`); a list filter shows it in
+   `FilterSubmit` and fades the old rows (`aria-busy`); `LoadMore` shows "Loading…".
+
+**Role-aware UI**: hide with `can(role, permission)`, enforce with `requireRole(rolesFor(permission))` in the page,
+the query and the action, and let RLS be the last word. A forbidden page shows the "no access" screen.
+
+## 6. Accessibility and responsiveness
+
+- Every input has a visible `<label>`; errors link with `aria-invalid`; focus rings are never removed.
+- Lists and filters work with the keyboard; dropdowns support type-ahead (Radix Select does).
+- Check each new screen at 1280px wide and at 390px wide (sidebar becomes a slide-out menu).
+- Do not put essential actions only in hover states.
+- Buttons and links are at least 40px tall.
+
+## 7. Adding or changing a component
+
+1. Look in `components/ui` and the table above first. Add a shadcn component with `npx shadcn@latest add <name>`.
+2. A new shared piece goes in `components/layout` (app-wide) or `features/<module>/components` (one module). If a
+   second module needs it, move it to `components/layout`.
+3. It takes data and callbacks as props, knows nothing about Supabase, and has no hard-coded colors or copy.
+4. Update the table in section 4 and, if it changes how a module is built, `module-checklist.md`.
+5. Verify in a real browser against the local stack: a screenshot, keyboard use, a narrow screen, and each role.
+
+## 8. Do and do not
+
+- Do copy Mechanics' structure for a new module. Do not invent a new layout for one module.
+- Do use `ListFilters` (and `FilterSubmit` as its button) for list filters. Do not use a plain `<form method="get">`: it reloads the sidebar.
+- Do use `SelectField`. Do not use a native `<select>`.
+- Do show a toast for every create, update and delete. Do not redirect silently.
+- Do keep copy short and kind. Do not show raw errors, ids or enum values to people (use labels).

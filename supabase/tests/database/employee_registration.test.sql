@@ -93,6 +93,8 @@ select is((select count(*) from public.profiles where employee_id in (select id 
   0::bigint, 'no profile is created when no login is asked for');
 
 -- 4. Validation
+create temp table er_before on commit drop as
+  select count(*) as n from public.employees where first_name = 'Dup' and last_name in ('Email', 'User');
 select throws_ok(
   $$ select * from public.register_office_employee('A', 'B', p_user_id => 'a1000000-0000-0000-0000-000000000005') $$,
   '22023', 'A login needs a username and a role', 'a login without a username and role is refused');
@@ -106,7 +108,7 @@ select throws_ok(
   '23505', null, 'a username that exists in another case is refused');
 
 -- the failed attempts above rolled back their own work; nothing half-created remains
-select is((select count(*) from public.employees where last_name in ('Email', 'User') and first_name = 'Dup' and created_at >= now() - interval '1 minute'), 0::bigint,
+select is((select count(*) from public.employees where first_name = 'Dup' and last_name in ('Email', 'User')), (select n from er_before),
   'a failed registration leaves no employee behind');
 
 -- 5. Other roles cannot register

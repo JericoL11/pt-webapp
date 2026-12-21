@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useActionState } from "react"
+import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -10,6 +11,7 @@ import { resetPassword } from "@/features/auth/auth.actions"
 
 export function ResetPasswordForm() {
   const [state, action, pending] = useActionState(resetPassword, null)
+  useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const expired = state && !state.ok && !errors && /expired/i.test(state.error)
 

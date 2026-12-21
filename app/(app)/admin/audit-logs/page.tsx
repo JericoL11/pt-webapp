@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { Filter } from "lucide-react"
-import { ListPagination, listHref } from "@/components/layout/list-pagination"
+import {  } from "lucide-react"
+import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
+import { LoadMore } from "@/components/layout/load-more"
 import { SelectField } from "@/components/layout/select-field"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
@@ -12,7 +13,7 @@ import { ActivityTimeline } from "@/features/audit/activity-timeline"
 import { listAuditLogs, listAuditTables } from "@/features/audit/audit.queries"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
-import { oneOf, pageParam } from "@/lib/search-params"
+import { oneOf, limitParam, listHref, LIST_PAGE_SIZE } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Transaction logs" }
 
@@ -25,7 +26,7 @@ async function AuditContent({ searchParams }: PageProps<"/admin/audit-logs">) {
   const tables = await listAuditTables()
   const table = oneOf(sp.table, tables)
   const action = oneOf(sp.action, ACTIONS)
-  const result = await listAuditLogs({ table, action, page: pageParam(sp.page) })
+  const result = await listAuditLogs({ table, action, limit: limitParam(sp.limit) })
 
   return (
     <>
@@ -33,29 +34,30 @@ async function AuditContent({ searchParams }: PageProps<"/admin/audit-logs">) {
         title="Transaction logs"
         description="Every create, change, status change and delete across the app. Entries cannot be edited or removed."
       />
-      <form className="flex flex-wrap items-center gap-2">
-        <SelectField
-          name="table" defaultValue={table ?? ""} className="w-48" aria-label="Table" emptyLabel="All tables"
-          options={tables.map((t) => ({ value: t, label: t }))}
-        />
-        <SelectField
-          name="action" defaultValue={action ?? ""} className="w-44" aria-label="Action" emptyLabel="All actions"
-          options={ACTIONS.map((a) => ({ value: a, label: ACTION_LABEL[a] }))}
-        />
-        <Button type="submit" variant="secondary"><Filter /> Filter</Button>
-        {table || action ? <Button asChild variant="ghost"><Link href="/admin/audit-logs">Clear</Link></Button> : null}
-      </form>
-      <Card>
-        <CardContent>
-          <ActivityTimeline entries={result.entries} showRecord />
-        </CardContent>
-      </Card>
-      <ListPagination
-        page={result.page}
-        pageCount={result.pageCount}
-        total={result.total}
-        hrefForPage={(p) => listHref("/admin/audit-logs", { table, action }, p)}
-      />
+      <ListFilters
+        action="/admin/audit-logs"
+        controls={
+          <>
+            <SelectField
+              name="table" defaultValue={table ?? ""} className="w-48" aria-label="Table" emptyLabel="All tables"
+              options={tables.map((t) => ({ value: t, label: t }))}
+            />
+            <SelectField
+              name="action" defaultValue={action ?? ""} className="w-44" aria-label="Action" emptyLabel="All actions"
+              options={ACTIONS.map((a) => ({ value: a, label: ACTION_LABEL[a] }))}
+            />
+            <FilterSubmit icon="filter">Filter</FilterSubmit>
+            {table || action ? <Button asChild variant="ghost"><Link href="/admin/audit-logs">Clear</Link></Button> : null}
+          </>
+        }
+      >
+        <Card>
+          <CardContent>
+            <ActivityTimeline entries={result.entries} showRecord />
+          </CardContent>
+        </Card>
+        <LoadMore shown={result.entries.length} total={result.total} nextHref={listHref("/admin/audit-logs", { table, action }, result.entries.length + LIST_PAGE_SIZE)} />
+      </ListFilters>
     </>
   )
 }

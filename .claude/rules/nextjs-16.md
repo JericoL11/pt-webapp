@@ -19,7 +19,10 @@ This Next.js version differs from older training data. Before using an API you a
 - Anything that reads the session, `cookies()`, `headers()` or Supabase data runs at request time and must render
   inside a `<Suspense>` boundary. Reading them outside a boundary is a build error.
 - Push request reads down into small async components inside `<Suspense>`; never `await` the session at the top of a
-  layout (it blocks `{children}`).
+  layout (it blocks `{children}`). The one deliberate exception is the signed-in shell: `app/(app)/layout.tsx` renders
+  `<Suspense fallback={<AppLoading />}><AppShell>…</AppShell></Suspense>`, and `AppShell` awaits the user, so the sidebar and
+  the page appear together behind one full-screen spinner instead of the page showing first and the sidebar popping in.
+  Do not put another sidebar-only Suspense back; pages keep their own `<Suspense>` skeletons for their data.
 - Do not put Supabase queries inside `'use cache'` / `'use cache: remote'`: results depend on the signed-in user
   and RLS. App data is read fresh on every request.
 - `getCurrentUser()` in `lib/dal` may use `'use cache: private'` (browser-only cache of the session, used while
@@ -57,3 +60,36 @@ This Next.js version differs from older training data. Before using an API you a
 
 - `params` and `searchParams` are Promises: `const { id } = await params`.
 - Details pages use `?edit=1` (customers) and `?tab=history` in the URL so Back and shared links work.
+
+## After a successful action
+
+- Create and update actions return `ActionResult<Saved>` (`{ message, next }`) instead of calling `redirect()`; the form
+  calls `useSuccessToast`, which shows the toast and then `router.push(next)`. A silent redirect hides that the save
+  worked. Keep `revalidatePath` in the action.
+- `revalidatePath` inside an action re-renders the page the person is on. If that page shows the record being
+  deleted it becomes a 404 before any state-driven toast can run: delete from a click handler (see
+  `delete-mechanic-button.tsx`) and toast there.
+
+## Sign-in and pages that Next keeps alive
+
+- Sign-in is the one form that does not use `useSuccessToast`. Setting the session cookie makes Next re-render `/login`, and
+  `LoginGate` redirects a signed-in visitor, so the form is replaced before React commits the action result: a toast or an
+  overlay driven by `state` never shows. `login-form.tsx` therefore wraps the action: it calls `toast.success` and sets its
+  own `signedIn` flag the moment the server answers. Do the same for any action whose success changes what the page redirects to.
+- With Cache Components, Next keeps a page you left mounted but hidden and brings it back as it was. Local state set for
+  "we are leaving" (like `signedIn`) must be reset in an effect cleanup, or the page returns stuck (the login form after sign-out).
+
+## List filters
+
+- A filter form that sets search params is `ListFilters` (`components/layout/list-filters.tsx`), not a plain `<form>`: a
+  plain GET form reloads the whole page (the sidebar flashes its loading state). `ListFilters` builds the query string
+  from the fields (empty ones left out, so `limit` never carries over) and navigates with `router.push` inside a
+  transition, so only the list re-renders and `isPending` drives the Search spinner (`FilterSubmit`) and the faded rows.
+  (`next/form` also navigates on the client but gives no pending state, which is why we do not use it for lists.)
+- Moving to another page shows one indicator: the `(app)` layout renders `PageLoading` (the "Loading…" pill) after any click on an
+  internal link to a different path. Next changes the path as soon as the new page's `<Suspense>` skeleton appears, not when its
+  data is ready, so the pill is also rendered by `PageSkeleton` (same component, same place) and stays until the data arrives.
+  Next keeps the old page on screen until the new one is ready, so skeletons alone do not show on navigation. Keep it the only
+  spinner for navigation. `usePathname()` needs its own `<Suspense>`; reset state on a path change while rendering, not in an
+  effect (lint rule `set-state-in-effect`).
+- Lists read at most `LIST_MAX_ROWS` rows, then `LoadMore` raises `?limit=` by `LIST_PAGE_SIZE` as the person scrolls.

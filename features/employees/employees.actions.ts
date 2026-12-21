@@ -1,9 +1,8 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 import { z } from "zod"
-import type { ActionResult } from "@/lib/action-result"
+import type { ActionResult, Saved } from "@/lib/action-result"
 import { generateTemporaryPassword } from "@/lib/auth/temporary-password"
 import { rolesFor, type AppRole } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
@@ -119,9 +118,9 @@ export async function registerEmployee(
 }
 
 export async function updateEmployee(
-  _prev: ActionResult | null,
+  _prev: ActionResult<Saved> | null,
   formData: FormData
-): Promise<ActionResult> {
+): Promise<ActionResult<Saved>> {
   const admin = await requireRole(rolesFor("employees.office.manage"))
   const values = typedValues(formData)
 
@@ -179,5 +178,5 @@ export async function updateEmployee(
 
   revalidatePath("/admin/employees")
   revalidatePath("/admin/users")
-  redirect("/admin/employees")
+  return { ok: true, data: { message: `${input.firstName} ${input.lastName} was updated.`, next: "/admin/employees" } }
 }

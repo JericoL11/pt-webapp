@@ -4,7 +4,7 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { after } from "next/server"
 import { z } from "zod"
-import type { ActionResult } from "@/lib/action-result"
+import type { ActionResult, Saved } from "@/lib/action-result"
 import { usernameToEmail } from "@/lib/auth/username"
 import { loadUser, requireUser } from "@/lib/dal/user"
 import { passwordResetEmail } from "@/lib/email/password-reset-email"
@@ -26,9 +26,9 @@ function safeNext(value: FormDataEntryValue | null): string {
 }
 
 export async function signIn(
-  _prev: ActionResult | null,
+  _prev: ActionResult<Saved> | null,
   formData: FormData
-): Promise<ActionResult> {
+): Promise<ActionResult<Saved>> {
   const typed = { username: String(formData.get("username") ?? "") }
 
   const parsed = loginSchema.safeParse({
@@ -63,7 +63,8 @@ export async function signIn(
     }
   }
 
-  redirect(safeNext(formData.get("next")))
+  // No redirect() here: the form shows the welcome toast and then goes to `next` (see useSuccessToast).
+  return { ok: true, data: { message: `Welcome back, ${user.name}.`, next: safeNext(formData.get("next")) } }
 }
 
 export async function signOut(): Promise<void> {
@@ -73,9 +74,9 @@ export async function signOut(): Promise<void> {
 }
 
 export async function changePassword(
-  _prev: ActionResult | null,
+  _prev: ActionResult<Saved> | null,
   formData: FormData
-): Promise<ActionResult> {
+): Promise<ActionResult<Saved>> {
   const user = await requireUser({ allowPasswordChange: true })
 
   const parsed = changePasswordSchema.safeParse({
@@ -115,10 +116,10 @@ export async function changePassword(
   if (user.mustChangePassword) {
     const { error: flagError } = await supabase.rpc("finish_password_change")
     if (flagError) return { ok: false, error: "Your password was changed, but we could not finish. Sign out and sign in again." }
-    redirect("/")
+    return { ok: true, data: { message: "Password changed.", next: "/" } }
   }
 
-  return { ok: true, data: undefined }
+  return { ok: true, data: { message: "Password changed." } }
 }
 
 /**
@@ -195,9 +196,9 @@ async function sendPasswordResetEmail(typedEmail: string, clientIp: string | nul
 
 /** Forgot password, step 3: set the new password from the email link's session. */
 export async function resetPassword(
-  _prev: ActionResult | null,
+  _prev: ActionResult<Saved> | null,
   formData: FormData
-): Promise<ActionResult> {
+): Promise<ActionResult<Saved>> {
   if (!(await hasRecoverySession())) {
     return { ok: false, error: "This reset link has expired. Request a new one." }
   }
@@ -237,5 +238,5 @@ export async function resetPassword(
 
   // Anyone else still signed in to this account (another phone or PC) is signed out.
   await supabase.auth.signOut({ scope: "others" })
-  redirect("/")
+  return { ok: true, data: { message: "Your password was changed.", next: "/" } }
 }

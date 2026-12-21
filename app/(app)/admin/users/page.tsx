@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { Search, UserPlus } from "lucide-react"
-import { ListPagination, listHref } from "@/components/layout/list-pagination"
+import { UserPlus } from "lucide-react"
+import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
+import { LoadMore } from "@/components/layout/load-more"
 import { SelectField } from "@/components/layout/select-field"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
@@ -13,7 +14,7 @@ import { listUsers } from "@/features/users/users.queries"
 import { ROLE_LABELS, ROLE_VALUES } from "@/lib/auth/roles"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
-import { firstParam, oneOf, pageParam } from "@/lib/search-params"
+import { firstParam, oneOf, limitParam, listHref, LIST_PAGE_SIZE } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Users & roles" }
 
@@ -23,7 +24,7 @@ async function UsersContent({ searchParams }: PageProps<"/admin/users">) {
   const q = firstParam(sp.q)
   const role = oneOf(sp.role, ROLE_VALUES)
   const status = oneOf(sp.status, ["active", "inactive"] as const)
-  const result = await listUsers({ q, role, status, page: pageParam(sp.page) })
+  const result = await listUsers({ q, role, status, limit: limitParam(sp.limit) })
 
   return (
     <>
@@ -36,26 +37,27 @@ async function UsersContent({ searchParams }: PageProps<"/admin/users">) {
           </Button>
         }
       />
-      <form className="flex flex-wrap items-center gap-2" role="search">
-        <Input name="q" defaultValue={q} placeholder="Search username, name or email" className="max-w-sm" aria-label="Search" />
-        <SelectField
-          name="role" defaultValue={role ?? ""} className="w-44" aria-label="Role" emptyLabel="All roles"
-          options={ROLE_VALUES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
-        />
-        <SelectField
-          name="status" defaultValue={status ?? ""} className="w-40" aria-label="Status" emptyLabel="All statuses"
-          options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Switched off" }]}
-        />
-        <Button type="submit" variant="secondary"><Search /> Search</Button>
-        {q || role || status ? <Button asChild variant="ghost"><Link href="/admin/users">Clear</Link></Button> : null}
-      </form>
-      <UsersTable rows={result.rows} currentUserId={admin.id} />
-      <ListPagination
-        page={result.page}
-        pageCount={result.pageCount}
-        total={result.total}
-        hrefForPage={(p) => listHref("/admin/users", { q, role, status }, p)}
-      />
+      <ListFilters
+        action="/admin/users"
+        controls={
+          <>
+            <Input name="q" defaultValue={q} placeholder="Search username, name or email" className="max-w-sm" aria-label="Search" />
+            <SelectField
+              name="role" defaultValue={role ?? ""} className="w-44" aria-label="Role" emptyLabel="All roles"
+              options={ROLE_VALUES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+            />
+            <SelectField
+              name="status" defaultValue={status ?? ""} className="w-40" aria-label="Status" emptyLabel="All statuses"
+              options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Switched off" }]}
+            />
+            <FilterSubmit icon="search">Search</FilterSubmit>
+            {q || role || status ? <Button asChild variant="ghost"><Link href="/admin/users">Clear</Link></Button> : null}
+          </>
+        }
+      >
+        <UsersTable rows={result.rows} currentUserId={admin.id} />
+        <LoadMore shown={result.rows.length} total={result.total} nextHref={listHref("/admin/users", { q, role, status }, result.rows.length + LIST_PAGE_SIZE)} />
+      </ListFilters>
     </>
   )
 }

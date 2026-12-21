@@ -1,9 +1,7 @@
 import { z } from "zod"
 import { USERNAME_PATTERN } from "@/lib/auth/username"
 import { ROLE_VALUES } from "@/lib/auth/roles"
-
-const text = (max: number) => z.string().trim().max(max, `Use at most ${max} characters.`)
-const optionalText = (max: number) => text(max).transform((v) => (v === "" ? null : v))
+import { optionalDate, optionalMoney, optionalText, text } from "@/lib/zod-fields"
 
 const employeeFields = {
   firstName: text(80).min(1, "Enter the first name."),
@@ -16,16 +14,8 @@ const employeeFields = {
     .max(254, "Use at most 254 characters.")
     .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address.")
     .transform((v) => (v === "" ? null : v.toLowerCase())),
-  hireDate: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use a valid date.")
-    .transform((v) => (v === "" ? null : v)),
-  dailyRate: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || (Number.isFinite(Number(v)) && Number(v) >= 0), "Enter a number, or leave it blank.")
-    .transform((v) => (v === "" ? null : Number(v))),
+  hireDate: optionalDate,
+  dailyRate: optionalMoney,
 }
 
 export const registerEmployeeSchema = z
