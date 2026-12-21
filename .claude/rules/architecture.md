@@ -42,7 +42,7 @@ proxy.ts                        refreshes the Supabase session cookie; optimisti
 | `*.queries.ts` | `import 'server-only'`; call `getCurrentUser()`/`requireRole()`; typed `select`; return DTOs | Write data; return raw rows with fields the UI doesn't need |
 | `*.actions.ts` | `'use server'`; `requireRole()` first; Zod `safeParse`; insert/update/`rpc()`; `revalidatePath`/`refresh`/`redirect`; return `ActionResult` | Trust anything from the client; skip the role check; use the admin client (except user creation) |
 | `components/*` | Render; Client Components only where interaction is needed | Import `*.queries.ts`, `lib/supabase/server.ts` or `lib/supabase/admin.ts` into a Client Component |
-| Postgres | Rules that span rows: totals view, `transition_status()`, triggers (`log_audit`, `guard_customer_vip`, `payment_status`, `updated_at`), RLS | — |
+| Postgres | Rules that span rows: totals view, `transition_status()`, triggers (`log_audit`, `guard_customer_vip`, `payment_status`, `set_audit_columns`), RLS | — |
 
 ## Shared types
 

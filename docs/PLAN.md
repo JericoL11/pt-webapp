@@ -22,7 +22,7 @@ lib/dal/                verifySession · requireRole · can (permissions map)
 Rules that span rows live in Postgres:
 - `v_repair_order_totals` view: totals, profit, balance
 - `transition_status()` function: workflow move + history in one transaction
-- triggers: `payment_status`, `updated_at`, `guard_customer_vip`, `log_audit` (transaction log)
+- triggers: `payment_status`, `set_audit_columns`, `guard_customer_vip`, `log_audit` (transaction log)
 - RLS on every table
 
 ## Pages per module
@@ -62,6 +62,18 @@ Design rules: `.claude/skills/excel-reports/SKILL.md`. Reference look (fake data
 | staff | Data entry, own schedule; no reports |
 
 Admin-only pages: `/admin/employees/new` (employee registration + login), `/admin/employees`, `/admin/users`.
+
+## Logins and user settings
+- Sign in with a **username** + password. `profiles.username` is unique (case-insensitive) and cannot be changed.
+  Supabase Auth needs an email, so each login gets a hidden one: `<username>@users.ptcebu.local`
+  (`lib/auth/username.ts`). Nobody types or sees it; `employees.email` stays the real contact email.
+- **First Admin**: after `npx supabase db push`, run `npm run create-admin` once (reads `ADMIN_USERNAME` /
+  `ADMIN_PASSWORD` from `.env.local`; default username `Admin`). It calls `bootstrap_admin()`, which refuses once an
+  Admin exists. Then delete `ADMIN_PASSWORD` from `.env.local` and change the password in the app.
+- **`/settings`** (every role, built in step 2 Authentication), opened from the user menu at the bottom of the sidebar:
+  - **My info**: read-only name, employee no., job title, role, username, phone, email (edits go through Admin).
+  - **Change password**: current password, new password, confirm. The action re-checks the current password
+    (sign in again), then `auth.updateUser({ password })`. Minimum 8 characters.
 Mechanics page `/mechanics`: add / edit by Admin and Service Admin; Manager and Staff view only.
 
 ## Workflow
@@ -69,5 +81,5 @@ pending → completed | cancelled; completed/cancelled → pending (reopen). Can
 and Service Admin, and a cancel needs a reason. Applies to repair orders, expenses and schedule tasks.
 
 ## Build steps (one commit each, named after the feature)
-0 Project setup · 1 Database schema · 2 Authentication · 3 Employee registration · 4 Mechanics · 5 Customers and Fleet ·
+0 Project setup · 1 Database schema · 2 Authentication (login, sign out, /settings) · 3 Employee registration · 4 Mechanics · 5 Customers and Fleet ·
 6 Repair Orders · 7 Expenses · 8 Scheduler · 9 Reports (with Excel export) · 10 Dashboard · 11 Excel data import

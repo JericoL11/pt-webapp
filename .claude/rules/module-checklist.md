@@ -4,7 +4,8 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
 
 1. **Branch**: `git switch main && git switch -c feature/<module>` (see `git.md`).
 2. **Migration** (`npx supabase migration new <module>`): table + audit columns, RLS on, grants to
-   `authenticated`, policies, `log_audit` and `set_updated_at` triggers, indexes. Then regenerate types.
+   `authenticated` (revoke defaults first), policies, `set_audit_columns` and `log_audit` triggers, indexes, and
+   pgTAP checks in `supabase/tests/database/`. Then regenerate types.
 3. **Schema** `features/<module>/<module>.schema.ts`: Zod schema for the form input; export inferred types.
 4. **Queries** `features/<module>/<module>.queries.ts`: `import 'server-only'`; `list<Module>s(filters)`,
    `get<Module>(id)`; select only needed columns; exclude soft-deleted rows.

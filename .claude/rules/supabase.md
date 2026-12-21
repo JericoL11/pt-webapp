@@ -23,16 +23,26 @@ paths:
   the user approves. Never edit a migration that has been pushed: write a new one.
 - The project does **not** auto-grant API access to new tables. Every new table needs, in the same migration:
   - `alter table … enable row level security;`
-  - explicit grants: `grant select, insert, update on public.<table> to authenticated;` (never to `anon`,
+  - `revoke all on public.<table> from public, anon, authenticated;` first (default privileges can hand out more
+    than we want), then `grant select, insert, update on public.<table> to authenticated;` (never to `anon`,
     no `delete` grant: deletes are soft deletes via `deleted_at`)
-  - RLS policies for select / insert / update using `public.auth_role()`
-  - `create trigger … after insert or update or delete … execute function public.log_audit();`
-  - `create trigger … before update … execute function public.set_updated_at();`
-- Every business table has the audit columns `created_at, created_by, updated_at, updated_by, deleted_at`.
-- Views: `with (security_invoker = on)`, then `grant select on … to authenticated`.
+  - RLS policies for select / insert / update built on `public.is_signed_in()`, `public.is_back_office()` and
+    `public.auth_role()`, each wrapped as `(select …)`. Hide soft-deleted rows from everyone but back office,
+    and let only back office set `deleted_at`. Update policies also require `status = 'pending'` where the
+    table has a workflow status.
+  - triggers, in name order: `a_guard_status` (tables with `status`), `b_…` table rules,
+    `c_set_audit_columns` (`before insert or update`), `z_log_audit` (`after insert or update or delete`,
+    `execute function public.log_audit()`)
+- Every business table has the audit columns `id, created_at, created_by, updated_at, updated_by, deleted_at`.
+  `set_audit_columns()` fills them from the JWT; a client can never choose them.
+- Views: `with (security_invoker = on)`, `revoke all … from public, anon, authenticated`, then
+  `grant select on … to authenticated`. Report views also return no rows unless `is_back_office()`.
+- Tests: add checks to `supabase/tests/database/` and run `npx supabase db reset` then `npx supabase test db`
+  (local Docker stack, `supabase start`) before asking to push.
 - Functions that must bypass RLS (`log_audit`, `transition_status`) are `security definer` with
   `set search_path = ''` and fully-qualified names.
-- After schema changes: `npx supabase gen types typescript --remote > lib/supabase/database.types.ts`.
+- After schema changes: `npx supabase gen types typescript --remote > lib/supabase/database.types.ts` (use `--local`
+  while testing before the push).
 
 ## Roles and permissions
 

@@ -39,16 +39,1189 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audit_logs: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string | null
+          actor_name: string | null
+          actor_role: Database["public"]["Enums"]["app_role"] | null
+          changed_fields: string[] | null
+          created_at: string
+          id: number
+          new_data: Json | null
+          old_data: Json | null
+          parent_id: string | null
+          parent_table: string | null
+          record_id: string
+          remarks: string | null
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          actor_name?: string | null
+          actor_role?: Database["public"]["Enums"]["app_role"] | null
+          changed_fields?: string[] | null
+          created_at?: string
+          id?: never
+          new_data?: Json | null
+          old_data?: Json | null
+          parent_id?: string | null
+          parent_table?: string | null
+          record_id: string
+          remarks?: string | null
+          table_name: string
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          actor_name?: string | null
+          actor_role?: Database["public"]["Enums"]["app_role"] | null
+          changed_fields?: string[] | null
+          created_at?: string
+          id?: never
+          new_data?: Json | null
+          old_data?: Json | null
+          parent_id?: string | null
+          parent_table?: string | null
+          record_id?: string
+          remarks?: string | null
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          address: string | null
+          contact_person: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          email: string | null
+          id: string
+          is_vip: boolean
+          name: string
+          phone: string | null
+          updated_at: string
+          updated_by: string | null
+          vip_updated_at: string | null
+          vip_updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          contact_person?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          is_vip?: boolean
+          name: string
+          phone?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          vip_updated_at?: string | null
+          vip_updated_by?: string | null
+        }
+        Update: {
+          address?: string | null
+          contact_person?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          is_vip?: boolean
+          name?: string
+          phone?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          vip_updated_at?: string | null
+          vip_updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_vip_updated_by_fkey"
+            columns: ["vip_updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_vip_updated_by_fkey"
+            columns: ["vip_updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employees: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          daily_rate: number | null
+          deleted_at: string | null
+          email: string | null
+          employee_no: string
+          employee_type: Database["public"]["Enums"]["employee_type"]
+          field_position: Database["public"]["Enums"]["field_position"] | null
+          first_name: string
+          hire_date: string | null
+          id: string
+          is_active: boolean
+          job_title: string | null
+          last_name: string
+          phone: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          daily_rate?: number | null
+          deleted_at?: string | null
+          email?: string | null
+          employee_no: string
+          employee_type: Database["public"]["Enums"]["employee_type"]
+          field_position?: Database["public"]["Enums"]["field_position"] | null
+          first_name: string
+          hire_date?: string | null
+          id?: string
+          is_active?: boolean
+          job_title?: string | null
+          last_name: string
+          phone?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          daily_rate?: number | null
+          deleted_at?: string | null
+          email?: string | null
+          employee_no?: string
+          employee_type?: Database["public"]["Enums"]["employee_type"]
+          field_position?: Database["public"]["Enums"]["field_position"] | null
+          first_name?: string
+          hire_date?: string | null
+          id?: string
+          is_active?: boolean
+          job_title?: string | null
+          last_name?: string
+          phone?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employees_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employees_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employees_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employees_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount: number
+          category: Database["public"]["Enums"]["expense_category"]
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string | null
+          expense_date: string
+          id: string
+          repair_order_id: string | null
+          status: Database["public"]["Enums"]["workflow_status"]
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category: Database["public"]["Enums"]["expense_category"]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          expense_date?: string
+          id?: string
+          repair_order_id?: string | null
+          status?: Database["public"]["Enums"]["workflow_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          amount?: number
+          category?: Database["public"]["Enums"]["expense_category"]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          expense_date?: string
+          id?: string
+          repair_order_id?: string | null
+          status?: Database["public"]["Enums"]["workflow_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "repair_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_collectibles"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "expenses_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_totals"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "expenses_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          notes: string | null
+          paid_on: string
+          reference: string | null
+          repair_order_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          notes?: string | null
+          paid_on?: string
+          reference?: string | null
+          repair_order_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          notes?: string | null
+          paid_on?: string
+          reference?: string | null
+          repair_order_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "repair_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_collectibles"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "payments_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_totals"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "payments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          employee_id: string
+          id: string
+          is_active: boolean
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+          updated_by: string | null
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          employee_id: string
+          id: string
+          is_active?: boolean
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          updated_by?: string | null
+          username: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          employee_id?: string
+          id?: string
+          is_active?: boolean
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          updated_by?: string | null
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: true
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_order_mechanics: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          employee_id: string
+          id: string
+          repair_order_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          employee_id: string
+          id?: string
+          repair_order_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          employee_id?: string
+          id?: string
+          repair_order_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_order_mechanics_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_order_mechanics_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_order_mechanics_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_order_mechanics_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "repair_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_order_mechanics_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_collectibles"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "repair_order_mechanics_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_totals"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "repair_order_mechanics_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_order_mechanics_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_orders: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          deleted_at: string | null
+          doc_no: string | null
+          id: string
+          is_warranty: boolean
+          labor_charge: number
+          mechanic_overtime: number
+          miscellaneous: number
+          mobilization: number
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          remarks: string | null
+          reported_problem: string | null
+          ro_date: string
+          ro_no: string
+          scope_of_repair: string | null
+          status: Database["public"]["Enums"]["workflow_status"]
+          total_quotation: number | null
+          updated_at: string
+          updated_by: string | null
+          vehicle_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          deleted_at?: string | null
+          doc_no?: string | null
+          id?: string
+          is_warranty?: boolean
+          labor_charge?: number
+          mechanic_overtime?: number
+          miscellaneous?: number
+          mobilization?: number
+          payment_status?: Database["public"]["Enums"]["payment_status"]
+          remarks?: string | null
+          reported_problem?: string | null
+          ro_date?: string
+          ro_no: string
+          scope_of_repair?: string | null
+          status?: Database["public"]["Enums"]["workflow_status"]
+          total_quotation?: never
+          updated_at?: string
+          updated_by?: string | null
+          vehicle_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          deleted_at?: string | null
+          doc_no?: string | null
+          id?: string
+          is_warranty?: boolean
+          labor_charge?: number
+          mechanic_overtime?: number
+          miscellaneous?: number
+          mobilization?: number
+          payment_status?: Database["public"]["Enums"]["payment_status"]
+          remarks?: string | null
+          reported_problem?: string | null
+          ro_date?: string
+          ro_no?: string
+          scope_of_repair?: string | null
+          status?: Database["public"]["Enums"]["workflow_status"]
+          total_quotation?: never
+          updated_at?: string
+          updated_by?: string | null
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_revenue"
+            referencedColumns: ["customer_id"]
+          },
+          {
+            foreignKeyName: "repair_orders_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_orders_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_orders_vehicle_customer_fkey"
+            columns: ["vehicle_id", "customer_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id", "customer_id"]
+          },
+        ]
+      }
+      schedule_tasks: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          employee_id: string
+          end_time: string | null
+          id: string
+          location: string | null
+          notes: string | null
+          repair_order_id: string | null
+          start_time: string | null
+          status: Database["public"]["Enums"]["workflow_status"]
+          task_date: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          employee_id: string
+          end_time?: string | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          repair_order_id?: string | null
+          start_time?: string | null
+          status?: Database["public"]["Enums"]["workflow_status"]
+          task_date: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          employee_id?: string
+          end_time?: string | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          repair_order_id?: string | null
+          start_time?: string | null
+          status?: Database["public"]["Enums"]["workflow_status"]
+          task_date?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "repair_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_collectibles"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_totals"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicles: {
+        Row: {
+          chassis_no: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          deleted_at: string | null
+          id: string
+          make_model: string | null
+          notes: string | null
+          plate_no: string | null
+          serial_no: string | null
+          unit_type: string | null
+          updated_at: string
+          updated_by: string | null
+          warranty_until: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chassis_no?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          deleted_at?: string | null
+          id?: string
+          make_model?: string | null
+          notes?: string | null
+          plate_no?: string | null
+          serial_no?: string | null
+          unit_type?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          warranty_until?: string | null
+        }
+        Update: {
+          chassis_no?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          deleted_at?: string | null
+          id?: string
+          make_model?: string | null
+          notes?: string | null
+          plate_no?: string | null
+          serial_no?: string | null
+          unit_type?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          warranty_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicles_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicles_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_revenue"
+            referencedColumns: ["customer_id"]
+          },
+          {
+            foreignKeyName: "vehicles_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicles_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
-      [_ in never]: never
+      v_collectibles: {
+        Row: {
+          amount_paid: number | null
+          balance: number | null
+          customer_id: string | null
+          customer_name: string | null
+          days_outstanding: number | null
+          payment_status: Database["public"]["Enums"]["payment_status"] | null
+          repair_order_id: string | null
+          ro_date: string | null
+          ro_no: string | null
+          total_quotation: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "repair_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_revenue"
+            referencedColumns: ["customer_id"]
+          },
+        ]
+      }
+      v_customer_revenue: {
+        Row: {
+          amount_paid: number | null
+          balance: number | null
+          customer_id: string | null
+          customer_name: string | null
+          is_vip: boolean | null
+          profit: number | null
+          ro_count: number | null
+          total_quotation: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_mechanic_jobs: {
+        Row: {
+          employee_id: string | null
+          employee_no: string | null
+          field_position: Database["public"]["Enums"]["field_position"] | null
+          jobs: number | null
+          mechanic_name: string | null
+          month: string | null
+          revenue: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "repair_order_mechanics_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_monthly_pnl: {
+        Row: {
+          actual_expense: number | null
+          mechanic_overtime: number | null
+          month: string | null
+          net_profit: number | null
+          overhead_expense: number | null
+          profit: number | null
+          ro_count: number | null
+          total_quotation: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_repair_order_totals: {
+        Row: {
+          actual_expense: number | null
+          amount_paid: number | null
+          balance: number | null
+          customer_id: string | null
+          mechanic_overtime: number | null
+          payment_status: Database["public"]["Enums"]["payment_status"] | null
+          profit: number | null
+          repair_order_id: string | null
+          ro_no: string | null
+          status: Database["public"]["Enums"]["workflow_status"] | null
+          total_quotation: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "repair_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_revenue"
+            referencedColumns: ["customer_id"]
+          },
+        ]
+      }
+      v_user_names: {
+        Row: {
+          full_name: string | null
+          id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_warranty_summary: {
+        Row: {
+          month: string | null
+          non_warranty_jobs: number | null
+          non_warranty_quotation: number | null
+          total_jobs: number | null
+          warranty_jobs: number | null
+          warranty_quotation: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_workflow_history: {
+        Row: {
+          actor_id: string | null
+          actor_name: string | null
+          actor_role: Database["public"]["Enums"]["app_role"] | null
+          created_at: string | null
+          from_status: string | null
+          id: number | null
+          parent_id: string | null
+          parent_table: string | null
+          record_id: string | null
+          remarks: string | null
+          table_name: string | null
+          to_status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          actor_name?: string | null
+          actor_role?: Database["public"]["Enums"]["app_role"] | null
+          created_at?: string | null
+          from_status?: never
+          id?: number | null
+          parent_id?: string | null
+          parent_table?: string | null
+          record_id?: string | null
+          remarks?: string | null
+          table_name?: string | null
+          to_status?: never
+        }
+        Update: {
+          actor_id?: string | null
+          actor_name?: string | null
+          actor_role?: Database["public"]["Enums"]["app_role"] | null
+          created_at?: string | null
+          from_status?: never
+          id?: number | null
+          parent_id?: string | null
+          parent_table?: string | null
+          record_id?: string | null
+          remarks?: string | null
+          table_name?: string | null
+          to_status?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
-      [_ in never]: never
+      auth_employee_id: { Args: Record<PropertyKey, never>; Returns: string }
+      auth_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      bootstrap_admin: {
+        Args: {
+          p_first_name: string
+          p_last_name: string
+          p_user_id: string
+          p_username: string
+        }
+        Returns: string
+      }
+      can_manage_employee: {
+        Args: { p_type: Database["public"]["Enums"]["employee_type"] }
+        Returns: boolean
+      }
+      is_back_office: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_signed_in: { Args: Record<PropertyKey, never>; Returns: boolean }
+      transition_status: {
+        Args: {
+          p_entity: string
+          p_id: string
+          p_remarks?: string
+          p_to: Database["public"]["Enums"]["workflow_status"]
+        }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "manager" | "service_admin" | "staff"
+      audit_action: "create" | "update" | "delete" | "status_change"
+      employee_type: "office" | "field"
+      expense_category:
+        | "parts"
+        | "fuel"
+        | "meals"
+        | "transportation"
+        | "tools"
+        | "outsourced"
+        | "other"
+      field_position: "mechanic" | "senior_mechanic" | "helper"
+      payment_status: "unpaid" | "partial" | "paid"
+      workflow_status: "pending" | "completed" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -178,6 +1351,22 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "manager", "service_admin", "staff"],
+      audit_action: ["create", "update", "delete", "status_change"],
+      employee_type: ["office", "field"],
+      expense_category: [
+        "parts",
+        "fuel",
+        "meals",
+        "transportation",
+        "tools",
+        "outsourced",
+        "other",
+      ],
+      field_position: ["mechanic", "senior_mechanic", "helper"],
+      payment_status: ["unpaid", "partial", "paid"],
+      workflow_status: ["pending", "completed", "cancelled"],
+    },
   },
 } as const
