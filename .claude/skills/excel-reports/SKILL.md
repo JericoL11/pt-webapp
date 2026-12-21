@@ -8,7 +8,7 @@ description: Design and build rules for every Excel (.xlsx) export in the PT Ceb
 Every report the app can print is also downloadable as an .xlsx workbook. Staff print these and sign them,
 so they are designed for **paper first**: A4, readable in black and white, with a signature block.
 
-The reference look is `docs/templates/excel/report-template-sample.xlsx` (fake data). Open it before
+The reference look is `docs/excel-report-design/report-template-sample.xlsx` (fake data). Open it before
 changing the design; if you change the design, regenerate that sample in the same commit.
 
 ## Where the code lives

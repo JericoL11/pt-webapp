@@ -51,7 +51,7 @@ Everyone else sees a ★ VIP badge and a VIP filter.
 Reports → "Export to Excel": Monthly P&L, Repair Orders, Collectibles, Expenses, or all four in one workbook.
 Built with exceljs in `app/(app)/reports/export/[report]/route.ts`; Admin, Manager and Service Admin only.
 Design rules: `.claude/skills/excel-reports/SKILL.md`. Reference look (fake data):
-`docs/templates/excel/report-template-sample.xlsx`.
+`docs/excel-report-design/report-template-sample.xlsx`.
 
 ## Roles
 | Role | Can do |
