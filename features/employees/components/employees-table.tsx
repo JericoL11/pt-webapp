@@ -11,7 +11,7 @@ export function EmployeesTable({ rows }: { rows: EmployeeRow[] }) {
     return <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">No employees match.</p>
   }
   return (
-    <div className="rounded-md border">
+    <div className="overflow-hidden rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>

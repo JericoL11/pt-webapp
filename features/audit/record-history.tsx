@@ -8,7 +8,13 @@ const WHEN = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: 
  * The History tab of a record: who created it, who last changed it, then every change.
  * Shared by every module. RLS decides which entries each role can see.
  */
-export async function RecordHistory({ tableName, recordId }: { tableName: string; recordId: string }) {
+export async function RecordHistory({
+  tableName, recordId, childLabels,
+}: {
+  tableName: string; recordId: string
+  /** Friendly names for child tables whose changes are included (a customer's vehicles: { vehicles: "Vehicle" }). */
+  childLabels?: Record<string, string>
+}) {
   const entries = await getRecordHistory(tableName, recordId)
   const created = [...entries].reverse().find((e) => e.action === "create")
   const changed = entries.find((e) => e.action !== "create")
@@ -29,7 +35,7 @@ export async function RecordHistory({ tableName, recordId }: { tableName: string
       </Card>
       <Card>
         <CardContent>
-          <ActivityTimeline entries={entries} />
+          <ActivityTimeline entries={entries} tableLabels={childLabels} />
         </CardContent>
       </Card>
     </div>

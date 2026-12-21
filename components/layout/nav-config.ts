@@ -4,6 +4,7 @@ import {
   ClipboardList,
   History,
   LayoutDashboard,
+  Palette,
   type LucideIcon,
   ReceiptText,
   ShieldCheck,
@@ -45,7 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { title: "Repair orders", href: "/repair-orders", icon: ClipboardList, permission: "repairOrders.view", ready: false },
       { title: "Scheduler", href: "/scheduler", icon: CalendarDays, permission: "scheduler.view", ready: false },
-      { title: "Customers & fleet", href: "/customers", icon: Users, permission: "customers.view", ready: false },
+      { title: "Customers & fleet", href: "/customers", icon: Users, permission: "customers.view", ready: true },
       { title: "Mechanics", href: "/mechanics", icon: Wrench, permission: "mechanics.view", ready: true },
     ],
   },
@@ -64,6 +65,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Employees", href: "/admin/employees", icon: UsersRound, permission: "employees.office.manage", ready: true },
       { title: "Users & roles", href: "/admin/users", icon: ShieldCheck, permission: "users.manage", ready: true },
       { title: "Transaction logs", href: "/admin/audit-logs", icon: History, permission: "auditLogs.view", ready: true },
+      { title: "Design system", href: "/design-system", icon: Palette, permission: "designSystem.view", ready: true },
     ],
   },
 ]

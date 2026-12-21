@@ -22,7 +22,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 |---|---|---|
 | Brand | `bg-primary` / `text-primary` (navy `#1E3A5F`) | Primary buttons, links, focus ring, active tab |
 | Accent | amber `#F59E0B` (`sidebar-primary`, `chart-2`) | Sidebar active bar, one highlight per screen at most |
-| Sidebar | `#0F2742` (`bg-sidebar`) | The app navigation only |
+| Sidebar | `#0F2742` (`bg-sidebar`) | The app navigation, the header band of a window (`UrlDialog`) and the header row of every table (set once in `TableHeader`) |
 | Surfaces | `bg-background`, `bg-card`, `bg-muted` | Page, panels, subtle blocks |
 | Text | `text-foreground`, `text-muted-foreground` | Body, helper text and secondary lines |
 | Danger | `text-destructive`, `variant="destructive"` | Delete, errors. Never for normal actions |
@@ -61,12 +61,18 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | Loading shape for a page | `PageSkeleton` inside `<Suspense>` | `components/layout/page-skeleton.tsx` |
 | Dropdown (never a bare `<select>`) | `SelectField` | `components/layout/select-field.tsx` |
 | Labelled text input with error | `FieldText` | `components/layout/field-text.tsx` |
+| Searchable dropdown (shadcn Popover + Command) with an "Others" entry for a custom name; posts one value | `ComboboxField` | `components/layout/combobox-field.tsx` |
+| Date picker (shadcn Popover + Calendar); shows "Dec 21, 2026", posts an ISO date; never `type="date"` | `DateField` | `components/layout/date-field.tsx` |
 | Filter form on a list (Search spinner, results fade while loading, no full page reload) | `ListFilters` + `FilterSubmit` | `components/layout/list-filters.tsx` |
 | The one "Loading…" pill: from the click on a link until the new page's data has loaded (`PageLoading` in the layout, `LoadingPill` inside `PageSkeleton`; do not add per page) | `PageLoading`, `LoadingPill` | `components/layout/page-loading.tsx`, `loading-pill.tsx` |
 | The one full-screen loading page (blue): signing in, opening the app, reloading | `FullScreenLoading` (`AppLoading` wraps it) | `components/layout/full-screen-loading.tsx`, `app-shell.tsx` |
 | Rows that load as you scroll | `LoadMore` + `?limit=` (`limitParam`, `listHref`) | `components/layout/load-more.tsx`, `lib/search-params.ts` |
 | Tabs that live in the URL | `RecordTabs` (`?tab=history`) | `components/layout/record-tabs.tsx` |
-| History tab for any record | `RecordHistory` | `features/audit/record-history.tsx` |
+| History tab for any record (`childLabels` tags rows of child tables, e.g. vehicles under a customer) | `RecordHistory` | `features/audit/record-history.tsx` |
+| A window (modal) whose open state lives in the URL (`?edit=1`, `?vehicle=new`), so Back, reload and shared links work | `UrlDialog` | `components/layout/url-dialog.tsx` |
+| "★ VIP" badge (yellow outline); always shows the word | `VipBadge` | `components/layout/vip-badge.tsx` |
+| Multi-line text field with label and error | `FieldTextarea` | `components/layout/field-text.tsx` |
+| Keep a `Switch` inside a form from snapping back after a failed submit | `useResultKey` (pass as `key`) | `components/layout/use-result-key.ts` |
 | Success toast + go next | `useSuccessToast` with the action's `Saved` result | `components/layout/use-success-toast.ts` |
 | One-time secret (temporary password) | `TemporaryPasswordBox` | `components/layout/temporary-password-box.tsx` |
 | Money and date text | `formatMoney`, `formatDate` | `lib/format.ts` |
@@ -81,14 +87,14 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | `/x` | List, the main page | Title, short description, primary "Add …" button top-right, search and filters, table. Rows load as you scroll (`LoadMore`, `?limit=`), no page numbers |
 | `/x/new` | Create form | Breadcrumb, card form in sections, Cancel and Save in the footer |
 | `/x/[id]/edit` | Update form | The same `<module>-form.tsx` as create, prefilled |
-| `/x/[id]` | Details (Customers and Repair orders only) | Read-only, tabs **Details · History**, actions in the header. Customers edit in a Dialog (`?edit=1`) |
+| `/x/[id]` | Details (Customers and Repair orders only) | Read-only, tabs **Details · History**, actions in the header. Customers edit and add vehicles in a `UrlDialog` (`?edit=1`, `?vehicle=new`, `?vehicle=<id>`), so they have no `[id]/edit` page |
 
 Status is never a form field: it changes only through the workflow buttons. Every async section has a `<Suspense>`
 fallback shaped like the content (shadcn `Skeleton`); use `loading.tsx` only where the whole page waits.
 
 **List page** (`/x`): `PageHeader` (title, one-line description, primary "Add …" button only for roles that can
 add) → filter bar `ListFilters` (search `Input`, `SelectField`s, Search button, Clear link when a filter is active) → table
-in a bordered rounded container → `LoadMore`. Hide secondary columns on small screens (`hidden md:table-cell`).
+in a bordered rounded container (`overflow-hidden rounded-md border`, so the navy header row keeps the rounded corners) → `LoadMore`. Hide secondary columns on small screens (`hidden md:table-cell`).
 Columns restricted by role (pay, margins) are not selected for other roles at all. Empty result: a dashed box
 saying "No <things> match."; never an empty table.
 
@@ -97,7 +103,8 @@ an `h2`, `FieldGroup`, two-column grid `sm:grid-cols-2`, required marked with a 
 field, errors under the field, a general error as `role="alert"` above the buttons. Footer: submit button (disabled
 with `Spinner` while `pending`, label changes to "Saving…") and a `Cancel` outline button back to the list. The
 action returns `Saved`; the form calls `useSuccessToast(state, (saved) => saved)`. Keep what the person typed after
-an error (`values` in the action result). Status is a `Switch` on edit only, never on create.
+an error (`values` in the action result), including `Switch` values: give every `Switch` in a form `key={useResultKey(state)}`, because React
+resets a form after a failed submit and the switch would silently go back to its first value. Status is a `Switch` on edit only, never on create.
 
 **Edit page with history**: `PageHeader` (name, number, destructive action on the right) → `RecordTabs`
 (Details · History) → form or `RecordHistory`. Records with a real details page (Customers, Repair orders) use the
@@ -130,13 +137,35 @@ block the layout on data.
 **Role-aware UI**: hide with `can(role, permission)`, enforce with `requireRole(rolesFor(permission))` in the page,
 the query and the action, and let RLS be the last word. A forbidden page shows the "no access" screen.
 
-## 6. Accessibility and responsiveness
+## 6. Accessibility and responsiveness (including mobile)
 
 - Every input has a visible `<label>`; errors link with `aria-invalid`; focus rings are never removed.
 - Lists and filters work with the keyboard; dropdowns support type-ahead (Radix Select does).
 - Check each new screen at 1280px wide and at 390px wide (sidebar becomes a slide-out menu).
 - Do not put essential actions only in hover states.
 - Buttons and links are at least 40px tall.
+
+**Mobile responsiveness** (shop staff use phones and tablets; design mobile first, then add `sm:`/`md:`/`lg:`):
+
+| Area | Phone (under 640px) | Wider |
+|---|---|---|
+| Layout | One column, content padding `p-4`, `md:p-6` | Same page, more room; never a different layout per module |
+| Sidebar | Hidden; opens from the `SidebarTrigger` in the top bar as a slide-out menu, closes after a link is tapped | Fixed on the left |
+| Page header | Title above, actions below (`flex-col`), then `sm:flex-row sm:justify-end` | Title left, primary button right |
+| List filters | Fields stacked full width, Search and Clear below | `sm:flex-row`, search box `sm:max-w-sm` |
+| Tables | Keep the name or code and the row action; hide secondary columns with `hidden md:table-cell` (or `lg:` for the least important). The `Table` already scrolls sideways (`overflow-x-auto`); never let the page itself scroll sideways | All columns |
+| Forms | One column; `sm:grid-cols-2` only from 640px; footer buttons full width, stacked | Two columns, buttons in a row, `max-w-2xl` |
+| Dialogs and sheets | Fit the screen with margin, content scrolls inside, footer stays reachable | Normal width |
+| Details and tabs | Tabs stay one row and scroll if too long; actions move into the header's wrap | Same |
+
+- Hidden columns must not hide information that is needed to act: if a value matters on a phone, keep it, or show
+  it as a second line under the name (`text-xs text-muted-foreground`).
+- Touch targets are at least 40px tall with space between them; no hover-only menus, tooltips or row actions.
+- Text never gets smaller than `text-sm` for content; use `text-xs` only for codes and helper lines.
+- Inputs use the right keyboard: `type="email"`, `type="tel"`, `inputMode="decimal"` for money, `inputMode="numeric"` for counts.
+- Use `useIsMobile()` (`hooks/use-mobile.ts`) only when the behavior itself differs (sidebar, sheet instead of dialog);
+  for sizes and visibility use Tailwind breakpoints so the server render matches.
+- Test at 390px (phone), 768px (tablet) and 1280px (desktop), and with the keyboard open on a form.
 
 ## 7. Adding or changing a component
 

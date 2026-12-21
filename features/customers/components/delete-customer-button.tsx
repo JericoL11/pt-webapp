@@ -1,0 +1,60 @@
+"use client"
+
+import { useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { Trash2 } from "lucide-react"
+import { toast } from "sonner"
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import { deleteCustomer } from "@/features/customers/customers.actions"
+
+/**
+ * Soft delete with a confirmation. Called directly, like the Mechanics delete: after it succeeds Next re-renders this page, which
+ * no longer has the customer, so the toast and the move to the list happen in this click handler.
+ */
+export function DeleteCustomerButton({ id, name }: { id: string; name: string }) {
+  const router = useRouter()
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+
+  function confirmDelete() {
+    setError(null)
+    startTransition(async () => {
+      const result = await deleteCustomer(id)
+      if (result.ok) {
+        toast.success(result.data.message)
+        if (result.data.next) router.push(result.data.next)
+      } else {
+        setError(result.error)
+      }
+    })
+  }
+
+  return (
+    <AlertDialog onOpenChange={() => setError(null)}>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant="outline" className="text-destructive"><Trash2 /> Delete</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            They disappear from the Customers list. Their vehicles, past repair orders and the history stay in the records.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        <AlertDialogFooter>
+          <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+          <Button type="button" variant="destructive" disabled={pending} onClick={confirmDelete}>
+            {pending ? <Spinner /> : null}
+            {pending ? "Deleting…" : "Delete"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}

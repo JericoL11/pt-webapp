@@ -1,0 +1,72 @@
+import Link from "next/link"
+import { Pencil } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { DeleteVehicleButton } from "@/features/customers/components/delete-vehicle-button"
+import type { VehicleRow } from "@/features/customers/customers.queries"
+import { vehicleLabel } from "@/features/customers/customers.schema"
+import { formatDate } from "@/lib/format"
+
+/** A customer's vehicles. Edit and delete only appear for roles that may use them. */
+export function VehiclesTable({
+  rows, baseHref, canEdit, canDelete,
+}: {
+  rows: VehicleRow[]; baseHref: string; canEdit: boolean; canDelete: boolean
+}) {
+  if (rows.length === 0) {
+    return <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">No vehicles yet.</p>
+  }
+  const showActions = canEdit || canDelete
+  return (
+    <div className="overflow-hidden rounded-md border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Unit</TableHead>
+            <TableHead>Plate</TableHead>
+            <TableHead className="hidden md:table-cell">Chassis no.</TableHead>
+            <TableHead className="hidden lg:table-cell">Serial no.</TableHead>
+            <TableHead>Warranty</TableHead>
+            {showActions ? <TableHead className="w-24"><span className="sr-only">Actions</span></TableHead> : null}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((v) => (
+            <TableRow key={v.id}>
+              <TableCell>
+                <div className="font-medium">{v.unitType ?? "Unit"}</div>
+                {v.makeModel ? <div className="text-xs text-muted-foreground">{v.makeModel}</div> : null}
+              </TableCell>
+              <TableCell className="font-mono text-xs">{v.plateNo ?? "—"}</TableCell>
+              <TableCell className="hidden font-mono text-xs md:table-cell">{v.chassisNo ?? "—"}</TableCell>
+              <TableCell className="hidden font-mono text-xs lg:table-cell">{v.serialNo ?? "—"}</TableCell>
+              <TableCell>
+                {v.underWarranty === null ? (
+                  "—"
+                ) : (
+                  <div className="space-y-0.5">
+                    <Badge variant={v.underWarranty ? "secondary" : "outline"}>{v.underWarranty ? "Under warranty" : "Out of warranty"}</Badge>
+                    <div className="text-xs text-muted-foreground">until {formatDate(v.warrantyUntil)}</div>
+                  </div>
+                )}
+              </TableCell>
+              {showActions ? (
+                <TableCell>
+                  <div className="flex justify-end gap-1">
+                    {canEdit ? (
+                      <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${vehicleLabel(v)}`}>
+                        <Link href={`${baseHref}?vehicle=${v.id}`} scroll={false}><Pencil /></Link>
+                      </Button>
+                    ) : null}
+                    {canDelete ? <DeleteVehicleButton id={v.id} label={vehicleLabel(v)} /> : null}
+                  </div>
+                </TableCell>
+              ) : null}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}

@@ -3,8 +3,10 @@
 import Link from "next/link"
 import { useActionState, useState } from "react"
 import { UserPlus } from "lucide-react"
+import { DateField } from "@/components/layout/date-field"
 import { FieldText } from "@/components/layout/field-text"
 import { SelectField } from "@/components/layout/select-field"
+import { useResultKey } from "@/components/layout/use-result-key"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { TemporaryPasswordBox } from "@/components/layout/temporary-password-box"
 import { Button } from "@/components/ui/button"
@@ -28,7 +30,7 @@ function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) 
         <FieldText name="firstName" label="First name" errors={errors} defaultValue={v("firstName")} required />
         <FieldText name="lastName" label="Last name" errors={errors} defaultValue={v("lastName")} required />
         <FieldText name="jobTitle" label="Job title" errors={errors} defaultValue={v("jobTitle")} />
-        <FieldText name="hireDate" label="Hire date" type="date" errors={errors} defaultValue={v("hireDate")} />
+        <DateField name="hireDate" label="Hire date" errors={errors} defaultValue={v("hireDate")} />
         <FieldText name="phone" label="Phone" type="tel" autoComplete="tel" errors={errors} defaultValue={v("phone")} />
         <FieldText
           name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={v("email")}
@@ -148,6 +150,7 @@ export function RegisterEmployeeForm() {
 export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
   const [state, action, pending] = useActionState(updateEmployee, null)
   useSuccessToast(state, (saved) => saved)
+  const round = useResultKey(state)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
   const values: Record<string, string> = typed ?? {
@@ -167,7 +170,7 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
       <section className="space-y-3">
         <h2 className="text-base font-semibold">Status</h2>
         <div className="flex items-center gap-3">
-          <Switch id="isActive" name="isActive" defaultChecked={isActive} />
+          <Switch key={round} id="isActive" name="isActive" defaultChecked={isActive} />
           <label htmlFor="isActive" className="text-sm font-medium">Active</label>
         </div>
         <p className="text-sm text-muted-foreground">

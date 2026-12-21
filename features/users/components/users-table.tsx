@@ -9,7 +9,7 @@ export function UsersTable({ rows, currentUserId }: { rows: UserRow[]; currentUs
     return <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">No users match.</p>
   }
   return (
-    <div className="rounded-md border">
+    <div className="overflow-hidden rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>

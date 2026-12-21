@@ -1,0 +1,42 @@
+import { z } from "zod"
+import { optionalDate, optionalText, text } from "@/lib/zod-fields"
+
+const email = optionalText(160).refine(
+  (value) => value === null || z.email().safeParse(value).success,
+  "Enter a valid email address."
+)
+
+/** Add or edit a customer: the form input, validated on the server. */
+export const customerSchema = z.object({
+  name: text(120).min(1, "Enter the customer name."),
+  contactPerson: optionalText(120),
+  phone: optionalText(40),
+  email,
+  address: optionalText(300),
+  /** Only used when the person may set VIP (Admin, Service Admin); the server checks the role and the database checks again. */
+  isVip: z.boolean(),
+})
+export type CustomerInput = z.infer<typeof customerSchema>
+
+/** Add or edit a vehicle of a customer. At least one identifier is needed so the unit can be told apart. */
+export const vehicleSchema = z
+  .object({
+    customerId: z.uuid(),
+    unitType: optionalText(60),
+    makeModel: optionalText(120),
+    plateNo: optionalText(30),
+    chassisNo: optionalText(60),
+    serialNo: optionalText(60),
+    warrantyUntil: optionalDate,
+    notes: optionalText(500),
+  })
+  .refine((v) => Boolean(v.plateNo || v.chassisNo || v.serialNo), {
+    message: "Enter a plate, chassis or serial number.",
+    path: ["plateNo"],
+  })
+export type VehicleInput = z.infer<typeof vehicleSchema>
+
+/** What a person calls a vehicle: its plate, else its chassis or serial number. */
+export function vehicleLabel(v: { plateNo: string | null; chassisNo: string | null; serialNo: string | null }) {
+  return v.plateNo ?? v.chassisNo ?? v.serialNo ?? "The vehicle"
+}

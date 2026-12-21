@@ -24,7 +24,9 @@ function show(value: unknown) {
 }
 
 /** Columns that carry no meaning for a reader (ids and bookkeeping). */
-const HIDDEN_ON_CREATE = new Set(["id", "created_at", "created_by", "updated_at", "updated_by", "deleted_at"])
+const HIDDEN_ON_CREATE = new Set([
+  "id", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "customer_id", "vip_updated_by", "vip_updated_at",
+])
 
 function Changes({ entry }: { entry: AuditEntry }) {
   if (entry.action === "update" || entry.action === "status_change") {
@@ -64,7 +66,13 @@ function Changes({ entry }: { entry: AuditEntry }) {
  * One list of changes, newest first. Used by Admin's Transaction logs page and, later, by the
  * History tab on details pages. Pass showRecord to name the table and record on each line.
  */
-export function ActivityTimeline({ entries, showRecord = false }: { entries: AuditEntry[]; showRecord?: boolean }) {
+export function ActivityTimeline({
+  entries, showRecord = false, tableLabels,
+}: {
+  entries: AuditEntry[]; showRecord?: boolean
+  /** Friendly names for child records in a History tab, e.g. { vehicles: "Vehicle" }: such a line gets a small tag. */
+  tableLabels?: Record<string, string>
+}) {
   if (entries.length === 0) {
     return <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">No changes recorded.</p>
   }
@@ -81,6 +89,7 @@ export function ActivityTimeline({ entries, showRecord = false }: { entries: Aud
             <div className="min-w-0 flex-1">
               <p className="text-sm">
                 <span className="font-medium">{style.label}</span>
+                {tableLabels?.[entry.tableName] ? <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-xs">{tableLabels[entry.tableName]}</span> : null}
                 {showRecord ? <> in <span className="font-mono text-xs">{entry.tableName}</span> <span className="font-mono text-xs text-muted-foreground">{entry.recordId.slice(0, 8)}</span></> : null}
                 {" "}by <span className="font-medium">{entry.actorName ?? "the system"}</span>
                 {entry.actorRole ? <span className="text-muted-foreground"> ({entry.actorRole.replace("_", " ")})</span> : null}

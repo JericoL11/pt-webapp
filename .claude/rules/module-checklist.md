@@ -33,7 +33,9 @@ Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module.
 - `components/layout/page-loading.tsx` (`PageLoading`) and `loading-pill.tsx` (`LoadingPill`): the one "Loading…" pill while changing page, from the click until the data has loaded (`PageSkeleton` shows the same pill). `PageLoading` lives in the `(app)` layout, so modules get it without doing anything.
 - `components/layout/full-screen-loading.tsx` (`FullScreenLoading`): the one blue full-screen loading page, used by sign-in and the signed-in shell.
 - `components/layout/record-tabs.tsx` (`RecordTabs`): URL tabs such as `?tab=history`.
-- `features/audit/record-history.tsx` (`RecordHistory`): the History tab (who created, last changed, every change).
+- `features/audit/record-history.tsx` (`RecordHistory`): the History tab (who created, last changed, every change; `childLabels` tags child-table rows).
+- `components/layout/url-dialog.tsx` (`UrlDialog`): a modal opened by a URL parameter (`?edit=1`), used where the details page edits in a window (Customers).
+- `components/layout/vip-badge.tsx` (`VipBadge`) and `use-result-key.ts` (`useResultKey`): the VIP badge, and a `key` that stops a form `Switch` from snapping back after a validation error (use it on every `Switch` in a form).
 - `lib/zod-fields.ts` (`text`, `optionalText`, `optionalDate`, `optionalMoney`): Zod pieces for form fields.
 - `lib/format.ts` (`formatDate`, `formatMoney`): "Dec 21, 2026" and "₱1,234.50".
 - `lib/search-params.ts` (`firstParam`, `limitParam`, `oneOf`, `listHref`, `LIST_PAGE_SIZE`): read filters and the row limit from `searchParams`, build list links.

@@ -18,7 +18,7 @@ npx shadcn@latest add -o <name>   # overwrite an existing component (review the 
 
 Already added: button, input, label, textarea, select, checkbox, switch, card, table, tabs, badge, dialog,
 alert-dialog, dropdown-menu, separator, skeleton, sonner, tooltip, sheet, popover, calendar, breadcrumb,
-pagination, collapsible, scroll-area, field, spinner. Look in `components/ui/` before adding another.
+pagination, collapsible, scroll-area, field, spinner, command, input-group. Look in `components/ui/` before adding another.
 There is no `form` component (react-hook-form); we use plain forms with `useActionState` + `field`.
 
 ## Which component for what
@@ -38,7 +38,8 @@ There is no `form` component (react-hook-form); we use plain forms with `useActi
 | Loading | `Skeleton` shaped like the content, inside `<Suspense>` |
 | Success / error message | `toast.success(...)` from `sonner`; inline `FieldError` for validation |
 | Pending submit | `Button disabled={pending}` with `<Spinner />` |
-| Date picking | `Popover` + `Calendar`; store ISO dates, display `MMM d, yyyy` with `date-fns` |
+| Date picking | `DateField` (`components/layout/date-field.tsx`, `Popover` + `Calendar`); store ISO dates, display `MMM d, yyyy` with `date-fns` |
+| Searchable dropdown with free text | `ComboboxField` (`components/layout/combobox-field.tsx`, `Popover` + `Command`) |
 | Paging | `Pagination` |
 
 ## Forms (Server Actions)

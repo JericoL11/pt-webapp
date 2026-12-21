@@ -54,15 +54,7 @@ export function LoginForm({ next }: { next: string }) {
           <FieldError errors={errors?.username?.map((message) => ({ message }))} />
         </Field>
         <Field data-invalid={Boolean(errors?.password)}>
-          <div className="flex items-center justify-between">
-            <FieldLabel htmlFor="password">Password</FieldLabel>
-            <Link
-              href="/forgot-password"
-              className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Forgot password?
-            </Link>
-          </div>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
           <Input
             id="password"
             name="password"
@@ -83,6 +75,15 @@ export function LoginForm({ next }: { next: string }) {
       <Button type="submit" className="w-full" disabled={signingIn}>
         {signingIn ? "Signing in…" : "Sign in"}
       </Button>
+
+      <div className="text-center">
+        <Link
+          href="/forgot-password"
+          className="inline-flex min-h-10 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          Forgot password?
+        </Link>
+      </div>
 
       {/* The same full-screen page the app shows while it opens, so signing in is one loading page, not two. */}
       {signingIn ? <FullScreenLoading /> : null}
