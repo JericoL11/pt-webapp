@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import type { Database } from "./database.types"
 import { requirePublicEnv } from "./env"
+import { websocketFallback } from "./node-websocket"
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
@@ -16,6 +17,7 @@ export async function createClient() {
   const cookieStore = await cookies()
 
   return createServerClient<Database>(url, key, {
+    ...websocketFallback,
     cookies: {
       getAll() {
         return cookieStore.getAll()

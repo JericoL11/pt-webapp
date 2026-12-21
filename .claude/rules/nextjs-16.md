@@ -24,6 +24,9 @@ This Next.js version differs from older training data. Before using an API you a
   and RLS. App data is read fresh on every request.
 - `getCurrentUser()` in `lib/dal` may use `'use cache: private'` (browser-only cache of the session, used while
   rendering). Server Actions and Route Handlers re-verify with `requireRole()`, which reads the session directly.
+- Reading the Supabase session checks the token against the clock (`Date.now()`). With Partial Prefetching that
+  throws "unstable value Date.now() while prerendering" even inside `<Suspense>` after `cookies()`. `loadUser()` in
+  `lib/dal/user.ts` calls `await io()` (from `next/cache`) first; do the same before any other clock or random read.
 - Cache keys and `cacheTag` values are stored in plain text: never put tokens, emails or personal data in them.
 
 ## Mutations (Server Actions)

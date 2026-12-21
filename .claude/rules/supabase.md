@@ -14,13 +14,25 @@ paths:
 - Values live only in `.env.local` (git-ignored). Names are listed in `.env.example` — keep it value-free.
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: public, used by all clients.
 - `SUPABASE_SECRET_KEY`: bypasses RLS. Read only in `lib/supabase/admin.ts` (which starts with
-  `import 'server-only'`), only for `auth.admin.*` (creating, banning users). Never prefix it with `NEXT_PUBLIC_`.
+  `import 'server-only'`), only for `auth.admin.*` (creating, banning users) and the forgot-password flow
+  (`begin_password_reset` / `finish_password_reset`, `generateLink`). Never prefix it with `NEXT_PUBLIC_`.
+- Email (password reset): `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, read only in
+  `lib/email/` and the reset action. Gmail with an app password for now. Never log recipients, links or tokens.
 - Never print, log, commit or paste env values. To check config, report only which names are set.
 
 ## Migrations (`supabase/migrations/*.sql`)
 
 - Create with `npx supabase migration new <name>`; apply to the cloud project with `npx supabase db push` only after
   the user approves. Never edit a migration that has been pushed: write a new one.
+- **Backup and rollback for every cloud push** (from migration `20261221062335` on):
+  1. Write `supabase/rollbacks/<version>_<name>.down.sql` that undoes the migration (committed with it). Test it
+     locally inside a transaction that is rolled back, so the local database keeps the new state.
+  2. Right before pushing, back up the cloud: `npx supabase db dump --remote -f backups/<timestamp>-before-<version>-schema.sql`
+     and the same with `--data-only` for `-data.sql`. `backups/` is git-ignored (real client data): never commit it.
+  3. Then `npx supabase db push --remote --dry-run`, check the list, and push.
+  To roll back: run the `.down.sql` with `npx supabase db query --remote --yes -f …`, then
+  `npx supabase migration repair --status reverted <version> --remote`, revert the app code and regenerate types.
+  Restoring data from `backups/` is a last resort and needs the user's go-ahead.
 - The project does **not** auto-grant API access to new tables. Every new table needs, in the same migration:
   - `alter table … enable row level security;`
   - `revoke all on public.<table> from public, anon, authenticated;` first (default privileges can hand out more
@@ -63,5 +75,9 @@ paths:
 ## Queries
 
 - Select only the columns the page needs; map rows to the Zod/DTO type before returning.
+- `profiles` and `employees` point at each other (`profiles.employee_id`, and `created_by`/`updated_by` to
+  `profiles`), so embedding one in the other needs the FK name:
+  `employee:employees!profiles_employee_id_fkey(first_name, last_name)`. Without it PostgREST returns "more than one
+  relationship was found". Check the `Relationships` in `database.types.ts` before embedding.
 - Always filter `deleted_at is null` unless showing deleted records on purpose.
 - Handle `error` from every Supabase call: throw in queries (caught by `error.tsx`), return `{ ok: false }` in actions.

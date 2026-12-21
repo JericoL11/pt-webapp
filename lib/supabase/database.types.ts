@@ -387,6 +387,52 @@ export type Database = {
           },
         ]
       }
+      password_reset_requests: {
+        Row: {
+          client_ip: string | null
+          created_at: string
+          finished_at: string | null
+          id: string
+          outcome: Database["public"]["Enums"]["password_reset_outcome"]
+          user_id: string | null
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_ip?: string | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          outcome: Database["public"]["Enums"]["password_reset_outcome"]
+          user_id?: string | null
+          username: string
+        }
+        Update: {
+          client_ip?: string | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          outcome?: Database["public"]["Enums"]["password_reset_outcome"]
+          user_id?: string | null
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "password_reset_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "password_reset_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
@@ -1182,6 +1228,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      begin_password_reset: {
+        Args: { p_client_ip: string; p_email: string }
+        Returns: {
+          email: string
+          first_name: string
+          outcome: string
+          request_id: string
+          user_id: string
+          username: string
+        }[]
+      }
       bootstrap_admin: {
         Args: {
           p_first_name: string
@@ -1194,6 +1251,10 @@ export type Database = {
       can_manage_employee: {
         Args: { p_type: Database["public"]["Enums"]["employee_type"] }
         Returns: boolean
+      }
+      finish_password_reset: {
+        Args: { p_request_id: string; p_sent: boolean }
+        Returns: undefined
       }
       is_back_office: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_signed_in: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -1220,6 +1281,13 @@ export type Database = {
         | "outsourced"
         | "other"
       field_position: "mechanic" | "senior_mechanic" | "helper"
+      password_reset_outcome:
+        | "pending"
+        | "sent"
+        | "send_failed"
+        | "no_account"
+        | "no_email"
+        | "ambiguous"
       payment_status: "unpaid" | "partial" | "paid"
       workflow_status: "pending" | "completed" | "cancelled"
     }
@@ -1365,6 +1433,14 @@ export const Constants = {
         "other",
       ],
       field_position: ["mechanic", "senior_mechanic", "helper"],
+      password_reset_outcome: [
+        "pending",
+        "sent",
+        "send_failed",
+        "no_account",
+        "no_email",
+        "ambiguous",
+      ],
       payment_status: ["unpaid", "partial", "paid"],
       workflow_status: ["pending", "completed", "cancelled"],
     },

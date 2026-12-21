@@ -4,4 +4,10 @@
  */
 export type ActionResult<T = void> =
   | { ok: true; data: T }
-  | { ok: false; error: string; fieldErrors?: Record<string, string[]> }
+  | {
+      ok: false
+      error: string
+      fieldErrors?: Record<string, string[]>
+      /** What the user typed, so the form can stay filled. Never include passwords. */
+      values?: Record<string, string>
+    }
