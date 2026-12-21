@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
+import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { VipBadge } from "@/components/layout/vip-badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -35,9 +36,11 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
               <TableCell className="hidden md:table-cell">{c.phone ?? "—"}</TableCell>
               <TableCell className="text-right tabular-nums">{c.vehicleCount}</TableCell>
               <TableCell>
-                <Button asChild variant="ghost" size="icon-sm" aria-label={`Open ${c.name}`}>
-                  <Link href={`/customers/${c.id}`}><ChevronRight /></Link>
-                </Button>
+                <IconTooltip label="Open">
+                  <Button asChild variant="ghost" size="icon-sm" aria-label={`Open ${c.name}`}>
+                    <Link href={`/customers/${c.id}`}><ChevronRight /></Link>
+                  </Button>
+                </IconTooltip>
               </TableCell>
             </TableRow>
           ))}

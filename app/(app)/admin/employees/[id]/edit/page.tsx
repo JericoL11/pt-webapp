@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { z } from "zod"
+import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { EditEmployeeForm } from "@/features/employees/components/employee-form"
@@ -19,6 +20,7 @@ async function EditContent({ params }: PageProps<"/admin/employees/[id]/edit">) 
   if (!employee) notFound()
   return (
     <>
+      <PageBreadcrumb items={[{ label: "Employees", href: "/admin/employees" }, { label: `${employee.firstName} ${employee.lastName}` }]} />
       <PageHeader title={`${employee.firstName} ${employee.lastName}`} description="Edit the employee's details." />
       <EditEmployeeForm employee={employee} />
     </>

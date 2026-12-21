@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense, type ReactNode } from "react"
 import { Pencil, Plus } from "lucide-react"
+import { IconTooltip } from "@/components/layout/icon-tooltip"
+import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { StatusBadge, type Status } from "@/components/layout/status-badge"
@@ -81,7 +83,7 @@ async function DesignSystemContent({ searchParams }: PageProps<"/design-system">
           </div>
         </Section>
 
-        <Section id="buttons" title="Buttons" note="Sentence case, start with a verb. Icons are 16px and the Button sizes them. Touch targets are at least 40px on phones.">
+        <Section id="buttons" title="Buttons" note="Sentence case, start with a verb. Icons are 16px and the Button sizes them. Touch targets are at least 40px on phones. An icon-only button gets an IconTooltip (hover it) and keeps its aria-label.">
           <div className="flex flex-wrap items-center gap-2">
             <Button><Plus /> Add customer</Button>
             <Button variant="outline"><Pencil /> Edit</Button>
@@ -90,6 +92,9 @@ async function DesignSystemContent({ searchParams }: PageProps<"/design-system">
             <Button variant="destructive">Delete</Button>
             <Button variant="link">Link</Button>
             <Button disabled><Spinner /> Saving…</Button>
+            <IconTooltip label="Edit">
+              <Button variant="ghost" size="icon-sm" aria-label="Edit sample"><Pencil /></Button>
+            </IconTooltip>
           </div>
         </Section>
 
@@ -108,8 +113,9 @@ async function DesignSystemContent({ searchParams }: PageProps<"/design-system">
           <FormSamples />
         </Section>
 
-        <Section id="page" title="Page header and tabs" note="Title left, main action right. Record pages add Details and History tabs that live in the URL.">
+        <Section id="page" title="Breadcrumb, page header and tabs" note="Breadcrumb above the title on create, edit and details pages. Title left, main action right. Record pages add Details and History tabs that live in the URL.">
           <div className="space-y-4 rounded-lg border bg-card p-4">
+            <PageBreadcrumb items={[{ label: "Customers", href: "/design-system" }, { label: "Juan Dela Cruz" }]} />
             <PageHeader
               title="Juan Dela Cruz"
               description="Contact details, vehicles and every change made to this customer."

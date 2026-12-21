@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { format, parseISO } from "date-fns"
 import { CalendarIcon, XIcon } from "lucide-react"
+import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
@@ -49,13 +50,15 @@ export function DateField({
           </PopoverContent>
         </Popover>
         {date ? (
-          <Button
-            type="button" variant="ghost" size="icon-sm" aria-label="Clear date"
-            className="absolute top-1/2 right-8 -translate-y-1/2 text-muted-foreground"
-            onClick={() => setDate(undefined)}
-          >
-            <XIcon />
-          </Button>
+          <IconTooltip label="Clear date">
+            <Button
+              type="button" variant="ghost" size="icon-sm" aria-label="Clear date"
+              className="absolute top-1/2 right-8 -translate-y-1/2 text-muted-foreground"
+              onClick={() => setDate(undefined)}
+            >
+              <XIcon />
+            </Button>
+          </IconTooltip>
         ) : null}
       </div>
       {description ? <FieldDescription>{description}</FieldDescription> : null}

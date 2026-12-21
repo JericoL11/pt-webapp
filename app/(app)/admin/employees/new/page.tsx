@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
+import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { RegisterEmployeeForm } from "@/features/employees/components/employee-form"
@@ -12,6 +13,7 @@ async function RegisterContent() {
   await requireRole(rolesFor("employees.office.manage"))
   return (
     <>
+      <PageBreadcrumb items={[{ label: "Employees", href: "/admin/employees" }, { label: "Register employee" }]} />
       <PageHeader
         title="Register employee"
         description="Add an office employee and, if they will sign in, create their login in the same step."

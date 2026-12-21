@@ -7,6 +7,7 @@ import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { deleteVehicle } from "@/features/customers/customers.actions"
@@ -32,9 +33,11 @@ export function DeleteVehicleButton({ id, label }: { id: string; label: string }
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => { setOpen(next); setError(null) }}>
-      <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-sm" className="text-destructive" aria-label={`Delete ${label}`}><Trash2 /></Button>
-      </AlertDialogTrigger>
+      <IconTooltip label="Delete">
+        <AlertDialogTrigger asChild>
+          <Button type="button" variant="ghost" size="icon-sm" className="text-destructive" aria-label={`Delete ${label}`}><Trash2 /></Button>
+        </AlertDialogTrigger>
+      </IconTooltip>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {label}?</AlertDialogTitle>

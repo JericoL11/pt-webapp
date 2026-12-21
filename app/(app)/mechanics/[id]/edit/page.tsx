@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { z } from "zod"
+import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { RecordTabs } from "@/components/layout/record-tabs"
@@ -28,6 +29,7 @@ async function EditMechanicContent({ params, searchParams }: PageProps<"/mechani
 
   return (
     <>
+      <PageBreadcrumb items={[{ label: "Mechanics", href: "/mechanics" }, { label: name }]} />
       <PageHeader
         title={name}
         description={`${mechanic.employeeNo}. Edit the details or see every change made to this record.`}

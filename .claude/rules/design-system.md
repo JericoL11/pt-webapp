@@ -58,6 +58,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | Need | Use | Where |
 |---|---|---|
 | Page title row + actions | `PageHeader` | `components/layout/page-header.tsx` |
+| Path above the title on create, edit and details pages (`Customers / Juan Dela Cruz`); the last item is the current page, highlighted in brand navy and semibold; links are grey and turn navy on hover. List pages have none | `PageBreadcrumb` | `components/layout/page-breadcrumb.tsx` |
 | Loading shape for a page | `PageSkeleton` inside `<Suspense>` | `components/layout/page-skeleton.tsx` |
 | Dropdown (never a bare `<select>`) | `SelectField` | `components/layout/select-field.tsx` |
 | Labelled text input with error | `FieldText` | `components/layout/field-text.tsx` |
@@ -70,6 +71,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | Tabs that live in the URL | `RecordTabs` (`?tab=history`) | `components/layout/record-tabs.tsx` |
 | History tab for any record (`childLabels` tags rows of child tables, e.g. vehicles under a customer) | `RecordHistory` | `features/audit/record-history.tsx` |
 | A window (modal) whose open state lives in the URL (`?edit=1`, `?vehicle=new`), so Back, reload and shared links work | `UrlDialog` | `components/layout/url-dialog.tsx` |
+| Title shown on hover or focus of an icon-only button ("Edit", "Delete"); the button keeps its `aria-label` because phones have no hover | `IconTooltip` | `components/layout/icon-tooltip.tsx` |
 | Status badge: Pending, Completed, Cancelled, Paid, Partial, Unpaid, Warranty, Active, Inactive. Never color a `Badge` by hand | `StatusBadge` | `components/layout/status-badge.tsx` |
 | "★ VIP" badge (yellow outline); always shows the word | `VipBadge` | `components/layout/vip-badge.tsx` |
 | Multi-line text field with label and error | `FieldTextarea` | `components/layout/field-text.tsx` |
@@ -86,9 +88,9 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | Route | Page | Notes |
 |---|---|---|
 | `/x` | List, the main page | Title, short description, primary "Add …" button top-right, search and filters, table. Rows load as you scroll (`LoadMore`, `?limit=`), no page numbers |
-| `/x/new` | Create form | Breadcrumb, card form in sections, Cancel and Save in the footer |
-| `/x/[id]/edit` | Update form | The same `<module>-form.tsx` as create, prefilled |
-| `/x/[id]` | Details (Customers and Repair orders only) | Read-only, tabs **Details · History**, actions in the header. Customers edit and add vehicles in a `UrlDialog` (`?edit=1`, `?vehicle=new`, `?vehicle=<id>`), so they have no `[id]/edit` page |
+| `/x/new` | Create form | `PageBreadcrumb` (`X / Add …`), card form in sections, Cancel and Save in the footer |
+| `/x/[id]/edit` | Update form | `PageBreadcrumb` (`X / <name>`), the same `<module>-form.tsx` as create, prefilled |
+| `/x/[id]` | Details (Customers and Repair orders only) | `PageBreadcrumb` (`X / <name>`), read-only, tabs **Details · History**, actions in the header. Customers edit and add vehicles in a `UrlDialog` (`?edit=1`, `?vehicle=new`, `?vehicle=<id>`), so they have no `[id]/edit` page |
 
 Status is never a form field: it changes only through the workflow buttons. Every async section has a `<Suspense>`
 fallback shaped like the content (shadcn `Skeleton`); use `loading.tsx` only where the whole page waits.

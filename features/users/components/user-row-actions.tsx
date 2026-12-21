@@ -9,6 +9,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { Button } from "@/components/ui/button"
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -45,9 +46,11 @@ export function UserRowActions({ userId, username, fullName, role, isActive }: P
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${username}`}><MoreHorizontal /></Button>
-        </DropdownMenuTrigger>
+        <IconTooltip label="Actions">
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${username}`}><MoreHorizontal /></Button>
+          </DropdownMenuTrigger>
+        </IconTooltip>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => { setNewRole(role); setOpen("role") }}><ShieldCheck /> Change role</DropdownMenuItem>
           {isActive ? (

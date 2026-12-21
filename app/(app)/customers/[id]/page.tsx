@@ -2,8 +2,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { ArrowLeft, Pencil, Plus } from "lucide-react"
+import { Pencil, Plus } from "lucide-react"
 import { z } from "zod"
+import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { RecordTabs } from "@/components/layout/record-tabs"
@@ -55,9 +56,7 @@ async function CustomerContent({ params, searchParams }: PageProps<"/customers/[
 
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/customers"><ArrowLeft /> Back to customers</Link>
-      </Button>
+      <PageBreadcrumb items={[{ label: "Customers", href: "/customers" }, { label: customer.name }]} />
       <PageHeader
         title={customer.name}
         description="Contact details, vehicles and every change made to this customer."

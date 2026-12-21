@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Pencil } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { DeleteVehicleButton } from "@/features/customers/components/delete-vehicle-button"
@@ -55,9 +56,11 @@ export function VehiclesTable({
                 <TableCell>
                   <div className="flex justify-end gap-1">
                     {canEdit ? (
-                      <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${vehicleLabel(v)}`}>
-                        <Link href={`${baseHref}?vehicle=${v.id}`} scroll={false}><Pencil /></Link>
-                      </Button>
+                      <IconTooltip label="Edit">
+                        <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${vehicleLabel(v)}`}>
+                          <Link href={`${baseHref}?vehicle=${v.id}`} scroll={false}><Pencil /></Link>
+                        </Button>
+                      </IconTooltip>
                     ) : null}
                     {canDelete ? <DeleteVehicleButton id={v.id} label={vehicleLabel(v)} /> : null}
                   </div>

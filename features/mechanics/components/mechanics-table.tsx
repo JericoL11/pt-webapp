@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { Pencil } from "lucide-react"
+import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -41,9 +42,11 @@ export function MechanicsTable({ rows, canManage }: { rows: MechanicRow[]; canMa
               </TableCell>
               {canManage ? (
                 <TableCell>
-                  <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${m.fullName}`}>
-                    <Link href={`/mechanics/${m.id}/edit`}><Pencil /></Link>
-                  </Button>
+                  <IconTooltip label="Edit">
+                    <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${m.fullName}`}>
+                      <Link href={`/mechanics/${m.id}/edit`}><Pencil /></Link>
+                    </Button>
+                  </IconTooltip>
                 </TableCell>
               ) : null}
             </TableRow>

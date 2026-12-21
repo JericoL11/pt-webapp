@@ -27,7 +27,10 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
 Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module. It reuses:
 
 - `components/layout/field-text.tsx` (`FieldText`): labelled input with helper text and field error.
-- `components/layout/select-field.tsx` (`SelectField`): every dropdown; never a bare `<select>`.
+- `components/layout/select-field.tsx` (`SelectField`): every dropdown; never a bare `<select>`. `combobox-field.tsx` (`ComboboxField`): a searchable dropdown with an "Others" entry for a custom name. `date-field.tsx` (`DateField`): every date; never `type="date"`.
+- `components/layout/page-breadcrumb.tsx` (`PageBreadcrumb`): the path above the title on every create, edit and details page.
+- `components/layout/icon-tooltip.tsx` (`IconTooltip`): wrap every icon-only button so it shows a short title on hover.
+- `components/layout/status-badge.tsx` (`StatusBadge`): every status (Pending, Completed, Cancelled, Paid, Partial, Unpaid, Warranty, Active, Inactive); never color a `Badge` by hand.
 - `components/layout/load-more.tsx` (`LoadMore`): lazy loading of list rows (first 20, then 20 more as you scroll, via `?limit=`); `page-header.tsx`, `page-skeleton.tsx`: list page chrome.
 - Filters on a list use `ListFilters` + `FilterSubmit` (`components/layout/list-filters.tsx`): client-side navigation, so the sidebar and layout do not reload, with a Search spinner and faded rows while loading. Never a plain `<form>`.
 - `components/layout/page-loading.tsx` (`PageLoading`) and `loading-pill.tsx` (`LoadingPill`): the one "Loading…" pill while changing page, from the click until the data has loaded (`PageSkeleton` shows the same pill). `PageLoading` lives in the `(app)` layout, so modules get it without doing anything.
