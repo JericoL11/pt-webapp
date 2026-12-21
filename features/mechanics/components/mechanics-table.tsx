@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { Pencil } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { StatusBadge } from "@/components/layout/status-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { MechanicRow } from "@/features/mechanics/mechanics.queries"
 import { POSITION_LABELS } from "@/features/mechanics/mechanics.schema"
@@ -37,7 +37,7 @@ export function MechanicsTable({ rows, canManage }: { rows: MechanicRow[]; canMa
               <TableCell className="hidden lg:table-cell">{formatDate(m.hireDate)}</TableCell>
               {canManage ? <TableCell className="hidden text-right tabular-nums md:table-cell">{formatMoney(m.dailyRate)}</TableCell> : null}
               <TableCell>
-                <Badge variant={m.isActive ? "secondary" : "outline"}>{m.isActive ? "Active" : "Inactive"}</Badge>
+                <StatusBadge status={m.isActive ? "active" : "inactive"} />
               </TableCell>
               {canManage ? (
                 <TableCell>

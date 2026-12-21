@@ -4,10 +4,10 @@ import { Suspense, type ReactNode } from "react"
 import { Pencil, Plus } from "lucide-react"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
+import { StatusBadge, type Status } from "@/components/layout/status-badge"
 import { RecordTabs } from "@/components/layout/record-tabs"
 import { UrlDialog } from "@/components/layout/url-dialog"
 import { VipBadge } from "@/components/layout/vip-badge"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -30,15 +30,7 @@ const COLORS = [
   { name: "Destructive", cls: "bg-destructive", use: "Delete and errors only" },
 ]
 
-const STATUSES = [
-  { label: "Pending", cls: "bg-status-pending text-status-pending-foreground" },
-  { label: "Completed", cls: "bg-status-completed text-status-completed-foreground" },
-  { label: "Cancelled", cls: "bg-status-cancelled text-status-cancelled-foreground" },
-  { label: "Paid", cls: "bg-status-completed text-status-completed-foreground" },
-  { label: "Partial", cls: "bg-status-partial text-status-partial-foreground" },
-  { label: "Unpaid", cls: "bg-status-cancelled text-status-cancelled-foreground" },
-  { label: "Warranty", cls: "bg-status-warranty text-status-warranty-foreground" },
-]
+const STATUSES: Status[] = ["pending", "completed", "cancelled", "paid", "partial", "unpaid", "warranty"]
 
 function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: ReactNode }) {
   return (
@@ -103,12 +95,12 @@ async function DesignSystemContent({ searchParams }: PageProps<"/design-system">
 
         <Section id="badges" title="Badges" note="Status always shows its word, never color alone. The same colors are used in Excel exports.">
           <div className="flex flex-wrap items-center gap-2">
-            {STATUSES.map((s) => (
-              <Badge key={s.label} variant="outline" className={`border-transparent ${s.cls}`}>{s.label}</Badge>
+            {STATUSES.map((status) => (
+              <StatusBadge key={status} status={status} />
             ))}
             <VipBadge />
-            <Badge variant="secondary">Active</Badge>
-            <Badge variant="outline">Inactive</Badge>
+            <StatusBadge status="active" />
+            <StatusBadge status="inactive" />
           </div>
         </Section>
 

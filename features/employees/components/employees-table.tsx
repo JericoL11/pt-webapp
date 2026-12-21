@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { Pencil } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { StatusBadge } from "@/components/layout/status-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { EmployeeRow } from "@/features/employees/employees.queries"
 import { ROLE_LABELS } from "@/lib/auth/roles"
@@ -44,7 +44,7 @@ export function EmployeesTable({ rows }: { rows: EmployeeRow[] }) {
                 )}
               </TableCell>
               <TableCell>
-                <Badge variant={e.isActive ? "secondary" : "outline"}>{e.isActive ? "Active" : "Inactive"}</Badge>
+                <StatusBadge status={e.isActive ? "active" : "inactive"} />
               </TableCell>
               <TableCell>
                 <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${e.fullName}`}>

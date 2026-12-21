@@ -39,7 +39,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 - **Sidebar:** dark navy with lucide icons and collapsible groups (Overview, Operations, Finance, Administration), count
   badges, and the active item marked with an amber bar. Groups and items are filtered by role with `can()`.
 - **Status badges** (the same colors in the app and in Excel exports): Pending amber · Completed green · Cancelled red ·
-  Paid green · Partial orange · Unpaid red · Warranty blue · VIP "★ VIP" in a yellow outline. Always show the word.
+  Active green · Inactive grey · Paid green · Partial orange · Unpaid red · Warranty blue · VIP "★ VIP" in a yellow outline. Always show the word.
 
 ## 3. Language and formats
 
@@ -49,7 +49,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
   `Dec 21, 2026`. Date and time of an event: Asia/Manila. Missing values show an em dash `—`, never "null".
 - Codes and numbers: `MEC-0001`, `EMP-0001` in `font-mono text-xs`.
 - Status words: Active / Inactive for people and records; Pending, Completed, Cancelled for workflow;
-  Paid, Partial, Unpaid for payments. Badges: `secondary` for the normal state, `outline` for the quiet one.
+  Paid, Partial, Unpaid for payments. Badges: use `StatusBadge` (Active green, Inactive grey).
 - Toast wording: `"<Name> was added."`, `"<Name> was updated."`, `"The <thing> was deleted."`. Errors say what to do:
   "The mechanic could not be saved. Try again."
 
@@ -70,6 +70,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | Tabs that live in the URL | `RecordTabs` (`?tab=history`) | `components/layout/record-tabs.tsx` |
 | History tab for any record (`childLabels` tags rows of child tables, e.g. vehicles under a customer) | `RecordHistory` | `features/audit/record-history.tsx` |
 | A window (modal) whose open state lives in the URL (`?edit=1`, `?vehicle=new`), so Back, reload and shared links work | `UrlDialog` | `components/layout/url-dialog.tsx` |
+| Status badge: Pending, Completed, Cancelled, Paid, Partial, Unpaid, Warranty, Active, Inactive. Never color a `Badge` by hand | `StatusBadge` | `components/layout/status-badge.tsx` |
 | "★ VIP" badge (yellow outline); always shows the word | `VipBadge` | `components/layout/vip-badge.tsx` |
 | Multi-line text field with label and error | `FieldTextarea` | `components/layout/field-text.tsx` |
 | Keep a `Switch` inside a form from snapping back after a failed submit | `useResultKey` (pass as `key`) | `components/layout/use-result-key.ts` |
