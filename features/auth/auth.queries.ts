@@ -11,11 +11,12 @@ export type MyProfile = {
   position: string | null
   phone: string | null
   email: string | null
+  mustChangePassword: boolean
 }
 
 /** The signed-in person's own details for the Settings page (read-only). */
 export async function getMyProfile(): Promise<MyProfile> {
-  const user = await requireUser()
+  const user = await requireUser({ allowPasswordChange: true })
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -33,5 +34,6 @@ export async function getMyProfile(): Promise<MyProfile> {
     position: data?.job_title ?? null,
     phone: data?.phone ?? null,
     email: data?.email ?? null,
+    mustChangePassword: user.mustChangePassword,
   }
 }

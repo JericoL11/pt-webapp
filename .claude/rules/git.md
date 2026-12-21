@@ -8,7 +8,7 @@
   Mechanics, Customers and Fleet, Repair Orders, Expenses, Scheduler, Reports, Dashboard, Excel data import).
 - Commit or push only when the user asks. Merge a feature branch into `main` when the user confirms the step is
   done (fast-forward when possible).
-- End every commit message with the Co-Authored-By attribution line.
+- Do not add a Co-Authored-By line (or any other attribution trailer) to commit messages: the owner asked for none.
 - Never commit: `.env.local` or any `.env*` except `.env.example`, anything under `data/` (real client data),
   `supabase/.temp/`, generated secrets or screenshots containing keys.
 - Before committing, run `npm run lint` and `npm run build`; do not commit a failing build.

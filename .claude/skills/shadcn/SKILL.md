@@ -33,7 +33,8 @@ There is no `form` component (react-hook-form); we use plain forms with `useActi
 | Details | `Tabs` (**Details · History**) |
 | Row actions | `DropdownMenu` on an icon `Button` (`MoreHorizontal`), always with an `aria-label` |
 | Page path | `Breadcrumb` |
-| Filters on a list | `Input type="search"`, `Select`, `Tabs` for status |
+| Filters on a list | `Input type="search"`, `SelectField` (below), `Tabs` for status |
+| Dropdowns (forms, filters, dialogs) | `SelectField` from `components/layout/select-field.tsx` (shadcn Select with a styled list, optional helper text per choice, `emptyLabel` for "All …"). Never a bare `<select>`. It posts its value through a hidden input, so it works in GET filter forms and Server Action forms |
 | Loading | `Skeleton` shaped like the content, inside `<Suspense>` |
 | Success / error message | `toast.success(...)` from `sonner`; inline `FieldError` for validation |
 | Pending submit | `Button disabled={pending}` with `<Spinner />` |

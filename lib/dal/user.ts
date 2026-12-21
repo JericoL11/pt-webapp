@@ -13,6 +13,8 @@ export type SessionUser = {
   username: string
   name: string
   role: AppRole
+  /** True after an Admin created the login or reset the password: the user must pick their own first. */
+  mustChangePassword: boolean
 }
 
 /**
@@ -34,7 +36,7 @@ export async function loadUser(
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id, username, role, is_active, employee_id, employee:employees!profiles_employee_id_fkey(first_name, last_name)")
+    .select("id, username, role, is_active, must_change_password, employee_id, employee:employees!profiles_employee_id_fkey(first_name, last_name)")
     .eq("id", userId)
     .is("deleted_at", null)
     .maybeSingle()
@@ -49,6 +51,7 @@ export async function loadUser(
     username: profile.username,
     name: `${profile.employee.first_name} ${profile.employee.last_name}`.trim(),
     role: profile.role,
+    mustChangePassword: profile.must_change_password,
   }
 }
 
@@ -66,11 +69,14 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 
 /**
  * Fresh, uncached check for pages and Server Actions. Sends signed-out visitors to /login.
+ * A user who still has a temporary password (set by an Admin) is sent to /settings to choose
+ * their own before anything else works; only the Settings page passes allowPasswordChange.
  * Call it inside <Suspense> when rendering.
  */
-export async function requireUser(): Promise<SessionUser> {
+export async function requireUser(options?: { allowPasswordChange?: boolean }): Promise<SessionUser> {
   const user = await loadUser()
   if (!user) redirect("/login")
+  if (user.mustChangePassword && !options?.allowPasswordChange) redirect("/settings")
   return user
 }
 

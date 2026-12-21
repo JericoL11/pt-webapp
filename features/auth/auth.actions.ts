@@ -76,7 +76,7 @@ export async function changePassword(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
-  const user = await requireUser()
+  const user = await requireUser({ allowPasswordChange: true })
 
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get("currentPassword"),
@@ -109,6 +109,13 @@ export async function changePassword(
   const { error } = await supabase.auth.updateUser({ password: parsed.data.newPassword })
   if (error) {
     return { ok: false, error: error.message }
+  }
+
+  // The temporary password set by an Admin is gone: lift the "must change password" lock.
+  if (user.mustChangePassword) {
+    const { error: flagError } = await supabase.rpc("finish_password_change")
+    if (flagError) return { ok: false, error: "Your password was changed, but we could not finish. Sign out and sign in again." }
+    redirect("/")
   }
 
   return { ok: true, data: undefined }
@@ -224,6 +231,9 @@ export async function resetPassword(
           : "The password could not be changed. Request a new link and try again.",
     }
   }
+
+  // A reset by email also replaces any temporary password an Admin had set.
+  await supabase.rpc("finish_password_change")
 
   // Anyone else still signed in to this account (another phone or PC) is signed out.
   await supabase.auth.signOut({ scope: "others" })

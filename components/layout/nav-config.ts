@@ -62,10 +62,10 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Administration",
     icon: ShieldCheck,
     items: [
-      { title: "Employees", href: "/admin/employees", icon: UsersRound, permission: "employees.office.manage", ready: false },
-      { title: "Employee registration", href: "/admin/employees/new", icon: UserPlus, permission: "employees.office.manage", ready: false },
-      { title: "Users & roles", href: "/admin/users", icon: ShieldCheck, permission: "users.manage", ready: false },
-      { title: "Transaction logs", href: "/admin/audit-logs", icon: History, permission: "auditLogs.view", ready: false },
+      { title: "Employees", href: "/admin/employees", icon: UsersRound, permission: "employees.office.manage", ready: true },
+      { title: "Employee registration", href: "/admin/employees/new", icon: UserPlus, permission: "employees.office.manage", ready: true },
+      { title: "Users & roles", href: "/admin/users", icon: ShieldCheck, permission: "users.manage", ready: true },
+      { title: "Transaction logs", href: "/admin/audit-logs", icon: History, permission: "auditLogs.view", ready: true },
     ],
   },
 ]

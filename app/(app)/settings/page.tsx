@@ -14,10 +14,25 @@ async function MyInfoCard() {
   return <MyInfo profile={profile} />
 }
 
+/** Shown while the user still has a temporary password from an Admin. */
+async function TemporaryPasswordNotice() {
+  const profile = await getMyProfile()
+  if (!profile.mustChangePassword) return null
+  return (
+    <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      <p className="font-medium">You are using a temporary password.</p>
+      <p>Choose your own password below. The rest of the app opens as soon as you save it.</p>
+    </div>
+  )
+}
+
 export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" description="Your details and your password." />
+      <Suspense fallback={null}>
+        <TemporaryPasswordNotice />
+      </Suspense>
       <Card>
         <CardHeader>
           <CardTitle>My info</CardTitle>

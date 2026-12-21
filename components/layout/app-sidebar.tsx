@@ -58,8 +58,12 @@ function SoonTag() {
   return <Clock3 aria-label="Coming soon" className="ml-auto size-3.5 shrink-0 opacity-70" />
 }
 
-function ItemLink({ item, pathname }: { item: NavItem; pathname: string }) {
-  const active = item.ready && isActive(pathname, item.href)
+function ItemLink({ item, pathname, siblings }: { item: NavItem; pathname: string; siblings: NavItem[] }) {
+  // "/admin/employees/new" also starts with "/admin/employees": the longest matching link wins.
+  const active =
+    item.ready &&
+    isActive(pathname, item.href) &&
+    !siblings.some((other) => other.href.length > item.href.length && isActive(pathname, other.href))
   const marker = active ? "border-l-2 border-sidebar-primary bg-sidebar-accent text-sidebar-accent-foreground" : ""
 
   if (!item.ready) {
@@ -152,7 +156,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
                         <SidebarMenuSub>
                           {group.items.map((item) => (
                             <SidebarMenuSubItem key={item.href}>
-                              <ItemLink item={item} pathname={pathname} />
+                              <ItemLink item={item} pathname={pathname} siblings={group.items} />
                             </SidebarMenuSubItem>
                           ))}
                         </SidebarMenuSub>

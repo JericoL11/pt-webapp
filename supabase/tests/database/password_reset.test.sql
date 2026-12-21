@@ -123,7 +123,11 @@ select is((select outcome::text from public.password_reset_requests where id = (
   'sent', 'a finished request cannot be changed again');
 
 -- 4b. Shared addresses and the log
+-- Employees now have a unique-email index, so two logins sharing an address can no longer be
+-- created through the app. begin_password_reset still refuses to guess if it ever happens
+-- (for example data from before the index), so drop the index inside this rolled-back test.
 select pr_tests.as_system();
+drop index public.employees_email_key;
 insert into auth.users (id, email, aud, role) values
   ('91000000-0000-0000-0000-000000000004', 'pr-twin1@users.ptcebu.local', 'authenticated', 'authenticated'),
   ('91000000-0000-0000-0000-000000000005', 'pr-twin2@users.ptcebu.local', 'authenticated', 'authenticated');

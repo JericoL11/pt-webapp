@@ -534,6 +534,7 @@ export type Database = {
           employee_id: string
           id: string
           is_active: boolean
+          must_change_password: boolean
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
           updated_by: string | null
@@ -547,6 +548,7 @@ export type Database = {
           employee_id: string
           id: string
           is_active?: boolean
+          must_change_password?: boolean
           role: Database["public"]["Enums"]["app_role"]
           updated_at?: string
           updated_by?: string | null
@@ -559,6 +561,7 @@ export type Database = {
           employee_id?: string
           id?: string
           is_active?: boolean
+          must_change_password?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
           updated_by?: string | null
@@ -1252,12 +1255,35 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["employee_type"] }
         Returns: boolean
       }
+      finish_password_change: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       finish_password_reset: {
         Args: { p_request_id: string; p_sent: boolean }
         Returns: undefined
       }
       is_back_office: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_signed_in: { Args: Record<PropertyKey, never>; Returns: boolean }
+      register_office_employee: {
+        Args: {
+          p_daily_rate?: number
+          p_email?: string
+          p_first_name: string
+          p_hire_date?: string
+          p_job_title?: string
+          p_last_name: string
+          p_must_change_password?: boolean
+          p_phone?: string
+          p_role?: Database["public"]["Enums"]["app_role"]
+          p_user_id?: string
+          p_username?: string
+        }
+        Returns: {
+          out_employee_id: string
+          out_employee_no: string
+        }[]
+      }
       transition_status: {
         Args: {
           p_entity: string
