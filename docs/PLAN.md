@@ -80,6 +80,23 @@ Mechanics page `/mechanics`: add / edit by Admin and Service Admin; Manager and 
 pending → completed | cancelled; completed/cancelled → pending (reopen). Cancel and reopen are for Admin, Manager
 and Service Admin, and a cancel needs a reason. Applies to repair orders, expenses and schedule tasks.
 
+## Local vs cloud database
+Two databases, two jobs:
+- **Cloud (Supabase project pt-cebu-service):** the real data. The app (`.env.local`) uses it: logins, employees,
+  customers, orders.
+- **Local (Docker, `supabase start`):** a throwaway copy on a developer's laptop, only for testing migrations and the
+  pgTAP checks in `supabase/tests/database/`. The tests insert fake rows and `db reset` wipes everything, so they run
+  here and **never on the cloud**.
+
+Order for a database change:
+1. Write the migration, then `npx supabase db reset` and `npx supabase test db` on the local stack. All must pass.
+2. Back up the cloud (dump to `backups/`) and write a tested `.down.sql` rollback.
+3. `npx supabase db push --remote --dry-run`; read the "Target:" line and the list of changes.
+4. `npx supabase db push --remote`, then `npx supabase gen types typescript --remote`.
+
+The CLI targets local unless told `--remote`. Passing tests prove the database rules work; they do not replace
+clicking through the app as each role.
+
 ## Build steps (one commit each, named after the feature)
 0 Project setup · 1 Database schema · 2 Authentication (login, sign out, /settings) · 3 Employee registration · 4 Mechanics · 5 Customers and Fleet ·
 6 Repair Orders · 7 Expenses · 8 Scheduler · 9 Reports (with Excel export) · 10 Dashboard · 11 Excel data import
