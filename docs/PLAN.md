@@ -1,0 +1,73 @@
+# PT Cebu Fleet Service — Plan (summary)
+
+The full developer blueprint, with diagrams, the full schema, the permissions table and a build tracker, is the shared doc
+"PT Cebu fleet service app: developer blueprint". Its tabs are Overview, Architecture, Roles & auth, Workflow,
+Database schema, Excel reports, Conventions and Build plan. This file only records the key decisions.
+
+## Stack
+Next.js 16 (App Router, `cacheComponents` on) · Supabase (Postgres, Auth, RLS) · shadcn/ui + Tailwind v4 · Zod.
+
+## Architecture: feature modules + server-only Data Access Layer
+Not the full .NET Repository pattern. Each module:
+
+```
+features/<module>/
+  <module>.schema.ts    Zod input schemas + types
+  <module>.queries.ts   import 'server-only'; verifySession(); typed Supabase selects; DTOs out
+  <module>.actions.ts   'use server'; requireRole(); Zod parse; insert/update/rpc(); revalidate; ActionResult
+  components/           table, columns, one form (new + edit), details
+lib/dal/                verifySession · requireRole · can (permissions map)
+```
+
+Rules that span rows live in Postgres:
+- `v_repair_order_totals` view: totals, profit, balance
+- `transition_status()` function: workflow move + history in one transaction
+- triggers: `payment_status`, `updated_at`, `guard_customer_vip`, `log_audit` (transaction log)
+- RLS on every table
+
+## Pages per module
+| Route | Page |
+|---|---|
+| `/x` | List — the module's main page (search, filters, "Add" button) |
+| `/x/new` | Create form |
+| `/x/[id]/edit` | Update form — the same form component as create (Customers: edit in a modal on the details page instead) |
+| `/x/[id]` | Details — Customers and Repair Orders only. Tabs: **Details** (read-only + actions) and **History** |
+
+Status never appears on a form; it changes only through the workflow buttons.
+
+## Transaction logs (History tab)
+- Audit columns on every table (`created_by/at`, `updated_by/at`) = first and latest change only.
+- `audit_logs` = every create / update / delete / status change, written by the `log_audit()` trigger on every
+  table (append-only; old → new values of the changed fields; reason on cancel/reopen).
+- Details pages show a **History** tab: audit-column summary + the record's full log (children included).
+- Admin also has `/admin/audit-logs` across all records. `v_workflow_history` = the status-change rows.
+
+## Customers: VIP
+`customers.is_vip` (+ `vip_updated_by`, `vip_updated_at`). Only Admin and Service Admin can set it: on the create
+form, in the edit modal, or with the quick switch on the details page; enforced by the `guard_customer_vip` trigger.
+Everyone else sees a ★ VIP badge and a VIP filter.
+
+## Excel reports (printable)
+Reports → "Export to Excel": Monthly P&L, Repair Orders, Collectibles, Expenses, or all four in one workbook.
+Built with exceljs in `app/(app)/reports/export/[report]/route.ts`; Admin, Manager and Service Admin only.
+Design rules: `.claude/skills/excel-reports/SKILL.md`. Reference look (fake data):
+`docs/templates/excel/report-template-sample.xlsx`.
+
+## Roles
+| Role | Can do |
+|---|---|
+| admin | Everything. Only Admin registers office employees, creates logins (Admin, Manager, Service Admin, Staff) and manages users & roles |
+| manager | Full operations + reports; no user accounts, no mechanics |
+| service_admin | Add / edit mechanics and helpers (field employees, no login); sets customer VIP; full workshop operations + reports |
+| staff | Data entry, own schedule; no reports |
+
+Admin-only pages: `/admin/employees/new` (employee registration + login), `/admin/employees`, `/admin/users`.
+Mechanics page `/mechanics`: add / edit by Admin and Service Admin; Manager and Staff view only.
+
+## Workflow
+pending → completed | cancelled; completed/cancelled → pending (reopen). Cancel and reopen are for Admin, Manager
+and Service Admin, and a cancel needs a reason. Applies to repair orders, expenses and schedule tasks.
+
+## Build steps (one commit each, named after the feature)
+0 Project setup · 1 Database schema · 2 Authentication · 3 Employee registration · 4 Mechanics · 5 Customers and Fleet ·
+6 Repair Orders · 7 Expenses · 8 Scheduler · 9 Reports (with Excel export) · 10 Dashboard · 11 Excel data import
