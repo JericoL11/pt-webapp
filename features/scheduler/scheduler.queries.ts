@@ -235,6 +235,19 @@ export async function getCalendarTasks(from: string, to: string, filters: Calend
   return { tasks, truncated: tasks.length >= MAX_TASKS }
 }
 
+/**
+ * Every task on one day, by start time, for the Dashboard's "Today's schedule". The database decides what the caller may see: back office
+ * everything, Staff only their own tasks.
+ */
+export async function getTasksOn(date: string): Promise<TaskRow[]> {
+  await requireRole(rolesFor("scheduler.view"))
+  const supabase = await createClient()
+  const data = await readPages(() =>
+    supabase.from("schedule_tasks").select("*").is("deleted_at", null).eq("task_date", date).order("start_time", { nullsFirst: true }).order("id")
+  )
+  return (await toRows(data)).sort(byTime)
+}
+
 /** How many tasks of a repair order are still pending. They stop the order from being completed. Back office only, like the Scheduled tasks section. */
 export async function countPendingTasks(repairOrderId: string): Promise<number> {
   await requireRole(rolesFor("scheduler.assign"))

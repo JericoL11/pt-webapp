@@ -1,11 +1,17 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { redirect } from "next/navigation"
+import { CalendarPlus, Plus, Receipt } from "lucide-react"
 import { Suspense } from "react"
 import { PageHeader } from "@/components/layout/page-header"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { DashboardContent } from "@/features/dashboard/components/dashboard-content"
+import { dayLong } from "@/features/scheduler/week"
 import { can } from "@/lib/dal/permissions"
 import { requireUser } from "@/lib/dal/user"
+import { greetingInManila, todayInManila } from "@/lib/dates"
+import { listHref } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Dashboard" }
 
@@ -13,7 +19,30 @@ async function Greeting() {
   const user = await requireUser()
   // A mechanic's home is their own tasks.
   if (!can(user.role, "dashboard.view")) redirect("/scheduler")
-  return <PageHeader title={`Welcome, ${user.name.split(" ")[0]}`} description="Here is where your day starts." />
+  const [today, greeting] = await Promise.all([todayInManila(), greetingInManila()])
+  // The jobs people start the day with, only for the roles that may do them.
+  const actions = (
+    <>
+      {can(user.role, "repairOrders.edit") ? <Button asChild><Link href="/repair-orders/new"><Plus /> Add repair order</Link></Button> : null}
+      {can(user.role, "expenses.create") ? <Button asChild variant="outline"><Link href="/expenses/new"><Receipt /> Add expense</Link></Button> : null}
+      {can(user.role, "scheduler.assign") ? <Button asChild variant="outline"><Link href={listHref("/scheduler", { task: "new", date: today })}><CalendarPlus /> Add task</Link></Button> : null}
+    </>
+  )
+  return <PageHeader title={`${greeting}, ${user.name.split(" ")[0]}`} description={`Today is ${dayLong(today)}.`} actions={actions} />
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24 w-full" />)}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-72 w-full" />
+      </div>
+    </div>
+  )
 }
 
 export default function DashboardPage() {
@@ -22,19 +51,9 @@ export default function DashboardPage() {
       <Suspense fallback={<Skeleton className="h-14 w-72" />}>
         <Greeting />
       </Suspense>
-      <Card>
-        <CardHeader>
-          <CardTitle>You are signed in</CardTitle>
-          <CardDescription>
-            Repair orders, the scheduler, customers, expenses and reports are added one step at a
-            time. They appear in the sidebar as they are finished.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          The full dashboard (today&apos;s jobs, collectibles, monthly profit) arrives in the
-          Dashboard step.
-        </CardContent>
-      </Card>
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardContent />
+      </Suspense>
     </>
   )
 }
