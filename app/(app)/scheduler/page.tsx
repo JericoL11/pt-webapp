@@ -24,6 +24,7 @@ import { firstParam, listHref, oneOf } from "@/lib/search-params"
 export const metadata: Metadata = { title: "Scheduler" }
 
 const STATUSES = ["pending", "completed", "cancelled"] as const
+const POSITIONS = ["mechanic", "helper"] as const
 
 async function SchedulerContent({ searchParams }: PageProps<"/scheduler">) {
   await requireRole(rolesFor("scheduler.view"))
@@ -35,13 +36,15 @@ async function SchedulerContent({ searchParams }: PageProps<"/scheduler">) {
   const employeeParam = z.uuid().safeParse(firstParam(sp.employee))
   const employee = employeeParam.success ? employeeParam.data : undefined
 
-  const board = await getBoard({ week, status, employeeId: employee })
+  const position = oneOf(sp.position, POSITIONS)
+
+  const board = await getBoard({ week, status, employeeId: employee, position })
   const { days, canAssign } = board
   const dayAsked = firstParam(sp.day)
   const day = isIsoDate(dayAsked) && days.includes(dayAsked) ? dayAsked : days.includes(today) ? today : days[0]
 
   /** The board's own address with the filters kept; `extra` adds or replaces a parameter. */
-  const link = (extra: Record<string, string | undefined> = {}) => listHref("/scheduler", { week, status, employee: canAssign ? employee : undefined, ...extra })
+  const link = (extra: Record<string, string | undefined> = {}) => listHref("/scheduler", { week, status, employee: canAssign ? employee : undefined, position: canAssign ? position : undefined, ...extra })
   const base = link()
 
   const taskOpen = canAssign && firstParam(sp.task) === "new"
@@ -49,7 +52,7 @@ async function SchedulerContent({ searchParams }: PageProps<"/scheduler">) {
   const dateParam = firstParam(sp.date)
   const defaultDate = isIsoDate(dateParam) ? dateParam : days.includes(today) ? today : days[0]
   const employeeDefault = z.uuid().safeParse(firstParam(sp.for))
-  const filtered = Boolean(status || employee)
+  const filtered = Boolean(status || employee || position)
 
   return (
     <>
@@ -63,12 +66,12 @@ async function SchedulerContent({ searchParams }: PageProps<"/scheduler">) {
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="outline" size="icon" aria-label="Previous week">
-          <Link href={listHref("/scheduler", { week: addDays(week, -7), status, employee: canAssign ? employee : undefined })}><ChevronLeft /></Link>
+          <Link href={listHref("/scheduler", { week: addDays(week, -7), status, employee: canAssign ? employee : undefined, position: canAssign ? position : undefined })}><ChevronLeft /></Link>
         </Button>
         <Button asChild variant="outline" size="icon" aria-label="Next week">
-          <Link href={listHref("/scheduler", { week: addDays(week, 7), status, employee: canAssign ? employee : undefined })}><ChevronRight /></Link>
+          <Link href={listHref("/scheduler", { week: addDays(week, 7), status, employee: canAssign ? employee : undefined, position: canAssign ? position : undefined })}><ChevronRight /></Link>
         </Button>
-        <Button asChild variant="outline"><Link href={listHref("/scheduler", { status, employee: canAssign ? employee : undefined })}>Today</Link></Button>
+        <Button asChild variant="outline"><Link href={listHref("/scheduler", { status, employee: canAssign ? employee : undefined, position: canAssign ? position : undefined })}>Today</Link></Button>
         <h2 className="ml-1 text-base font-semibold">{weekLabel(week)}</h2>
       </div>
 
@@ -77,6 +80,12 @@ async function SchedulerContent({ searchParams }: PageProps<"/scheduler">) {
         controls={
           <>
             <input type="hidden" name="week" value={week} />
+            {canAssign ? (
+              <SelectField
+                name="position" defaultValue={position ?? ""} className="w-44" aria-label="Position" emptyLabel="All positions"
+                options={[{ value: "mechanic", label: "Mechanics" }, { value: "helper", label: "Helpers" }]}
+              />
+            ) : null}
             {canAssign ? (
               <SelectField
                 name="employee" defaultValue={employee ?? ""} className="w-56" aria-label="Employee" emptyLabel="All employees"

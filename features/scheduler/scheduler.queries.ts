@@ -8,7 +8,13 @@ import { hhmm, weekDays } from "./week"
 
 type Workflow = Database["public"]["Enums"]["workflow_status"]
 
-const MAX_TASKS = 2000
+/** The most tasks one board week or calendar period returns. The database API hands out at most 1000 rows a request, so they are read page by page. */
+const MAX_TASKS = 5000
+const PAGE = 1000
+
+/** The position filter on the Board and the Calendar: "mechanic" also covers a senior mechanic. */
+export type PositionFilter = "mechanic" | "helper"
+const POSITIONS: Record<PositionFilter, ("mechanic" | "senior_mechanic" | "helper")[]> = { mechanic: ["mechanic", "senior_mechanic"], helper: ["helper"] }
 const MAX_EMPLOYEES = LIST_MAX_ROWS
 
 export type TaskRow = {
@@ -27,7 +33,18 @@ export type TaskRow = {
 
 export type BoardEmployee = { id: string; employeeNo: string; name: string; position: string | null }
 
-export type BoardFilters = { week: string; employeeId?: string; status?: Workflow }
+export type BoardFilters = { week: string; employeeId?: string; status?: Workflow; position?: PositionFilter }
+
+/** A uuid that matches nobody, so an empty `in (...)` list returns no rows instead of an error. */
+const NO_ONE = "00000000-0000-0000-0000-000000000000"
+
+async function idsWithPosition(position: PositionFilter): Promise<string[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("employees").select("id").is("deleted_at", null).in("field_position", POSITIONS[position]).limit(MAX_EMPLOYEES)
+  if (error) throw new Error(`Could not load the schedule: ${error.message}`)
+  return data.map((e) => e.id)
+}
 
 const fullName = (e: { first_name: string; last_name: string }) => `${e.first_name} ${e.last_name}`.trim()
 
@@ -45,6 +62,18 @@ async function inChunks<T>(ids: string[], read: (chunk: string[]) => PromiseLike
 type DbTask = Database["public"]["Tables"]["schedule_tasks"]["Row"]
 
 /** Turns task rows into what the pages show: the employee's name and the repair order number. */
+/** Reads every page of a task query (a fresh query each time, in a stable order) up to MAX_TASKS rows. */
+async function readPages(build: () => { range: (from: number, to: number) => PromiseLike<{ data: DbTask[] | null; error: { message: string } | null }> }): Promise<DbTask[]> {
+  const rows: DbTask[] = []
+  for (let from = 0; from < MAX_TASKS; from += PAGE) {
+    const { data, error } = await build().range(from, from + PAGE - 1)
+    if (error) throw new Error(`Could not load the schedule: ${error.message}`)
+    rows.push(...(data ?? []))
+    if ((data?.length ?? 0) < PAGE) break
+  }
+  return rows
+}
+
 async function toRows(tasks: DbTask[], names?: Map<string, string>): Promise<TaskRow[]> {
   const supabase = await createClient()
   const roIds = [...new Set(tasks.map((t) => t.repair_order_id).filter((id): id is string => Boolean(id)))]
@@ -82,19 +111,23 @@ export async function getBoard(filters: BoardFilters) {
   const supabase = await createClient()
   const days = weekDays(filters.week)
 
-  let query = supabase
-    .from("schedule_tasks")
-    .select("*")
-    .is("deleted_at", null)
-    .gte("task_date", days[0])
-    .lte("task_date", days[6])
-    .order("task_date")
-    .order("start_time", { nullsFirst: true })
-    .limit(MAX_TASKS)
-  if (filters.status) query = query.eq("status", filters.status)
-  if (canAssign && filters.employeeId) query = query.eq("employee_id", filters.employeeId)
-  const { data, error } = await query
-  if (error) throw new Error(`Could not load the schedule: ${error.message}`)
+  // The position filter narrows by the people it covers (at most MAX_EMPLOYEES ids).
+  const positionIds = canAssign && filters.position ? await idsWithPosition(filters.position) : null
+  const data = await readPages(() => {
+    let query = supabase
+      .from("schedule_tasks")
+      .select("*")
+      .is("deleted_at", null)
+      .gte("task_date", days[0])
+      .lte("task_date", days[6])
+      .order("task_date")
+      .order("start_time", { nullsFirst: true })
+      .order("id")
+    if (filters.status) query = query.eq("status", filters.status)
+    if (canAssign && filters.employeeId) query = query.eq("employee_id", filters.employeeId)
+    if (positionIds) query = query.in("employee_id", positionIds.length ? positionIds : [NO_ONE])
+    return query
+  })
 
   const tasks = (await toRows(data, new Map([[user.employeeId, user.name]]))).sort((a, b) => a.taskDate.localeCompare(b.taskDate) || byTime(a, b))
 
@@ -114,6 +147,7 @@ export async function getBoard(filters: BoardFilters) {
     const asPerson = (e: (typeof employees)[number]): BoardEmployee => ({ id: e.id, employeeNo: e.employee_no, name: fullName(e), position: e.field_position })
     people = employees.filter((e) => e.is_active).map(asPerson)
     const shown = employees.filter((e) => (e.employee_type === "field" && e.is_active) || withTasks.has(e.id)).filter((e) => !filters.employeeId || e.id === filters.employeeId)
+      .filter((e) => !filters.position || POSITIONS[filters.position].includes(e.field_position as never))
     rows = shown.map((e) => {
       const byDay: Record<string, TaskRow[]> = Object.fromEntries(days.map((d) => [d, []]))
       for (const t of tasks) if (t.employeeId === e.id) byDay[t.taskDate]?.push(t)
@@ -192,20 +226,32 @@ export async function listTasksForRepairOrder(repairOrderId: string): Promise<Ta
   return toRows(data)
 }
 
-/** Tasks between two dates (inclusive) for the calendar views, plus the people shown as rows. Back office only. */
-export async function getCalendarTasks(from: string, to: string) {
+export type CalendarFilters = { employeeId?: string; position?: PositionFilter }
+
+/** The people the Calendar's employee filter offers: every active mechanic and helper. Back office only. */
+export async function getCalendarPeople() {
   await requireRole(rolesFor("scheduler.assign"))
   const supabase = await createClient()
-  const [tasksResult, employeesResult] = await Promise.all([
-    supabase.from("schedule_tasks").select("*").is("deleted_at", null).gte("task_date", from).lte("task_date", to).order("task_date").limit(MAX_TASKS),
-    supabase.from("employees").select("id, employee_no, first_name, last_name, employee_type, is_active").is("deleted_at", null).order("employee_no").limit(MAX_EMPLOYEES),
-  ])
-  if (tasksResult.error) throw new Error(`Could not load the schedule: ${tasksResult.error.message}`)
-  if (employeesResult.error) throw new Error(`Could not load the schedule: ${employeesResult.error.message}`)
-  const tasks = await toRows(tasksResult.data)
-  const withTasks = new Set(tasks.map((t) => t.employeeId))
-  const people = employeesResult.data
-    .filter((e) => (e.employee_type === "field" && e.is_active) || withTasks.has(e.id))
-    .map((e) => ({ id: e.id, employeeNo: e.employee_no, name: fullName(e) }))
-  return { tasks, people, truncated: tasks.length >= MAX_TASKS }
+  const { data, error } = await supabase
+    .from("employees").select("id, employee_no, first_name, last_name, employee_type, is_active").is("deleted_at", null).eq("is_active", true).order("employee_no").limit(MAX_EMPLOYEES)
+  if (error) throw new Error(`Could not load the schedule: ${error.message}`)
+  return data.map((e) => ({ id: e.id, employeeNo: e.employee_no, name: fullName(e) }))
+}
+
+/**
+ * Tasks between two dates (inclusive) for the calendar, loaded for the period on screen only (the calendar asks again when you
+ * move to another period), so a busy shop never hits the row limit just by having a long history. Back office only.
+ */
+export async function getCalendarTasks(from: string, to: string, filters: CalendarFilters = {}) {
+  await requireRole(rolesFor("scheduler.assign"))
+  const supabase = await createClient()
+  const positionIds = filters.position ? await idsWithPosition(filters.position) : null
+  const data = await readPages(() => {
+    let query = supabase.from("schedule_tasks").select("*").is("deleted_at", null).gte("task_date", from).lte("task_date", to).order("task_date").order("start_time", { nullsFirst: true }).order("id")
+    if (filters.employeeId) query = query.eq("employee_id", filters.employeeId)
+    if (positionIds) query = query.in("employee_id", positionIds.length ? positionIds : [NO_ONE])
+    return query
+  })
+  const tasks = await toRows(data)
+  return { tasks, truncated: tasks.length >= MAX_TASKS }
 }

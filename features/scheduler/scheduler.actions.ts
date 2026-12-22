@@ -6,6 +6,7 @@ import type { ActionResult, Saved } from "@/lib/action-result"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
+import { getCalendarTasks, type TaskRow } from "./scheduler.queries"
 import { cancelReasonSchema, createTaskSchema, updateTaskSchema } from "./scheduler.schema"
 import { timeLabel } from "./week"
 
@@ -205,4 +206,19 @@ export async function rescheduleTask(input: z.input<typeof rescheduleSchema>): P
   const busy = await overlapsWith(taskDate, startTime, endTime, [employeeId], [id])
   refresh(data[0].repair_order_id, id)
   return { ok: true, data: { message: `The task was moved.${warning(busy, startTime)}`, next: `/scheduler/${id}` } }
+}
+
+const loadSchema = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  employeeId: z.uuid().optional(), position: z.enum(["mechanic", "helper"]).optional(),
+})
+
+/** The calendar asks for the tasks of the period on screen (and again after a move or a filter change). A read, but the browser calls it, so it checks the role itself. */
+export async function loadCalendarTasks(input: z.input<typeof loadSchema>): Promise<{ ok: true; tasks: TaskRow[]; truncated: boolean } | { ok: false }> {
+  await requireRole(rolesFor("scheduler.assign"))
+  const parsed = loadSchema.safeParse(input)
+  if (!parsed.success) return { ok: false }
+  const { from, to, employeeId, position } = parsed.data
+  const { tasks, truncated } = await getCalendarTasks(from, to, { employeeId, position })
+  return { ok: true, tasks, truncated }
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
+import dayjs from "dayjs"
 import { Plus } from "lucide-react"
 import { z } from "zod"
 import { PageHeader } from "@/components/layout/page-header"
@@ -10,8 +11,8 @@ import { Button } from "@/components/ui/button"
 import { SchedulerTabs } from "@/features/scheduler/components/scheduler-tabs"
 import { TaskCalendar } from "@/features/scheduler/components/task-calendar"
 import { TaskForm } from "@/features/scheduler/components/task-form"
-import { getCalendarTasks, getFormOptions } from "@/features/scheduler/scheduler.queries"
-import { addDays, isIsoDate } from "@/features/scheduler/week"
+import { getCalendarPeople, getCalendarTasks, getFormOptions } from "@/features/scheduler/scheduler.queries"
+import { isIsoDate } from "@/features/scheduler/week"
 import { todayInManila } from "@/lib/dates"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
@@ -25,8 +26,10 @@ async function CalendarContent({ searchParams }: PageProps<"/scheduler/calendar"
   await requireRole(rolesFor("scheduler.assign"))
   const sp = await searchParams
   const today = await todayInManila()
-  // A year either side of today, so the month and year views can be paged through without another request.
-  const { tasks, people, truncated } = await getCalendarTasks(addDays(today, -400), addDays(today, 400))
+  // The calendar opens on the current month and loads other periods as you move (see TaskCalendar).
+  const monthStart = dayjs(today).startOf("month")
+  const initialRange = { from: monthStart.subtract(14, "day").format("YYYY-MM-DD"), to: monthStart.endOf("month").add(14, "day").format("YYYY-MM-DD") }
+  const [{ tasks, truncated }, people] = await Promise.all([getCalendarTasks(initialRange.from, initialRange.to), getCalendarPeople()])
 
   const taskOpen = firstParam(sp.task) === "new"
   const options = taskOpen ? await getFormOptions() : null
@@ -36,8 +39,7 @@ async function CalendarContent({ searchParams }: PageProps<"/scheduler/calendar"
 
   return (
     <>
-      <TaskCalendar tasks={tasks} people={people} initialDate={today} basePath={BASE} />
-      {truncated ? <p className="text-sm text-muted-foreground">Only the first tasks are shown. Use the Board to look at one week.</p> : null}
+      <TaskCalendar initialTasks={tasks} initialTruncated={truncated} initialRange={initialRange} people={people} initialDate={today} basePath={BASE} />
       <UrlDialog open={taskOpen} closeHref={BASE} title="Add task" description="Choose one or more employees. Each of them gets the task.">
         {taskOpen && options ? (
           <TaskForm
