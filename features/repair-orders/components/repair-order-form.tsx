@@ -1,12 +1,11 @@
 "use client"
 
 import { SectionCard } from "@/components/layout/section-card"
-import { Banknote, ClipboardList, StickyNote, Wrench } from "lucide-react"
+import { Banknote, ClipboardList, StickyNote } from "lucide-react"
 import Link from "next/link"
 import { useActionState, useState } from "react"
 import { DateField } from "@/components/layout/date-field"
 import { FieldText, FieldTextarea } from "@/components/layout/field-text"
-import { MultiSelectField } from "@/components/layout/multi-select-field"
 import { SearchSelectField } from "@/components/layout/search-select-field"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { VipStar } from "@/components/layout/vip-badge"
@@ -50,7 +49,6 @@ export function RepairOrderForm({
     mechanicOvertime: money(order?.mechanicOvertime),
     remarks: order?.remarks ?? "",
   }
-  const picked = new Set(typed ? typed.mechanicIds.split(",").filter(Boolean) : (order?.mechanics.map((m) => m.id) ?? []))
 
   const [customerId, setCustomerId] = useState(typed?.customerId ?? order?.customerId ?? defaultCustomerId ?? "")
   const [vehicleId, setVehicleId] = useState(typed?.vehicleId ?? order?.vehicleId ?? "")
@@ -134,19 +132,6 @@ export function RepairOrderForm({
           </div>
           <p className="text-sm text-muted-foreground">The total quotation is labor, mobilization and miscellaneous added together.</p>
         </FieldGroup>
-      </SectionCard>
-
-      <SectionCard title="Mechanics and helpers" icon={Wrench}>
-        {options.mechanics.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No active mechanics yet. Add them on the Mechanics page.</p>
-        ) : (
-          <MultiSelectField
-            name="mechanicIds" label="Assigned to this job" errors={errors} defaultValue={[...picked]}
-            placeholder="Choose mechanics and helpers" emptyText="No mechanic or helper matches."
-            options={options.mechanics.map((m) => ({ value: m.id, label: m.fullName, description: m.employeeNo }))}
-            description="Search by name or number. You can choose more than one."
-          />
-        )}
       </SectionCard>
 
       <SectionCard title="Remarks" icon={StickyNote}>

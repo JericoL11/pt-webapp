@@ -12,7 +12,7 @@ import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { TemporaryPasswordBox } from "@/components/layout/temporary-password-box"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { registerEmployee, updateEmployee } from "@/features/employees/employees.actions"
@@ -41,6 +41,18 @@ function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) 
           name="dailyRate" label="Daily rate (PHP)" inputMode="decimal" errors={errors} defaultValue={v("dailyRate")}
           description="Optional. Only Admin sees pay rates."
         />
+        <Field data-invalid={Boolean(errors?.accountType)} className="sm:col-span-2">
+          <FieldLabel htmlFor="accountType">Type</FieldLabel>
+          <SelectField
+            id="accountType" name="accountType" defaultValue={v("accountType") || "user"} invalid={Boolean(errors?.accountType)}
+            options={[
+              { value: "user", label: "Employee", description: "A real person. Can be given tasks in the Scheduler." },
+              { value: "system", label: "System account", description: "A login for running the app. Never given tasks." },
+            ]}
+          />
+          <FieldDescription>Choose System account for logins such as the Admin or a test account, so they do not show in the Scheduler.</FieldDescription>
+          <FieldError errors={errors?.accountType?.map((message) => ({ message }))} />
+        </Field>
       </div>
     </FieldGroup>
   )
@@ -155,6 +167,7 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
   const values: Record<string, string> = typed ?? {
     firstName: employee.firstName, lastName: employee.lastName, jobTitle: employee.jobTitle,
     hireDate: employee.hireDate, phone: employee.phone, email: employee.email, dailyRate: employee.dailyRate,
+    accountType: employee.accountType,
   }
   const isActive = typed ? typed.isActive === "on" : employee.isActive
 

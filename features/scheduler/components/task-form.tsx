@@ -7,9 +7,11 @@ import { FieldText, FieldTextarea } from "@/components/layout/field-text"
 import { MultiSelectField } from "@/components/layout/multi-select-field"
 import { SearchSelectField } from "@/components/layout/search-select-field"
 import { SelectField } from "@/components/layout/select-field"
+import { useResultKey } from "@/components/layout/use-result-key"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import { createTasks, updateTask } from "@/features/scheduler/scheduler.actions"
 import type { FormOptions, TaskDetails } from "@/features/scheduler/scheduler.queries"
@@ -53,6 +55,11 @@ export function TaskForm({
   }
   const [employeeId, setEmployeeId] = useState(typed?.employeeId ?? task?.employeeId ?? defaults.employeeId ?? "")
   const [repairOrderId, setRepairOrderId] = useState(typed?.repairOrderId ?? task?.repairOrderId ?? defaults.repairOrderId ?? "")
+  // What the task is for. From a repair order's page it is always that order; otherwise the person chooses.
+  const [kind, setKind] = useState<"repair_order" | "other">(
+    lockRepairOrder ? "repair_order" : (typed?.kind ?? (task?.repairOrderId || defaults.repairOrderId ? "repair_order" : "other")) === "repair_order" ? "repair_order" : "other",
+  )
+  const kindKey = useResultKey(state)
   const picked = typed?.employeeIds ? typed.employeeIds.split(",").filter(Boolean) : defaults.employeeId ? [defaults.employeeId] : []
   const people = options.employees.map((e) => ({ value: e.id, label: e.name, description: e.detail }))
 
@@ -95,8 +102,9 @@ export function TaskForm({
             )}
           </div>
 
-          <div className="sm:col-span-2">
-            {lockRepairOrder ? (
+          {lockRepairOrder ? (
+            <div className="sm:col-span-2">
+              <input type="hidden" name="kind" value="repair_order" />
               <Field>
                 <FieldLabel>Repair order</FieldLabel>
                 <input type="hidden" name="repairOrderId" value={repairOrderId} />
@@ -106,23 +114,49 @@ export function TaskForm({
                 })()}
                 <FieldError errors={errors?.repairOrderId?.map((message) => ({ message }))} />
               </Field>
-            ) : (
-              <Field data-invalid={Boolean(errors?.repairOrderId)}>
-                <FieldLabel htmlFor="repairOrderId">Repair order</FieldLabel>
-                <SearchSelectField
-                  id="repairOrderId" name="repairOrderId" value={repairOrderId} onValueChange={setRepairOrderId}
-                  placeholder="Not tied to a repair order" emptyLabel="Not tied to a repair order" emptyText="No repair order matches."
-                  invalid={Boolean(errors?.repairOrderId)}
-                  options={options.repairOrders.map((o) => ({ value: o.id, label: o.roNo, description: o.customerName }))}
-                />
-                <FieldDescription>Optional. Only repair orders that are still pending are listed.</FieldDescription>
-                <FieldError errors={errors?.repairOrderId?.map((message) => ({ message }))} />
-              </Field>
-            )}
-          </div>
+            </div>
+          ) : (
+            <>
+              <div className="sm:col-span-2">
+                <Field>
+                  <FieldLabel>This is for</FieldLabel>
+                  {/* Plain radio inputs (named, so the choice is posted). A new key after each result keeps the choice after a failed save,
+                      because React resets the form and a radio would snap back to the one it first mounted with. */}
+                  <div key={kindKey} role="radiogroup" aria-label="This is for" className="grid gap-1">
+                    {([["other", "A simple schedule or appointment"], ["repair_order", "A repair order"]] as const).map(([value, text]) => (
+                      <Label key={value} className="flex min-h-10 cursor-pointer items-center gap-2 font-normal">
+                        <input
+                          type="radio" name="kind" id={value === "other" ? "kind-other" : "kind-ro"} value={value}
+                          defaultChecked={kind === value} onChange={() => setKind(value)}
+                          className="size-4 shrink-0 accent-primary"
+                        />
+                        {text}
+                      </Label>
+                    ))}
+                  </div>
+                </Field>
+              </div>
+              {kind === "repair_order" ? (
+                <div className="sm:col-span-2">
+                  <Field data-invalid={Boolean(errors?.repairOrderId)}>
+                    <FieldLabel htmlFor="repairOrderId">Repair order<span className="text-destructive"> *</span></FieldLabel>
+                    <SearchSelectField
+                      id="repairOrderId" name="repairOrderId" value={repairOrderId} onValueChange={setRepairOrderId}
+                      placeholder="Choose the repair order" emptyText="No repair order matches."
+                      invalid={Boolean(errors?.repairOrderId)}
+                      options={options.repairOrders.map((o) => ({ value: o.id, label: o.roNo, description: o.customerName }))}
+                    />
+                    <FieldDescription>Only repair orders that are still pending are listed.</FieldDescription>
+                    <FieldError errors={errors?.repairOrderId?.map((message) => ({ message }))} />
+                  </Field>
+                </div>
+              ) : null}
+            </>
+          )}
 
           <div className="sm:col-span-2">
-            <FieldText name="title" label="Task" errors={errors} defaultValue={v.title} required description="What needs to be done, for example “Replace hydraulic hose”." />
+            <FieldText name="title" label={kind === "repair_order" ? "Task" : "Title"} errors={errors} defaultValue={v.title} required
+              description={kind === "repair_order" ? "What needs to be done, for example “Replace hydraulic hose”." : "For example “Delivery to Mandaue” or “Supplier meeting”."} />
           </div>
           <div className="sm:col-span-2">
             <FieldText name="location" label="Where" errors={errors} defaultValue={v.location} description="Optional. The shop, or the customer's yard." />

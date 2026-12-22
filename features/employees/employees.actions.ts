@@ -14,7 +14,7 @@ import {
   type RegisteredEmployee,
 } from "./employees.schema"
 
-const TEXT_FIELDS = ["firstName", "lastName", "jobTitle", "phone", "email", "hireDate", "dailyRate", "username", "role"] as const
+const TEXT_FIELDS = ["firstName", "lastName", "jobTitle", "phone", "email", "hireDate", "dailyRate", "accountType", "username", "role"] as const
 
 /** What the user typed, to refill the form after an error. Never includes passwords. */
 function typedValues(formData: FormData): Record<string, string> {
@@ -38,6 +38,9 @@ function dbProblem(error: DbError, values: Record<string, string>): ActionResult
   if (error.code === "42501") {
     return { ok: false, error: "You are not allowed to do this.", values }
   }
+  if (error.code === "23514" && error.message.includes("pending tasks")) {
+    return { ok: false, error: "Check the fields below.", fieldErrors: { accountType: ["This employee has pending tasks. Complete, cancel or reassign them first."] }, values }
+  }
   console.error(`Employee save failed: ${error.code ?? "unknown"}.`)
   return { ok: false, error: "The employee could not be saved. Try again.", values }
 }
@@ -57,6 +60,7 @@ export async function registerEmployee(
     email: values.email,
     hireDate: values.hireDate,
     dailyRate: values.dailyRate,
+    accountType: values.accountType,
     createLogin: values.createLogin === "on",
     username: values.username,
     role: values.role,
@@ -103,6 +107,16 @@ export async function registerEmployee(
     return error ? dbProblem(error, values) : { ok: false, error: "The employee could not be saved. Try again.", values }
   }
 
+  // The registration function makes every employee a user; a system account is set right after.
+  if (input.accountType === "system") {
+    const marked = await supabase.from("employees").update({ account_type: "system" }).eq("id", row.out_employee_id).select("id")
+    if (marked.error || !marked.data?.length) {
+      console.error(`Employee account type save failed: ${marked.error?.code ?? "unknown"}.`)
+      revalidatePath("/admin/employees")
+      return { ok: false, error: `${row.out_employee_no} was registered, but could not be marked as a system account. Open it under Employees and set the type there.`, values }
+    }
+  }
+
   revalidatePath("/admin/employees")
   revalidatePath("/admin/users")
   return {
@@ -135,6 +149,7 @@ export async function updateEmployee(
     email: values.email,
     hireDate: values.hireDate,
     dailyRate: values.dailyRate,
+    accountType: values.accountType,
     isActive: values.isActive === "on",
   })
   if (!parsed.success) {
@@ -156,6 +171,7 @@ export async function updateEmployee(
       email: input.email,
       hire_date: input.hireDate,
       daily_rate: input.dailyRate,
+      account_type: input.accountType,
       is_active: input.isActive,
     })
     .eq("id", id.data)

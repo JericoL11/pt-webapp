@@ -28,7 +28,6 @@ export const repairOrderSchema = z.object({
   /** Only read for roles that may see costs (Admin, Manager, Service Admin); null for everyone else. */
   mechanicOvertime: chargeAmount.nullable(),
   remarks: optionalText(1000),
-  mechanicIds: z.array(z.uuid()).max(200),
 })
 export type RepairOrderInput = z.infer<typeof repairOrderSchema>
 

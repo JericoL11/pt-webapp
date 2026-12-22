@@ -16,6 +16,8 @@ const employeeFields = {
     .transform((v) => (v === "" ? null : v.toLowerCase())),
   hireDate: optionalDate,
   dailyRate: optionalMoney,
+  /** A real person, or a system account (a login for running the app, never scheduled). */
+  accountType: z.enum(["user", "system"]),
 }
 
 export const registerEmployeeSchema = z

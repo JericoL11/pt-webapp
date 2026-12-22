@@ -48,7 +48,7 @@ const within = (outer: Range, inner: Range) => outer.from <= inner.from && inner
 
 /**
  * Week, day, month and year views of the tasks for everyone, each titled with the person ("Juan: Replace hose"); the position and
- * employee filters narrow it. The Board is the per-person view (a row for each mechanic), so the calendar has no people rows: the
+ * employee filters narrow it. The employee filter is the per-person view, so the calendar has no people rows: the
  * library has no year view with them. Only the period on screen is loaded (and a week either side), and the calendar asks again
  * when you move to another period or change a filter, so a busy shop with many mechanics never hits the row limit by history alone.
  * Dragging a pending task to another day or time saves it through `rescheduleTask` (changing the person is done in Edit).

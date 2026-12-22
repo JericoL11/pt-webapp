@@ -41,7 +41,7 @@ There is no `form` component (react-hook-form); we use plain forms with `useActi
 | Date picking | `DateField` (`components/layout/date-field.tsx`, `Popover` + `Calendar`); store ISO dates, display `MMM d, yyyy` with `date-fns` |
 | Searchable dropdown with free text | `ComboboxField` (`components/layout/combobox-field.tsx`, `Popover` + `Command`) |
 | Choose one from a long list (customers, vehicles) | `SearchSelectField` (`components/layout/search-select-field.tsx`) |
-| Choose several (mechanics on a repair order), like Select2 | `MultiSelectField` (`components/layout/multi-select-field.tsx`): chips, search, stays open |
+| Choose several (the employees of a scheduled task), like Select2 | `MultiSelectField` (`components/layout/multi-select-field.tsx`): chips, search, stays open |
 | Paging | `Pagination` |
 
 ## Forms (Server Actions)

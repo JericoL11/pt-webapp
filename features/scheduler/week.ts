@@ -1,4 +1,4 @@
-// Plain date helpers for the week board. Dates are "yyyy-mm-dd" strings and all arithmetic is done in UTC, so a server in
+// Plain date helpers for the Scheduler week. Dates are "yyyy-mm-dd" strings and all arithmetic is done in UTC, so a server in
 // another time zone never shifts a day. Weeks start on Monday.
 
 const MS_DAY = 86_400_000

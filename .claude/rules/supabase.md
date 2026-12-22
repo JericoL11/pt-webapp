@@ -75,6 +75,9 @@ paths:
   the caller's role, or null when the profile is inactive.
 - Admin passes every policy. Only Admin creates logins and edits roles. Admin and Service Admin manage field
   employees (mechanics, helpers) and the customer VIP flag. Staff never see reports or margins.
+- `employees.account_type` is `user` (a real person) or `system` (a login for running the app, such as the Admin or a test account;
+  office employees only). A system account is never scheduled: the trigger `b_guard_task_employee` refuses a task for one, and
+  `b_guard_account_type` refuses switching someone to system while they have pending tasks. The Scheduler lists only users.
 - Enforce three times: hide in the UI (`can()`), `requireRole()` in the action, RLS in Postgres. RLS is the one that
   must never be missing.
 
@@ -84,7 +87,9 @@ paths:
   `status` directly. Cancel requires remarks.
 - A repair order can be completed only when it is fully paid (a zero-charge order needs no payment) and has no pending expense
   (completed or cancelled ones are settled). The trigger `b_guard_complete_paid` enforces it for everyone, Staff included, and
-  counts every expense of the order, not only the ones the caller can see.
+  counts every expense of the order, not only the ones the caller can see. The same trigger also refuses completion while the order has a
+  pending scheduled task (completed or cancelled ones are settled). Cancelling an order, or deleting a pending one, cancels its pending
+  tasks (trigger `y_cancel_tasks`, History reason "Repair order RO-… was cancelled"); reopening an order leaves its tasks alone.
 - `audit_logs` is append-only and written only by the `log_audit()` trigger. No module inserts into it. The History
   tab reads it through `features/audit/audit.queries.ts`.
 

@@ -94,7 +94,6 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
   }
 }
 
-export type AssignedMechanic = { id: string; employeeNo: string; fullName: string }
 export type PaymentRow = { id: string; paidOn: string; amount: number; reference: string | null; notes: string | null }
 
 export type RepairOrderDetails = {
@@ -119,13 +118,12 @@ export type RepairOrderDetails = {
   status: Workflow
   paymentStatus: Payment
   remarks: string | null
-  mechanics: AssignedMechanic[]
   payments: PaymentRow[]
   amountPaid: number
   balance: number
 }
 
-/** One repair order with its mechanics and payments, for the details and edit pages. Null when it does not exist. */
+/** One repair order with its payments, for the details and edit pages. Null when it does not exist. */
 export async function getRepairOrder(id: string): Promise<RepairOrderDetails | null> {
   const user = await requireRole(rolesFor("repairOrders.view"))
   const canSeeCosts = can(user.role, "repairOrders.costs")
@@ -143,12 +141,11 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
   if (!order.data) return null
   const o = order.data
 
-  const [customer, vehicle, assigned, payments, costs] = await Promise.all([
+  const [customer, vehicle, payments, costs] = await Promise.all([
     supabase.from("customers").select("name").eq("id", o.customer_id).maybeSingle(),
     o.vehicle_id
       ? supabase.from("vehicles").select("unit_type, make_model, plate_no, chassis_no, serial_no").eq("id", o.vehicle_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
-    supabase.from("repair_order_mechanics").select("employee_id").eq("repair_order_id", id).is("deleted_at", null),
     supabase
       .from("payments")
       .select("id, paid_on, amount, reference, notes")
@@ -161,15 +158,9 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
       ? supabase.from("repair_orders").select("mechanic_overtime").eq("id", id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ])
-  for (const r of [customer, vehicle, assigned, payments, costs]) {
+  for (const r of [customer, vehicle, payments, costs]) {
     if (r.error) throw new Error(`Could not load the repair order: ${r.error.message}`)
   }
-
-  const employeeIds = (assigned.data ?? []).map((a) => a.employee_id)
-  const mechanics = employeeIds.length
-    ? await supabase.from("employees").select("id, employee_no, first_name, last_name").in("id", employeeIds).order("employee_no")
-    : { data: [], error: null }
-  if (mechanics.error) throw new Error(`Could not load the repair order: ${mechanics.error.message}`)
 
   const paymentRows = (payments.data ?? []).map((p) => ({
     id: p.id, paidOn: p.paid_on, amount: p.amount, reference: p.reference, notes: p.notes,
@@ -198,7 +189,6 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
     status: o.status,
     paymentStatus: o.payment_status,
     remarks: o.remarks,
-    mechanics: mechanics.data.map((m) => ({ id: m.id, employeeNo: m.employee_no, fullName: `${m.first_name} ${m.last_name}`.trim() })),
     payments: paymentRows,
     amountPaid,
     balance: Math.round((total - amountPaid) * 100) / 100,
@@ -209,15 +199,14 @@ export type FormOptions = {
   customers: { id: string; name: string; isVip: boolean }[]
   /** `warrantyUntil` is the vehicle's last day under warranty (an ISO date), or null when none is set. */
   vehicles: { id: string; customerId: string; label: string; detail: string | null; warrantyUntil: string | null }[]
-  mechanics: { id: string; employeeNo: string; fullName: string }[]
 }
 
-/** The choices on the repair order form: customers, their vehicles and the active mechanics and helpers. */
+/** The choices on the repair order form: customers and their vehicles. */
 export async function getFormOptions(): Promise<FormOptions> {
   await requireRole(rolesFor("repairOrders.edit"))
   const supabase = await createClient()
 
-  const [customers, vehicles, mechanics] = await Promise.all([
+  const [customers, vehicles] = await Promise.all([
     supabase.from("customers").select("id, name, is_vip").is("deleted_at", null).order("name").limit(MAX_ROWS * 10),
     supabase
       .from("vehicles")
@@ -225,18 +214,9 @@ export async function getFormOptions(): Promise<FormOptions> {
       .is("deleted_at", null)
       .order("created_at")
       .limit(MAX_VEHICLES),
-    supabase
-      .from("employees")
-      .select("id, employee_no, first_name, last_name")
-      .eq("employee_type", "field")
-      .eq("is_active", true)
-      .is("deleted_at", null)
-      .order("employee_no")
-      .limit(MAX_ROWS),
   ])
   if (customers.error) throw new Error(`Could not load the form: ${customers.error.message}`)
   if (vehicles.error) throw new Error(`Could not load the form: ${vehicles.error.message}`)
-  if (mechanics.error) throw new Error(`Could not load the form: ${mechanics.error.message}`)
 
   return {
     customers: customers.data.map((c) => ({ id: c.id, name: c.name, isVip: c.is_vip })),
@@ -247,6 +227,5 @@ export async function getFormOptions(): Promise<FormOptions> {
       detail: [v.unit_type, v.make_model].filter(Boolean).join(" · ") || null,
       warrantyUntil: v.warranty_until,
     })),
-    mechanics: mechanics.data.map((m) => ({ id: m.id, employeeNo: m.employee_no, fullName: `${m.first_name} ${m.last_name}`.trim() })),
   }
 }

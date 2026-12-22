@@ -7,10 +7,10 @@ import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
 import { getCalendarTasks, type TaskRow } from "./scheduler.queries"
-import { cancelReasonSchema, createTaskSchema, updateTaskSchema } from "./scheduler.schema"
+import { cancelReasonSchema, createTaskSchema, orderOf, updateTaskSchema } from "./scheduler.schema"
 import { timeLabel } from "./week"
 
-const FIELDS = ["taskDate", "startTime", "endTime", "repairOrderId", "title", "location", "notes"] as const
+const FIELDS = ["taskDate", "startTime", "endTime", "kind", "repairOrderId", "title", "location", "notes"] as const
 
 /** What the user typed, to refill the form after an error. The chosen employees are joined with commas. */
 function typed(formData: FormData): Record<string, string> {
@@ -26,6 +26,7 @@ type DbError = { code?: string; message: string }
 function dbProblem(error: DbError, values: Record<string, string>): ActionResult<never> {
   if (error.code === "42501") return { ok: false, error: "You are not allowed to do this, or the task is no longer pending.", values }
   if (error.code === "23503") return { ok: false, error: "Choose the employee and the repair order from the lists.", values }
+  if (error.code === "23514" && error.message.includes("system account")) return { ok: false, error: "A system account cannot be given a task. Choose a real employee.", values }
   if (error.code === "23514") return { ok: false, error: "The end time must be after the start time.", values }
   console.error(`task save failed: ${error.code ?? "unknown"}.`)
   return { ok: false, error: "The task could not be saved. Try again.", values }
@@ -87,16 +88,16 @@ export async function createTasks(_prev: ActionResult<Saved> | null, formData: F
     .from("schedule_tasks")
     .insert(input.employeeIds.map((employee_id) => ({
       employee_id, task_date: input.taskDate, start_time: input.startTime, end_time: input.endTime,
-      repair_order_id: input.repairOrderId, title: input.title, location: input.location, notes: input.notes,
+      repair_order_id: orderOf(input), title: input.title, location: input.location, notes: input.notes,
     })))
     .select("id")
   if (error) return dbProblem(error, values)
 
   const ids = data.map((t) => t.id)
   const busy = await overlapsWith(input.taskDate, input.startTime, input.endTime, input.employeeIds, ids)
-  refresh(input.repairOrderId)
+  refresh(orderOf(input))
   const message = (ids.length === 1 ? "The task was added." : `${ids.length} tasks were added.`) + warning(busy, input.startTime)
-  return { ok: true, data: { ids, message, next: ids.length === 1 ? `/scheduler/${ids[0]}` : `/scheduler?week=${input.taskDate}` } }
+  return { ok: true, data: { ids, message, next: ids.length === 1 ? `/scheduler/${ids[0]}` : "/scheduler" } }
 }
 
 export async function updateTask(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
@@ -113,7 +114,7 @@ export async function updateTask(_prev: ActionResult<Saved> | null, formData: Fo
     .from("schedule_tasks")
     .update({
       employee_id: input.employeeId, task_date: input.taskDate, start_time: input.startTime, end_time: input.endTime,
-      repair_order_id: input.repairOrderId, title: input.title, location: input.location, notes: input.notes,
+      repair_order_id: orderOf(input), title: input.title, location: input.location, notes: input.notes,
     })
     .eq("id", id.data).eq("status", "pending").is("deleted_at", null)
     .select("id")
@@ -121,11 +122,11 @@ export async function updateTask(_prev: ActionResult<Saved> | null, formData: Fo
   if (!data.length) return { ok: false, error: "Only a pending task can be edited. Refresh the page.", values }
 
   const busy = await overlapsWith(input.taskDate, input.startTime, input.endTime, [input.employeeId], [id.data])
-  refresh(input.repairOrderId, id.data)
+  refresh(orderOf(input), id.data)
   return { ok: true, data: { message: `The task was updated.${warning(busy, input.startTime)}`, next: `/scheduler/${id.data}` } }
 }
 
-/** Soft delete of a pending task: it leaves the board; the History keeps it. */
+/** Soft delete of a pending task: it leaves the calendar; the History keeps it. */
 export async function deleteTask(rawId: string): Promise<ActionResult<Saved>> {
   await requireRole(rolesFor("scheduler.assign"))
   const id = z.uuid().safeParse(rawId)

@@ -29,7 +29,10 @@ export function EmployeesTable({ rows }: { rows: EmployeeRow[] }) {
           {rows.map((e) => (
             <TableRow key={e.id}>
               <TableCell className="font-mono text-xs">{e.employeeNo}</TableCell>
-              <TableCell className="font-medium">{e.fullName}</TableCell>
+              <TableCell className="font-medium">
+                {e.fullName}
+                {e.accountType === "system" ? <span className="block text-xs font-normal text-muted-foreground">System account</span> : null}
+              </TableCell>
               <TableCell className="hidden md:table-cell">{e.jobTitle ?? "—"}</TableCell>
               <TableCell className="hidden lg:table-cell">{e.email ?? <span className="text-muted-foreground">none</span>}</TableCell>
               <TableCell>

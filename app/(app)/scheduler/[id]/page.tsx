@@ -21,7 +21,7 @@ import { timeRange } from "@/features/scheduler/week"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { formatDate } from "@/lib/format"
-import { firstParam, oneOf } from "@/lib/search-params"
+import { firstParam, listHref, oneOf } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Task" }
 
@@ -43,16 +43,18 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
 
   const sp = await searchParams
   const tab = oneOf(sp.tab, ["history"] as const)
-  const base = `/scheduler/${task.id}`
   const pending = task.status === "pending"
   const canAssign = can(user.role, "scheduler.assign")
+  // The way back, and where Delete lands: the Scheduler (the calendar for back office, the person's week for Staff).
+  const back = canAssign ? "/scheduler" : `/scheduler?week=${task.taskDate}`
+  const base = `/scheduler/${task.id}`
   const canEdit = pending && canAssign
   const editOpen = canEdit && tab !== "history" && firstParam(sp.edit) === "1"
   const options = editOpen ? await getFormOptions(task.repairOrderId) : null
 
   return (
     <>
-      <PageBreadcrumb items={[{ label: "Scheduler", href: `/scheduler?week=${task.taskDate}` }, { label: task.title }]} />
+      <PageBreadcrumb items={[{ label: "Scheduler", href: back }, { label: task.title }]} />
       <PageHeader
         title={task.title}
         description={`${formatDate(task.taskDate)} · ${task.employeeName}`}
@@ -60,11 +62,11 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
           <>
             {canEdit ? (
               <Button asChild variant="outline">
-                <Link href={`${base}?edit=1`} scroll={false}><Pencil /> Edit</Link>
+                <Link href={listHref(base, { edit: "1" })} scroll={false}><Pencil /> Edit</Link>
               </Button>
             ) : null}
             <TaskStatusButtons id={task.id} status={task.status} canComplete={can(user.role, "scheduler.view")} canCancel={can(user.role, "scheduler.cancel")} />
-            {canEdit ? <DeleteTaskButton id={task.id} /> : null}
+            {canEdit ? <DeleteTaskButton id={task.id} nextHref={back} /> : null}
           </>
         }
       />
@@ -74,7 +76,7 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
       <RecordTabs
         tabs={[
           { label: "Details", href: base, active: tab !== "history" },
-          { label: "History", href: `${base}?tab=history`, active: tab === "history" },
+          { label: "History", href: listHref(base, { tab: "history" }), active: tab === "history" },
         ]}
       />
       {tab === "history" ? (

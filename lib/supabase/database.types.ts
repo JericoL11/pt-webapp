@@ -203,6 +203,7 @@ export type Database = {
       }
       employees: {
         Row: {
+          account_type: Database["public"]["Enums"]["account_type"]
           created_at: string
           created_by: string | null
           daily_rate: number | null
@@ -223,6 +224,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_type?: Database["public"]["Enums"]["account_type"]
           created_at?: string
           created_by?: string | null
           daily_rate?: number | null
@@ -242,6 +244,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          account_type?: Database["public"]["Enums"]["account_type"]
           created_at?: string
           created_by?: string | null
           daily_rate?: number | null
@@ -1378,6 +1381,7 @@ export type Database = {
       }
     }
     Enums: {
+      account_type: "user" | "system"
       app_role: "admin" | "manager" | "service_admin" | "staff"
       audit_action: "create" | "update" | "delete" | "status_change"
       employee_type: "office" | "field"
@@ -1529,6 +1533,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      account_type: ["user", "system"],
       app_role: ["admin", "manager", "service_admin", "staff"],
       audit_action: ["create", "update", "delete", "status_change"],
       employee_type: ["office", "field"],

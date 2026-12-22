@@ -1,5 +1,5 @@
 import "server-only"
-import { can, rolesFor } from "@/lib/dal/permissions"
+import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
 import type { Database } from "@/lib/supabase/database.types"
@@ -8,11 +8,11 @@ import { hhmm, weekDays } from "./week"
 
 type Workflow = Database["public"]["Enums"]["workflow_status"]
 
-/** The most tasks one board week or calendar period returns. The database API hands out at most 1000 rows a request, so they are read page by page. */
+/** The most tasks one week or calendar period returns. The database API hands out at most 1000 rows a request, so they are read page by page. */
 const MAX_TASKS = 5000
 const PAGE = 1000
 
-/** The position filter on the Board and the Calendar: "mechanic" also covers a senior mechanic. */
+/** The position filter on the Calendar: "mechanic" also covers a senior mechanic. */
 export type PositionFilter = "mechanic" | "helper"
 const POSITIONS: Record<PositionFilter, ("mechanic" | "senior_mechanic" | "helper")[]> = { mechanic: ["mechanic", "senior_mechanic"], helper: ["helper"] }
 const MAX_EMPLOYEES = LIST_MAX_ROWS
@@ -30,10 +30,6 @@ export type TaskRow = {
   location: string | null
   status: Workflow
 }
-
-export type BoardEmployee = { id: string; employeeNo: string; name: string; position: string | null }
-
-export type BoardFilters = { week: string; employeeId?: string; status?: Workflow; position?: PositionFilter }
 
 /** A uuid that matches nobody, so an empty `in (...)` list returns no rows instead of an error. */
 const NO_ONE = "00000000-0000-0000-0000-000000000000"
@@ -102,17 +98,13 @@ async function toRows(tasks: DbTask[], names?: Map<string, string>): Promise<Tas
 const byTime = (a: TaskRow, b: TaskRow) => (a.startTime ?? "").localeCompare(b.startTime ?? "") || a.title.localeCompare(b.title)
 
 /**
- * One week of tasks for the board. Back office sees everyone's tasks and a row for each employee; Staff see only the tasks assigned
- * to them (the database decides that, so it holds even if this code is wrong).
+ * One week of the signed-in person's own tasks, for the Staff view. The database decides what they may see (only tasks assigned to
+ * them), so it holds even if this code is wrong. Back office uses the Calendar (getCalendarTasks) instead.
  */
-export async function getBoard(filters: BoardFilters) {
+export async function getMyWeek(filters: { week: string; status?: Workflow }) {
   const user = await requireRole(rolesFor("scheduler.view"))
-  const canAssign = can(user.role, "scheduler.assign")
   const supabase = await createClient()
   const days = weekDays(filters.week)
-
-  // The position filter narrows by the people it covers (at most MAX_EMPLOYEES ids).
-  const positionIds = canAssign && filters.position ? await idsWithPosition(filters.position) : null
   const data = await readPages(() => {
     let query = supabase
       .from("schedule_tasks")
@@ -124,38 +116,10 @@ export async function getBoard(filters: BoardFilters) {
       .order("start_time", { nullsFirst: true })
       .order("id")
     if (filters.status) query = query.eq("status", filters.status)
-    if (canAssign && filters.employeeId) query = query.eq("employee_id", filters.employeeId)
-    if (positionIds) query = query.in("employee_id", positionIds.length ? positionIds : [NO_ONE])
     return query
   })
-
   const tasks = (await toRows(data, new Map([[user.employeeId, user.name]]))).sort((a, b) => a.taskDate.localeCompare(b.taskDate) || byTime(a, b))
-
-  // Rows for the board: every active mechanic and helper, plus anyone else who has a task this week.
-  let rows: { employee: BoardEmployee; byDay: Record<string, TaskRow[]> }[] = []
-  let people: BoardEmployee[] = []
-  if (canAssign) {
-    const { data: employees, error: employeesError } = await supabase
-      .from("employees")
-      .select("id, employee_no, first_name, last_name, employee_type, field_position, is_active")
-      .is("deleted_at", null)
-      .order("employee_no")
-      .limit(MAX_EMPLOYEES)
-    if (employeesError) throw new Error(`Could not load the schedule: ${employeesError.message}`)
-
-    const withTasks = new Set(tasks.map((t) => t.employeeId))
-    const asPerson = (e: (typeof employees)[number]): BoardEmployee => ({ id: e.id, employeeNo: e.employee_no, name: fullName(e), position: e.field_position })
-    people = employees.filter((e) => e.is_active).map(asPerson)
-    const shown = employees.filter((e) => (e.employee_type === "field" && e.is_active) || withTasks.has(e.id)).filter((e) => !filters.employeeId || e.id === filters.employeeId)
-      .filter((e) => !filters.position || POSITIONS[filters.position].includes(e.field_position as never))
-    rows = shown.map((e) => {
-      const byDay: Record<string, TaskRow[]> = Object.fromEntries(days.map((d) => [d, []]))
-      for (const t of tasks) if (t.employeeId === e.id) byDay[t.taskDate]?.push(t)
-      return { employee: asPerson(e), byDay }
-    })
-  }
-
-  return { days, tasks, rows, people, canAssign, myEmployeeId: user.employeeId, truncated: tasks.length >= MAX_TASKS }
+  return { days, tasks, truncated: data.length >= MAX_TASKS }
 }
 
 export type TaskDetails = TaskRow & {
@@ -187,7 +151,7 @@ export type FormOptions = {
   repairOrders: { id: string; roNo: string; customerName: string }[]
 }
 
-/** The choices on the task form: active employees and the repair orders still open (plus the one this task already has). */
+/** The choices on the task form: active employees (real people, not system accounts) and the repair orders still open (plus the one this task already has). */
 export async function getFormOptions(keepRepairOrderId?: string | null): Promise<FormOptions> {
   await requireRole(rolesFor("scheduler.assign"))
   const supabase = await createClient()
@@ -196,6 +160,7 @@ export async function getFormOptions(keepRepairOrderId?: string | null): Promise
       .from("employees")
       .select("id, employee_no, first_name, last_name, employee_type, field_position")
       .is("deleted_at", null)
+      .eq("account_type", "user")
       .eq("is_active", true)
       .order("employee_no")
       .limit(MAX_EMPLOYEES),
@@ -233,7 +198,7 @@ export async function getCalendarPeople() {
   await requireRole(rolesFor("scheduler.assign"))
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from("employees").select("id, employee_no, first_name, last_name, employee_type, is_active").is("deleted_at", null).eq("is_active", true).order("employee_no").limit(MAX_EMPLOYEES)
+    .from("employees").select("id, employee_no, first_name, last_name, employee_type, is_active").is("deleted_at", null).eq("account_type", "user").eq("is_active", true).order("employee_no").limit(MAX_EMPLOYEES)
   if (error) throw new Error(`Could not load the schedule: ${error.message}`)
   return data.map((e) => ({ id: e.id, employeeNo: e.employee_no, name: fullName(e) }))
 }
@@ -254,4 +219,14 @@ export async function getCalendarTasks(from: string, to: string, filters: Calend
   })
   const tasks = await toRows(data)
   return { tasks, truncated: tasks.length >= MAX_TASKS }
+}
+
+/** How many tasks of a repair order are still pending. They stop the order from being completed. Back office only, like the Scheduled tasks section. */
+export async function countPendingTasks(repairOrderId: string): Promise<number> {
+  await requireRole(rolesFor("scheduler.assign"))
+  const supabase = await createClient()
+  const { count, error } = await supabase
+    .from("schedule_tasks").select("id", { count: "exact", head: true }).eq("repair_order_id", repairOrderId).eq("status", "pending").is("deleted_at", null)
+  if (error) throw new Error(`Could not load the tasks: ${error.message}`)
+  return count ?? 0
 }

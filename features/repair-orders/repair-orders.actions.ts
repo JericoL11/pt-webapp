@@ -41,8 +41,6 @@ function orderValues(formData: FormData) {
   return {
     ...typed(formData, ORDER_FIELDS),
     isWarranty: formData.get("isWarranty") === "on" ? "on" : "",
-    // The mechanics are a list of ids; the form re-reads them from this comma-separated string.
-    mechanicIds: formData.getAll("mechanicIds").map(String).join(","),
   }
 }
 
@@ -51,7 +49,6 @@ function parseOrder(values: Record<string, string>, canSeeCosts: boolean) {
     ...values,
     isWarranty: values.isWarranty === "on",
     mechanicOvertime: canSeeCosts ? values.mechanicOvertime : null,
-    mechanicIds: values.mechanicIds ? values.mechanicIds.split(",") : [],
   })
 }
 
@@ -87,16 +84,6 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
   if (error) return dbProblem(error, "repair order", values)
 
   revalidatePath("/repair-orders")
-  if (input.mechanicIds.length) {
-    const assigned = await supabase.rpc("set_repair_order_mechanics", { p_repair_order_id: data.id, p_employee_ids: input.mechanicIds })
-    if (assigned.error) {
-      console.error(`repair order mechanics save failed: ${assigned.error.code ?? "unknown"}.`)
-      return {
-        ok: true,
-        data: { message: `${data.ro_no} was added, but the mechanics could not be assigned. Edit it to try again.`, next: `/repair-orders/${data.id}/edit` },
-      }
-    }
-  }
   return { ok: true, data: { message: `${data.ro_no} was added.`, next: `/repair-orders/${data.id}` } }
 }
 
@@ -134,10 +121,6 @@ export async function updateRepairOrder(_prev: ActionResult<Saved> | null, formD
   if (!data?.length) return { ok: false, error: "This repair order can no longer be edited. Reopen it first.", values }
   const roNo = data[0].ro_no
 
-  // Mechanics: one database call sets the whole list (it also lets Staff take someone off, which a plain update cannot).
-  const assigned = await supabase.rpc("set_repair_order_mechanics", { p_repair_order_id: id.data, p_employee_ids: input.mechanicIds })
-  if (assigned.error) return dbProblem(assigned.error, "repair order", values)
-
   revalidatePath("/repair-orders")
   revalidatePath(`/repair-orders/${id.data}`)
   return { ok: true, data: { message: `${roNo} was updated.`, next: `/repair-orders/${id.data}` } }
@@ -161,6 +144,8 @@ export async function deleteRepairOrder(rawId: string): Promise<ActionResult<Sav
   if (!data?.length) return { ok: false, error: "Only a pending repair order can be deleted." }
 
   revalidatePath("/repair-orders")
+  // Cancelling or deleting an order cancels its pending tasks, so the Scheduler changes too.
+  revalidatePath("/scheduler", "layout")
   return { ok: true, data: { message: "The repair order was deleted.", next: "/repair-orders" } }
 }
 
@@ -188,6 +173,7 @@ export async function changeRepairOrderStatus(
     if (error.code === "42501") return { ok: false, error: "Your role cannot make this change." }
     if (error.code === "P0002") return { ok: false, error: "Repair order not found." }
     if (error.code === "23514" && error.message.includes("pending expenses")) return { ok: false, error: "The order has pending expenses. Complete or cancel them first." }
+    if (error.code === "23514" && error.message.includes("pending tasks")) return { ok: false, error: "The order has pending tasks. Complete or cancel them first." }
     if (error.code === "23514" && error.message.includes("fully paid")) return { ok: false, error: "The order must be fully paid before it can be completed." }
     if (error.code === "23514") return { ok: false, error: "This repair order is already in that state. Refresh the page." }
     console.error(`repair order status change failed: ${error.code ?? "unknown"}.`)
@@ -195,6 +181,8 @@ export async function changeRepairOrderStatus(
   }
 
   revalidatePath("/repair-orders")
+  // Cancelling or deleting an order cancels its pending tasks, so the Scheduler changes too.
+  revalidatePath("/scheduler", "layout")
   revalidatePath(`/repair-orders/${id.data}`)
   const message = to === "completed" ? "The repair order was completed." : to === "cancelled" ? "The repair order was cancelled." : "The repair order was reopened."
   return { ok: true, data: { message } }

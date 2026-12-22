@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
+import dayjs from "dayjs"
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
 import { z } from "zod"
 import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
@@ -9,124 +10,98 @@ import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { SelectField } from "@/components/layout/select-field"
 import { UrlDialog } from "@/components/layout/url-dialog"
 import { Button } from "@/components/ui/button"
-import { DayList } from "@/features/scheduler/components/day-list"
-import { SchedulerTabs } from "@/features/scheduler/components/scheduler-tabs"
 import { MyWeek } from "@/features/scheduler/components/my-week"
+import { TaskCalendar } from "@/features/scheduler/components/task-calendar"
 import { TaskForm } from "@/features/scheduler/components/task-form"
-import { WeekBoard } from "@/features/scheduler/components/week-board"
-import { getBoard, getFormOptions } from "@/features/scheduler/scheduler.queries"
+import { getCalendarPeople, getCalendarTasks, getFormOptions, getMyWeek } from "@/features/scheduler/scheduler.queries"
 import { addDays, isIsoDate, mondayOf, weekLabel } from "@/features/scheduler/week"
 import { todayInManila } from "@/lib/dates"
-import { rolesFor } from "@/lib/dal/permissions"
+import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { firstParam, listHref, oneOf } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Scheduler" }
 
+const BASE = "/scheduler"
 const STATUSES = ["pending", "completed", "cancelled"] as const
-const POSITIONS = ["mechanic", "helper"] as const
 
-async function SchedulerContent({ searchParams }: PageProps<"/scheduler">) {
-  await requireRole(rolesFor("scheduler.view"))
+/** Back office: everyone's tasks on the calendar (day, week, month, year). It loads the period on screen and again as you move. */
+async function CalendarView({ searchParams }: PageProps<"/scheduler">) {
+  await requireRole(rolesFor("scheduler.assign"))
   const sp = await searchParams
   const today = await todayInManila()
-  const asked = firstParam(sp.week)
-  const week = mondayOf(isIsoDate(asked) ? asked : today)
-  const status = oneOf(sp.status, STATUSES)
-  const employeeParam = z.uuid().safeParse(firstParam(sp.employee))
-  const employee = employeeParam.success ? employeeParam.data : undefined
+  const monthStart = dayjs(today).startOf("month")
+  const initialRange = { from: monthStart.subtract(14, "day").format("YYYY-MM-DD"), to: monthStart.endOf("month").add(14, "day").format("YYYY-MM-DD") }
+  const [{ tasks, truncated }, people] = await Promise.all([getCalendarTasks(initialRange.from, initialRange.to), getCalendarPeople()])
 
-  const position = oneOf(sp.position, POSITIONS)
-
-  const board = await getBoard({ week, status, employeeId: employee, position })
-  const { days, canAssign } = board
-  const dayAsked = firstParam(sp.day)
-  const day = isIsoDate(dayAsked) && days.includes(dayAsked) ? dayAsked : days.includes(today) ? today : days[0]
-
-  /** The board's own address with the filters kept; `extra` adds or replaces a parameter. */
-  const link = (extra: Record<string, string | undefined> = {}) => listHref("/scheduler", { week, status, employee: canAssign ? employee : undefined, position: canAssign ? position : undefined, ...extra })
-  const base = link()
-
-  const taskOpen = canAssign && firstParam(sp.task) === "new"
+  const taskOpen = firstParam(sp.task) === "new"
   const options = taskOpen ? await getFormOptions() : null
   const dateParam = firstParam(sp.date)
-  const defaultDate = isIsoDate(dateParam) ? dateParam : days.includes(today) ? today : days[0]
+  const defaultDate = isIsoDate(dateParam) ? dateParam : today
   const employeeDefault = z.uuid().safeParse(firstParam(sp.for))
-  const filtered = Boolean(status || employee || position)
 
   return (
     <>
       <PageHeader
         title="Scheduler"
-        description={canAssign ? "Who does what, day by day. Click a task to open it, or the + to add one." : "Your tasks for the week. Complete a task when it is done."}
-        actions={canAssign ? <Button asChild><Link href={link({ task: "new", date: days.includes(today) ? today : days[0] })} scroll={false}><Plus /> Add task</Link></Button> : null}
+        description="Everyone's tasks by day, week, month or year. Drag a pending task to move it, or click an empty day to add one."
+        actions={<Button asChild><Link href={listHref(BASE, { task: "new" })} scroll={false}><Plus /> Add task</Link></Button>}
       />
+      <TaskCalendar initialTasks={tasks} initialTruncated={truncated} initialRange={initialRange} people={people} initialDate={today} basePath={BASE} />
+      <UrlDialog open={taskOpen} closeHref={BASE} title="Add task" description="Choose one or more employees. Each of them gets the task.">
+        {taskOpen && options ? (
+          <TaskForm
+            options={options} defaults={{ date: defaultDate, employeeId: employeeDefault.success ? employeeDefault.data : undefined }}
+            nextHref={BASE} cancelHref={BASE}
+          />
+        ) : null}
+      </UrlDialog>
+    </>
+  )
+}
 
-      {canAssign ? <SchedulerTabs active="board" /> : null}
+/** Staff: only their own tasks (the database filters them), today first with a Complete button, then the week. */
+async function MyTasksView({ searchParams }: PageProps<"/scheduler">) {
+  const sp = await searchParams
+  const today = await todayInManila()
+  const asked = firstParam(sp.week)
+  const week = mondayOf(isIsoDate(asked) ? asked : today)
+  const status = oneOf(sp.status, STATUSES)
+  const { days, tasks, truncated } = await getMyWeek({ week, status })
 
+  return (
+    <>
+      <PageHeader title="Scheduler" description="Your tasks for the week. Complete a task when it is done." />
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="outline" size="icon" aria-label="Previous week">
-          <Link href={listHref("/scheduler", { week: addDays(week, -7), status, employee: canAssign ? employee : undefined, position: canAssign ? position : undefined })}><ChevronLeft /></Link>
-        </Button>
-        <Button asChild variant="outline" size="icon" aria-label="Next week">
-          <Link href={listHref("/scheduler", { week: addDays(week, 7), status, employee: canAssign ? employee : undefined, position: canAssign ? position : undefined })}><ChevronRight /></Link>
-        </Button>
-        <Button asChild variant="outline"><Link href={listHref("/scheduler", { status, employee: canAssign ? employee : undefined, position: canAssign ? position : undefined })}>Today</Link></Button>
+        <Button asChild variant="outline" size="icon" aria-label="Previous week"><Link href={listHref(BASE, { week: addDays(week, -7), status })}><ChevronLeft /></Link></Button>
+        <Button asChild variant="outline" size="icon" aria-label="Next week"><Link href={listHref(BASE, { week: addDays(week, 7), status })}><ChevronRight /></Link></Button>
+        <Button asChild variant="outline"><Link href={listHref(BASE, { status })}>Today</Link></Button>
         <h2 className="ml-1 text-base font-semibold">{weekLabel(week)}</h2>
       </div>
-
       <ListFilters
-        action="/scheduler"
+        action={BASE}
         controls={
           <>
             <input type="hidden" name="week" value={week} />
-            {canAssign ? (
-              <SelectField
-                name="position" defaultValue={position ?? ""} className="w-44" aria-label="Position" emptyLabel="All positions"
-                options={[{ value: "mechanic", label: "Mechanics" }, { value: "helper", label: "Helpers" }]}
-              />
-            ) : null}
-            {canAssign ? (
-              <SelectField
-                name="employee" defaultValue={employee ?? ""} className="w-56" aria-label="Employee" emptyLabel="All employees"
-                options={board.people.map((p) => ({ value: p.id, label: p.name, description: p.employeeNo }))}
-              />
-            ) : null}
             <SelectField
               name="status" defaultValue={status ?? ""} className="w-44" aria-label="Status" emptyLabel="All statuses"
               options={[{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }]}
             />
             <FilterSubmit icon="filter">Filter</FilterSubmit>
-            {filtered ? <Button asChild variant="ghost"><Link href={listHref("/scheduler", { week })}>Clear</Link></Button> : null}
+            {status ? <Button asChild variant="ghost"><Link href={listHref(BASE, { week })}>Clear</Link></Button> : null}
           </>
         }
       >
-        {canAssign ? (
-          <>
-            <WeekBoard days={days} rows={board.rows} today={today} addHref={(date, emp) => link({ task: "new", date, for: emp })} />
-            <DayList
-              days={days} day={day} today={today} tasks={board.tasks}
-              dayHref={(d) => link({ day: d })} addHref={(d) => link({ task: "new", date: d })}
-            />
-          </>
-        ) : (
-          <MyWeek days={days} tasks={board.tasks} today={today} />
-        )}
-        {board.truncated ? <p className="text-sm text-muted-foreground">Only the first tasks of this week are shown. Use the filters to narrow it down.</p> : null}
+        <MyWeek days={days} tasks={tasks} today={today} />
+        {truncated ? <p className="text-sm text-muted-foreground">Only the first tasks of this week are shown. Use the filters to narrow it down.</p> : null}
       </ListFilters>
-
-      {canAssign ? (
-        <UrlDialog open={taskOpen} closeHref={base} title="Add task" description="Choose one or more employees. Each of them gets the task.">
-          {taskOpen && options ? (
-            <TaskForm
-              options={options} defaults={{ date: defaultDate, employeeId: employeeDefault.success ? employeeDefault.data : undefined }}
-              nextHref={base} cancelHref={base}
-            />
-          ) : null}
-        </UrlDialog>
-      ) : null}
     </>
   )
+}
+
+async function SchedulerContent(props: PageProps<"/scheduler">) {
+  const user = await requireRole(rolesFor("scheduler.view"))
+  return can(user.role, "scheduler.assign") ? <CalendarView {...props} /> : <MyTasksView {...props} />
 }
 
 export default function SchedulerPage(props: PageProps<"/scheduler">) {

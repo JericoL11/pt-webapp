@@ -18,7 +18,7 @@ import { RepairOrderExpenses } from "@/features/expenses/components/repair-order
 import { getFormOptions as getExpenseFormOptions, getPendingExpenses } from "@/features/expenses/expenses.queries"
 import { RepairOrderTasks } from "@/features/scheduler/components/repair-order-tasks"
 import { TaskForm } from "@/features/scheduler/components/task-form"
-import { getFormOptions as getTaskFormOptions } from "@/features/scheduler/scheduler.queries"
+import { countPendingTasks, getFormOptions as getTaskFormOptions } from "@/features/scheduler/scheduler.queries"
 import { DeleteRepairOrderButton } from "@/features/repair-orders/components/delete-repair-order-button"
 import { PaymentForm } from "@/features/repair-orders/components/payment-form"
 import { PaymentsTable } from "@/features/repair-orders/components/payments-table"
@@ -74,6 +74,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
   const taskOptions = taskOpen ? await getTaskFormOptions(order.id) : null
   // Back office only (expenses are costs): lets the Complete window warn about expenses that are not completed yet.
   const pendingExpenses = pending && can(user.role, "repairOrders.costs") ? await getPendingExpenses(order.id) : undefined
+  const pendingTasks = pending && can(user.role, "scheduler.assign") ? await countPendingTasks(order.id) : undefined
 
   return (
     <>
@@ -90,7 +91,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
             ) : null}
             <StatusButtons
               id={order.id} roNo={order.roNo} status={order.status}
-              balance={order.totalQuotation > 0 ? order.balance : 0} pendingExpenses={pendingExpenses}
+              balance={order.totalQuotation > 0 ? order.balance : 0} pendingExpenses={pendingExpenses} pendingTasks={pendingTasks}
               canComplete={can(user.role, "repairOrders.complete")} canCancel={can(user.role, "repairOrders.cancel")}
             />
             {canDelete ? <DeleteRepairOrderButton id={order.id} roNo={order.roNo} /> : null}
@@ -126,9 +127,6 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
               <Detail label="Document number">{order.docNo}</Detail>
               <Detail label="Reported problem">{order.reportedProblem}</Detail>
               <Detail label="Scope of repair">{order.scopeOfRepair}</Detail>
-              <Detail label="Mechanics and helpers">
-                {order.mechanics.length ? order.mechanics.map((m) => m.fullName).join(", ") : null}
-              </Detail>
               <Detail label="Remarks">{order.remarks}</Detail>
             </dl>
           </SectionCard>
@@ -167,7 +165,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
 
           {can(user.role, "scheduler.assign") ? (
             <Suspense fallback={<PageSkeleton />}>
-              <RepairOrderTasks repairOrderId={order.id} addHref={canAddTask ? `${base}?task=new` : null} />
+              <RepairOrderTasks repairOrderId={order.id} addHref={canAddTask ? `${base}?task=new` : null} orderPending={pending} />
             </Suspense>
           ) : null}
         </div>

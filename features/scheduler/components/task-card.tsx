@@ -6,7 +6,7 @@ import { timeRange } from "@/features/scheduler/week"
 import { cn } from "@/lib/utils"
 
 /**
- * One task on the board or in a list: the time, the title, the repair order number and the place. It opens the task's page.
+ * One task in a list: the time, the title, the repair order number and the place. It opens the task's page.
  * A pending task shows no badge (that is the normal state); a completed or cancelled one shows its word, never color alone.
  */
 export function TaskCard({ task, showEmployee }: { task: TaskRow; showEmployee?: boolean }) {

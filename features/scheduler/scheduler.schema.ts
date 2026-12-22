@@ -19,14 +19,17 @@ const fields = {
   taskDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date."),
   startTime: time,
   endTime: time,
-  /** Blank means the task is not tied to a repair order. */
+  /** What the task is for: a repair order, or a simple schedule or appointment (then it is never tied to an order). */
+  kind: z.enum(["repair_order", "other"]),
+  /** Used only when kind is "repair_order". */
   repairOrderId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)),
   title: text(120).min(1, "Write what the task is."),
   location: optionalText(120),
   notes: optionalText(1000),
 }
 
-function timesInOrder(data: { startTime: string | null; endTime: string | null }, ctx: z.RefinementCtx) {
+function timesInOrder(data: { startTime: string | null; endTime: string | null; kind: "repair_order" | "other"; repairOrderId: string | null }, ctx: z.RefinementCtx) {
+  if (data.kind === "repair_order" && !data.repairOrderId) ctx.addIssue({ code: "custom", path: ["repairOrderId"], message: "Choose the repair order." })
   if (data.endTime && !data.startTime) ctx.addIssue({ code: "custom", path: ["startTime"], message: "Choose the start time too." })
   else if (data.startTime && data.endTime && data.endTime <= data.startTime) ctx.addIssue({ code: "custom", path: ["endTime"], message: "The end must be after the start." })
 }
@@ -40,6 +43,9 @@ export type CreateTaskInput = z.infer<typeof createTaskSchema>
 /** Edit one task. */
 export const updateTaskSchema = z.object({ ...fields, employeeId: z.uuid("Choose the employee.") }).superRefine(timesInOrder)
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>
+
+/** The repair order a task belongs to: only when it is for a repair order. */
+export const orderOf = (input: { kind: "repair_order" | "other"; repairOrderId: string | null }) => (input.kind === "repair_order" ? input.repairOrderId : null)
 
 /** Cancel needs a reason. */
 export const cancelReasonSchema = text(300).min(1, "Write why it is cancelled.")
