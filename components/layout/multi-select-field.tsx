@@ -51,7 +51,7 @@ export function MultiSelectField({
             <span className={cn("truncate", selected.length === 0 && "text-muted-foreground")}>
               {selected.length === 0 ? placeholder : `${selected.length} chosen`}
             </span>
-            <ChevronsUpDownIcon className="opacity-50" />
+            <ChevronsUpDownIcon className="opacity-50" aria-hidden />
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
@@ -71,7 +71,7 @@ export function MultiSelectField({
                         <span>{option.label}</span>
                         {option.description ? <span className="font-mono text-xs text-muted-foreground">{option.description}</span> : null}
                       </span>
-                      <CheckIcon className={cn("ml-auto", on ? "opacity-100" : "opacity-0")} />
+                      <CheckIcon className={cn("ml-auto", on ? "opacity-100" : "opacity-0")} aria-hidden />
                     </CommandItem>
                   )
                 })}
@@ -84,13 +84,13 @@ export function MultiSelectField({
         <ul className="flex flex-wrap gap-2" aria-label={`${label}, chosen`}>
           {selected.map((value) => (
             <li key={value}>
-              <Badge variant="secondary" className="h-8 gap-1 pr-1 text-sm font-normal">
+              <Badge variant="secondary" className="h-10 gap-0 pr-0 pl-3 text-sm font-normal">
                 {byValue.get(value)?.label}
                 <button
                   type="button" onClick={() => toggle(value)} aria-label={`Remove ${byValue.get(value)?.label}`}
-                  className="inline-flex size-6 items-center justify-center rounded-sm hover:bg-background/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="inline-flex size-10 items-center justify-center rounded-sm hover:bg-background/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
-                  <XIcon className="size-3.5" />
+                  <XIcon className="size-3.5" aria-hidden />
                 </button>
               </Badge>
             </li>

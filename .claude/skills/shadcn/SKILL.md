@@ -25,7 +25,7 @@ There is no `form` component (react-hook-form); we use plain forms with `useActi
 
 | Need | Use |
 |---|---|
-| Page section / panel | `Card` (`CardHeader`, `CardContent`, `CardFooter`) |
+| Titled section of a form or details page | `SectionCard` (`components/layout/section-card.tsx`): navy header band, icon, title, header actions; a table inside gets a light header. Plain `Card` only for a panel with no title |
 | List page table | `Table` + TanStack Table (`@tanstack/react-table`) in `<module>-table.tsx`, columns in `<module>-columns.tsx` |
 | Form layout | `FieldGroup`, `Field`, `FieldLabel`, `FieldDescription`, `FieldError` from `field.tsx`, with `Input`, `Textarea`, `Select`, `Switch`, `Checkbox` |
 | Edit-in-place (customer edit, quick actions) | `Dialog` (modal), URL `?edit=1` |
@@ -40,6 +40,8 @@ There is no `form` component (react-hook-form); we use plain forms with `useActi
 | Pending submit | `Button disabled={pending}` with `<Spinner />` |
 | Date picking | `DateField` (`components/layout/date-field.tsx`, `Popover` + `Calendar`); store ISO dates, display `MMM d, yyyy` with `date-fns` |
 | Searchable dropdown with free text | `ComboboxField` (`components/layout/combobox-field.tsx`, `Popover` + `Command`) |
+| Choose one from a long list (customers, vehicles) | `SearchSelectField` (`components/layout/search-select-field.tsx`) |
+| Choose several (mechanics on a repair order), like Select2 | `MultiSelectField` (`components/layout/multi-select-field.tsx`): chips, search, stays open |
 | Paging | `Pagination` |
 
 ## Forms (Server Actions)

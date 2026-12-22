@@ -52,7 +52,7 @@ export function SearchSelectField({
             className={cn("w-full justify-between font-normal", className)}
           >
             <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected ? selected.label : placeholder}</span>
-            <ChevronsUpDownIcon className="opacity-50" />
+            <ChevronsUpDownIcon className="opacity-50" aria-hidden />
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
@@ -64,7 +64,7 @@ export function SearchSelectField({
                 {emptyLabel ? (
                   <CommandItem value={emptyLabel} onSelect={() => pick("")} className={cn("min-h-10 text-muted-foreground", HIGHLIGHT)}>
                     {emptyLabel}
-                    <CheckIcon className={cn("ml-auto", !selected ? "opacity-100" : "opacity-0")} />
+                    <CheckIcon className={cn("ml-auto", !selected ? "opacity-100" : "opacity-0")} aria-hidden />
                   </CommandItem>
                 ) : null}
                 {options.map((option) => (
@@ -73,7 +73,7 @@ export function SearchSelectField({
                       <span>{option.label}</span>
                       {option.description ? <span className="text-xs text-muted-foreground">{option.description}</span> : null}
                     </span>
-                    <CheckIcon className={cn("ml-auto", option.value === value ? "opacity-100" : "opacity-0")} />
+                    <CheckIcon className={cn("ml-auto", option.value === value ? "opacity-100" : "opacity-0")} aria-hidden />
                   </CommandItem>
                 ))}
               </CommandGroup>
