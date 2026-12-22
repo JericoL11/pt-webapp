@@ -9,7 +9,7 @@ import { prepareFile, type PreparedFile } from "@/lib/attachments"
 /**
  * Chooses photos or PDFs and gets them ready to upload: each photo is shrunk in the browser first (see `prepareFile`).
  * On a phone the file chooser offers the camera. It only prepares files; the parent decides what to do with them
- * (queue them on a create form, or upload them at once on a details page). Problems are shown under the button.
+ * (queue them until the person presses Save, on a form or on a details page). Problems are shown under the button.
  */
 export function AttachmentPicker({
   onPrepared, remaining, disabled, label = "Add photo or file",

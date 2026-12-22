@@ -4,6 +4,7 @@ import { CheckCircle2 } from "lucide-react"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { WorkflowButtons, type WorkflowBodies } from "@/components/layout/workflow-buttons"
 import { Button } from "@/components/ui/button"
+import type { PendingExpenses } from "@/features/expenses/expenses.queries"
 import { changeRepairOrderStatus } from "@/features/repair-orders/repair-orders.actions"
 import { formatMoney } from "@/lib/format"
 
@@ -13,22 +14,33 @@ const BODIES: WorkflowBodies = {
   pending: "The order goes back to pending, so its details can be edited again.",
 }
 
-/** The workflow buttons of a repair order. Complete waits until the order is fully paid (the database checks it too). */
+/**
+ * The workflow buttons of a repair order. Complete waits until the order is fully paid and every expense of it is settled
+ * (completed or cancelled); the database checks both too. Staff cannot see other people's expenses, so only back office is told
+ * how many are pending; for Staff the database answers if one is.
+ */
 export function StatusButtons({
-  id, roNo, status, canComplete, canCancel, balance,
+  id, roNo, status, canComplete, canCancel, balance, pendingExpenses,
 }: {
   id: string; roNo: string; status: "pending" | "completed" | "cancelled"; canComplete: boolean; canCancel: boolean
   /** What is still unpaid. An order can only be completed once this is zero. */
   balance: number
+  /** Back office only: the expenses of this order that are not completed or cancelled yet. */
+  pendingExpenses?: PendingExpenses
 }) {
+  const waiting: string[] = []
+  if (balance > 0) waiting.push(`pay the ${formatMoney(balance)} balance`)
+  if (pendingExpenses && pendingExpenses.count > 0) waiting.push(`complete or cancel the ${pendingExpenses.count} pending ${pendingExpenses.count === 1 ? "expense" : "expenses"}`)
+  const reason = waiting.join(" and ")
+
   return (
     <WorkflowButtons
       id={id} label={roNo} noun="order" status={status} canComplete={canComplete} canCancel={canCancel} bodies={BODIES}
       changeStatus={(to, reason) => changeRepairOrderStatus(id, to, reason)}
-      completeBlocked={balance > 0 ? (
-        <IconTooltip label={`Pay the ${formatMoney(balance)} balance first`}>
+      completeBlocked={reason ? (
+        <IconTooltip label={`First ${reason}`}>
           <span tabIndex={0}>
-            <Button type="button" disabled aria-label={`Complete is not available: ${formatMoney(balance)} is still unpaid`}>
+            <Button type="button" disabled aria-label={`Complete is not available: first ${reason}`}>
               <CheckCircle2 /> Complete
             </Button>
           </span>

@@ -37,7 +37,7 @@ export function LoadMore({ shown, total, nextHref }: { shown: number; total: num
         {hasMore ? `Showing ${shown} of ${total}` : `${total} ${total === 1 ? "record" : "records"}`}
       </p>
       {hasMore ? (
-        <Button asChild variant="outline" size="sm" aria-busy={pending}>
+        <Button asChild variant="outline" size="sm" aria-busy={pending} data-no-page-loading>
           <Link href={nextHref} replace scroll={false}>
             {pending ? <Spinner /> : null}
             {pending ? "Loading…" : "Load more"}

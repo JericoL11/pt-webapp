@@ -38,7 +38,7 @@ export function ExpensesTable({ rows, showEnteredBy }: { rows: ExpenseRow[]; sho
               </TableCell>
               <TableCell className="hidden font-mono text-xs md:table-cell">
                 {r.roNo && r.repairOrderId ? (
-                  <Link href={`/repair-orders/${r.repairOrderId}`} className="underline-offset-4 hover:underline">{r.roNo}</Link>
+                  <Link href={`/repair-orders/${r.repairOrderId}`} className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">{r.roNo}</Link>
                 ) : <span className="font-sans text-muted-foreground">Overhead</span>}
               </TableCell>
               {showEnteredBy ? <TableCell className="hidden lg:table-cell">{r.enteredBy ?? "—"}</TableCell> : null}

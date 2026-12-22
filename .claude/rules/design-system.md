@@ -31,6 +31,9 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 - **Type:** Geist Sans for everything, Geist Mono (`font-mono text-xs`) only for codes such as `MEC-0001`.
   Page title `text-2xl font-semibold tracking-tight` (via `PageHeader`); section title `text-base font-semibold`;
   helper text `text-sm text-muted-foreground`.
+  **Labels:** the label of a form field (Customer, Vehicle, Date) and of a value on a details page is `text-sm font-semibold text-primary`
+  (brand navy, bold), so a label stands out from its value. It is set once in `FieldLabel` and in each page's `Detail`; never restyle a label by hand.
+  The red `*` of a required field and the muted helper text stay as they are.
 - **Radius and spacing:** use the theme radius (`rounded-md`/`rounded-lg`, set by `--radius`). Vertical rhythm is
   `space-y-6` between page sections, `space-y-4` inside a section, `gap-5` between form fields, `gap-2` between buttons.
 - **Width:** forms are `max-w-2xl`; tables use the full content width; never center a form on a wide page.
@@ -39,7 +42,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 - **Sidebar:** dark navy with lucide icons and collapsible groups (Overview, Operations, Finance, Administration), count
   badges, and the active item marked with an amber bar. Groups and items are filtered by role with `can()`.
 - **Status badges** (the same colors in the app and in Excel exports): Pending amber · Completed green · Cancelled red ·
-  Active green · Inactive grey · Paid green · Partial orange · Unpaid red · Warranty blue · VIP "★ VIP" in a yellow outline. Always show the word.
+  Active green · Inactive grey · Paid green · Partial orange · Unpaid red · Warranty blue · Expenses pending amber ("2 expenses pending", on a repair order row, back office only) · VIP "★ VIP" in a yellow outline (a lone yellow ★ in dropdown rows). Always show the word.
 
 ## 3. Language and formats
 
@@ -77,8 +80,9 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | Title shown on hover or focus of an icon-only button ("Edit", "Delete"); the button keeps its `aria-label` because phones have no hover | `IconTooltip` | `components/layout/icon-tooltip.tsx` |
 | Status badge: Pending, Completed, Cancelled, Paid, Partial, Unpaid, Warranty, Active, Inactive. Never color a `Badge` by hand | `StatusBadge` | `components/layout/status-badge.tsx` |
 | Complete, Cancel (with a reason) and Reopen buttons with their confirmation windows, for any record with the Pending, Completed, Cancelled workflow. A module wraps it with its own wording and action (`StatusButtons`, `ExpenseStatusButtons`); `completeBlocked` replaces Complete when something must happen first | `WorkflowButtons` | `components/layout/workflow-buttons.tsx` |
-| Choose photos or PDFs: shrinks each photo in the browser (longest side 1600 px, JPEG 0.8) before anything is sent, refuses other types, shows problems under the button. It only prepares files: the parent queues them (create form) or uploads them at once (details page). Uploads go to a private Storage bucket through `lib/attachments.ts` | `AttachmentPicker` | `components/layout/attachment-picker.tsx` |
+| Choose photos or PDFs: shrinks each photo in the browser (longest side 1600 px, JPEG 0.8) before anything is sent, refuses other types, shows problems under the button. It only prepares files: the parent queues them (create form) or stages them until Save (details page). Uploads go to a private Storage bucket through `lib/attachments.ts` | `AttachmentPicker` | `components/layout/attachment-picker.tsx` |
 | "★ VIP" badge (yellow outline); always shows the word | `VipBadge` | `components/layout/vip-badge.tsx` |
+| The "★" of a VIP customer on its own, for dropdown rows (customer choice on a repair order). Same glyph and yellow as the badge, hidden "VIP" for screen readers; pass it as `icon` (and `"VIP"` as `keywords`, so searching "vip" finds them) of a `SearchSelectField` option | `VipStar` | `components/layout/vip-badge.tsx` |
 | Multi-line text field with label and error | `FieldTextarea` | `components/layout/field-text.tsx` |
 | Keep a `Switch` inside a form from snapping back after a failed submit | `useResultKey` (pass as `key`) | `components/layout/use-result-key.ts` |
 | Success toast + go next | `useSuccessToast` with the action's `Saved` result | `components/layout/use-success-toast.ts` |
@@ -135,7 +139,7 @@ block the layout on data.
    opening the app, and reloading. Signing in shows this same page on top of the login form, and the signed-in shell shows it
    (`AppLoading`) until the session has loaded, so going from one to the other changes nothing on screen. Always the blue
    one: never a white or blurred overlay. The sidebar and the page then appear together, with the "Welcome back, <name>." toast.
-2. **The "Loading…" pill** (`LoadingPill`): changing page inside the app. `PageLoading` (in the layout) shows it from the click;
+2. **The "Loading…" pill** (`LoadingPill`): changing page inside the app. `PageLoading` (in the layout) shows it from the click on any link that changes the address, including one that only changes `?…` (opening a window with `?payment=new`, switching a tab with `?tab=history`), so a window or tab that takes a moment never looks frozen; a link inside `data-no-page-loading` (Load more) is skipped;
    `PageSkeleton` shows the same pill, in the same place, while the new page's data loads. Next changes the address as soon as the
    page's skeleton appears, so the pill must live in the skeleton too, or it would vanish while the data is still coming. Do not
    add a second spinner for the same navigation (none on the sidebar item, no top bar, none beside the skeleton shapes).

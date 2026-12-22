@@ -8,3 +8,16 @@ export function VipBadge() {
     </Badge>
   )
 }
+
+/**
+ * The same "★" as the VIP badge, on its own, for dropdown rows where the full badge is too big (the customer choice on a repair
+ * order). Same glyph and yellow as `VipBadge`; a hidden "VIP" is read out for screen readers, and searching "vip" finds these rows.
+ */
+export function VipStar() {
+  return (
+    <>
+      <span aria-hidden className="shrink-0 text-yellow-800">★</span>
+      <span className="sr-only">VIP</span>
+    </>
+  )
+}

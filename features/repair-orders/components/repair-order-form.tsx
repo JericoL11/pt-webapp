@@ -9,6 +9,7 @@ import { FieldText, FieldTextarea } from "@/components/layout/field-text"
 import { MultiSelectField } from "@/components/layout/multi-select-field"
 import { SearchSelectField } from "@/components/layout/search-select-field"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
+import { VipStar } from "@/components/layout/vip-badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
@@ -73,7 +74,7 @@ export function RepairOrderForm({
               <FieldLabel htmlFor="customerId">Customer<span className="text-destructive"> *</span></FieldLabel>
               <SearchSelectField
                 id="customerId" name="customerId" value={customerId} placeholder="Choose the customer" invalid={Boolean(errors?.customerId)}
-                options={options.customers.map((c) => ({ value: c.id, label: c.name }))} emptyText="No customer matches."
+                options={options.customers.map((c) => ({ value: c.id, label: c.name, icon: c.isVip ? <VipStar /> : undefined, keywords: c.isVip ? "VIP" : undefined }))} emptyText="No customer matches."
                 onValueChange={(next) => { setCustomerId(next); setVehicleId(""); setIsWarranty(false) }}
               />
               <FieldError errors={errors?.customerId?.map((message) => ({ message }))} />

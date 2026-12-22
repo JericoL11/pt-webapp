@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useActionState, useState } from "react"
-import { FileText, Paperclip, Receipt, X } from "lucide-react"
+import { FileText, Paperclip, Receipt, Undo2, X } from "lucide-react"
 import { toast } from "sonner"
 import { AttachmentPicker } from "@/components/layout/attachment-picker"
 import { DateField } from "@/components/layout/date-field"
@@ -15,60 +15,54 @@ import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
-import { createExpense, recordAttachments, updateExpense } from "@/features/expenses/expenses.actions"
+import { saveExpenseFiles, useExpenseFiles } from "@/features/expenses/components/use-expense-files"
+import { createExpense, updateExpense } from "@/features/expenses/expenses.actions"
 import type { ExpenseDetails, FormOptions } from "@/features/expenses/expenses.queries"
-import { ATTACHMENT_LIMITS, CATEGORY_LABELS, EXPENSE_CATEGORIES } from "@/features/expenses/expenses.schema"
+import { CATEGORY_LABELS, EXPENSE_CATEGORIES } from "@/features/expenses/expenses.schema"
 import type { ActionResult, Saved } from "@/lib/action-result"
-import { uploadExpenseFile, type PreparedFile } from "@/lib/attachments"
 
 const readable = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
 /**
  * One form for adding and editing a pending expense. Pass `expense` to edit. Status is not a field: it changes only through
- * the workflow buttons. On a new expense you can also choose receipts: they are shrunk here, then uploaded as soon as the
- * expense is saved. On an existing expense the receipts are managed on its details page.
+ * the workflow buttons. Receipts are chosen here too, and nothing reaches the cloud until Save: new files are shrunk and kept
+ * in the browser, files to remove are only marked, and Save then saves the expense, uploads the new files and removes the marked ones.
  */
 export function ExpenseForm({
-  expense, options, defaultDate, defaultRepairOrderId, cancelHref,
+  expense, options, defaultDate, defaultRepairOrderId, lockRepairOrder, nextHref, cancelHref,
 }: {
   expense?: ExpenseDetails
   options: FormOptions
   defaultDate: string
   defaultRepairOrderId?: string
+  /** Adding from a repair order's own page: the repair order is fixed (shown, not chosen). */
+  lockRepairOrder?: boolean
+  /** Where to go after saving; the default is the expense's own page. The repair order page uses its own address, so its window closes. */
+  nextHref?: string
   cancelHref: string
 }) {
-  const [files, setFiles] = useState<PreparedFile[]>([])
+  const { files, removeIds, remaining, addFiles, dropFile, toggleRemove, reset } = useExpenseFiles(expense?.attachments ?? [])
   const [stage, setStage] = useState<"saving" | "uploading" | null>(null)
 
   async function submit(prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
-    if (expense) return updateExpense(prev, formData)
-
     setStage("saving")
-    const result = await createExpense(prev, formData)
-    if (!result.ok || files.length === 0) {
+    // The expense is saved first. If it is refused (a missing field, say), nothing is uploaded or removed.
+    const result = expense ? await updateExpense(prev, formData) : await createExpense(prev, formData)
+    if (!result.ok) {
       setStage(null)
       return result
     }
-
-    // The expense exists now: send each receipt to its folder, then record the ones that arrived.
-    setStage("uploading")
-    const { id, next } = result.data
-    const sent = []
-    for (const { file } of files) {
-      try {
-        sent.push(await uploadExpenseFile(id, file))
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : `${file.name} could not be uploaded.`)
-      }
-    }
-    let message = result.data.message
-    if (sent.length) {
-      const recorded = await recordAttachments(id, sent)
-      if (!recorded.ok) toast.error(recorded.error)
-    }
-    if (sent.length < files.length) message = "The expense was added, but some files could not be uploaded. Open it to add them again."
+    const id = expense ? expense.id : (result.data as Saved & { id: string }).id
+    const problems = files.length || removeIds.length ? await saveExpenseFiles(id, files, removeIds, () => setStage("uploading")) : []
     setStage(null)
-    return { ok: true, data: { message, next } }
+    // The expense is saved, so the files that waited for Save are done with. Next keeps a page you left mounted, so without this the
+    // same files would still be listed the next time Add expense is opened.
+    reset()
+    if (problems.length) {
+      problems.forEach((message) => toast.error(message))
+      return { ok: true, data: { message: `${result.data.message.replace(/\.$/, "")}, but some file changes failed. Open it to check the files.`, next: nextHref ?? result.data.next } }
+    }
+    return { ok: true, data: { message: result.data.message, next: nextHref ?? result.data.next } }
   }
 
   const [state, action, pending] = useActionState(submit, null)
@@ -83,7 +77,6 @@ export function ExpenseForm({
     description: expense?.description ?? "",
   }
   const [repairOrderId, setRepairOrderId] = useState(typed?.repairOrderId ?? expense?.repairOrderId ?? defaultRepairOrderId ?? "")
-  const remaining = ATTACHMENT_LIMITS.maxFiles - files.length
 
   return (
     <form action={action} className="max-w-2xl space-y-6" noValidate>
@@ -102,17 +95,29 @@ export function ExpenseForm({
               <FieldError errors={errors?.category?.map((message) => ({ message }))} />
             </Field>
             <FieldText name="amount" label="Amount (₱)" inputMode="decimal" errors={errors} defaultValue={v.amount} required />
-            <Field data-invalid={Boolean(errors?.repairOrderId)}>
-              <FieldLabel htmlFor="repairOrderId">Repair order</FieldLabel>
-              <SearchSelectField
-                id="repairOrderId" name="repairOrderId" value={repairOrderId} onValueChange={setRepairOrderId}
-                placeholder="Shop overhead (no repair order)" emptyLabel="Shop overhead (no repair order)" emptyText="No repair order matches."
-                invalid={Boolean(errors?.repairOrderId)}
-                options={options.repairOrders.map((o) => ({ value: o.id, label: o.roNo, description: o.customerName }))}
-              />
-              <FieldDescription>Leave it blank for a cost of the shop, such as electricity or tools.</FieldDescription>
-              <FieldError errors={errors?.repairOrderId?.map((message) => ({ message }))} />
-            </Field>
+            {lockRepairOrder ? (
+              <Field>
+                <FieldLabel>Repair order</FieldLabel>
+                <input type="hidden" name="repairOrderId" value={repairOrderId} />
+                {(() => {
+                  const ro = options.repairOrders.find((o) => o.id === repairOrderId)
+                  return <p className="flex h-10 items-center text-sm font-medium">{ro ? `${ro.roNo} · ${ro.customerName}` : "This repair order"}</p>
+                })()}
+                <FieldError errors={errors?.repairOrderId?.map((message) => ({ message }))} />
+              </Field>
+            ) : (
+              <Field data-invalid={Boolean(errors?.repairOrderId)}>
+                <FieldLabel htmlFor="repairOrderId">Repair order</FieldLabel>
+                <SearchSelectField
+                  id="repairOrderId" name="repairOrderId" value={repairOrderId} onValueChange={setRepairOrderId}
+                  placeholder="Shop overhead (no repair order)" emptyLabel="Shop overhead (no repair order)" emptyText="No repair order matches."
+                  invalid={Boolean(errors?.repairOrderId)}
+                  options={options.repairOrders.map((o) => ({ value: o.id, label: o.roNo, description: o.customerName }))}
+                />
+                <FieldDescription>Leave it blank for a cost of the shop, such as electricity or tools.</FieldDescription>
+                <FieldError errors={errors?.repairOrderId?.map((message) => ({ message }))} />
+              </Field>
+            )}
             <div className="sm:col-span-2">
               <FieldTextarea name="description" label="Description" errors={errors} defaultValue={v.description} rows={2} />
             </div>
@@ -120,36 +125,55 @@ export function ExpenseForm({
         </FieldGroup>
       </SectionCard>
 
-      {!expense ? (
-        <SectionCard title="Receipts and files" icon={Paperclip}>
-          <div className="space-y-4">
-            {files.length ? (
-              <ul className="space-y-2">
-                {files.map(({ file, originalBytes }, index) => (
-                  <li key={`${file.name}-${index}`} className="flex items-center gap-3 rounded-md border p-2">
+      <SectionCard title="Receipts and files" icon={Paperclip}>
+        <div className="space-y-4">
+          {(expense?.attachments.length ?? 0) > 0 || files.length ? (
+            <ul className="space-y-2">
+              {(expense?.attachments ?? []).map((file) => {
+                const marked = removeIds.includes(file.id)
+                return (
+                  <li key={file.id} className="flex items-center gap-3 rounded-md border p-2">
                     <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{file.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {file.size < originalBytes ? `${readable(originalBytes)} shrunk to ${readable(file.size)}` : readable(file.size)}
-                      </p>
+                      <p className={`truncate text-sm font-medium ${marked ? "text-muted-foreground line-through" : ""}`}>{file.fileName}</p>
+                      <p className="text-xs text-muted-foreground">{marked ? "Will be removed when you save" : `${readable(file.sizeBytes)} · saved`}</p>
                     </div>
-                    <IconTooltip label="Remove">
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${file.name}`} disabled={pending} onClick={() => setFiles((all) => all.filter((_, i) => i !== index))}>
-                        <X />
+                    <IconTooltip label={marked ? "Keep it" : "Remove"}>
+                      <Button
+                        type="button" variant="ghost" size="icon" disabled={pending}
+                        aria-label={marked ? `Keep ${file.fileName}` : `Remove ${file.fileName}`}
+                        onClick={() => toggleRemove(file.id)}
+                      >
+                        {marked ? <Undo2 /> : <X />}
                       </Button>
                     </IconTooltip>
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">Optional. Add a photo of the receipt now, or later on the expense’s page.</p>
-            )}
-            <AttachmentPicker onPrepared={(ready) => setFiles((all) => [...all, ...ready])} remaining={remaining} disabled={pending} />
-            <p className="text-sm text-muted-foreground">Photos are shrunk before they are sent. Up to 5 files, a PDF at most 5 MB.</p>
-          </div>
-        </SectionCard>
-      ) : null}
+                )
+              })}
+              {files.map(({ file, originalBytes }, index) => (
+                <li key={`${file.name}-${index}`} className="flex items-center gap-3 rounded-md border border-dashed p-2">
+                  <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{file.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {file.size < originalBytes ? `${readable(originalBytes)} shrunk to ${readable(file.size)}` : readable(file.size)} · will be added when you save
+                    </p>
+                  </div>
+                  <IconTooltip label="Remove">
+                    <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${file.name}`} disabled={pending} onClick={() => dropFile(index)}>
+                      <X />
+                    </Button>
+                  </IconTooltip>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Optional. Add a photo of the receipt or a PDF.</p>
+          )}
+          <AttachmentPicker onPrepared={addFiles} remaining={remaining} disabled={pending} />
+          <p className="text-sm text-muted-foreground">Nothing is sent until you save. Photos are shrunk first. Up to 5 files, a PDF at most 5 MB.</p>
+        </div>
+      </SectionCard>
 
       {state && !state.ok && !errors ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
 

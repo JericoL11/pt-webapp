@@ -162,6 +162,37 @@ select throws_ok($$ insert into public.expense_attachments (expense_id, storage_
 select is(ex_tests.rows_affected($$ update public.expense_attachments set deleted_at = now() where id = 'c9000000-0000-0000-0000-000000000009' $$),
   0::bigint, 'or removed from it');
 
+-- 9. A repair order cannot be completed while it has a pending expense (completed or cancelled expenses are settled)
+select ex_tests.as_system();
+insert into public.customers (id, name) values ('ca000000-0000-0000-0000-000000000001', 'Expense rule customer');
+insert into public.repair_orders (id, customer_id, labor_charge, mobilization, miscellaneous) values
+  ('cb000000-0000-0000-0000-000000000001', 'ca000000-0000-0000-0000-000000000001', 0, 0, 0),
+  ('cb000000-0000-0000-0000-000000000002', 'ca000000-0000-0000-0000-000000000001', 0, 0, 0);
+-- the pending expense belongs to another staff member, so Stan cannot see it: the rule must still hold
+insert into public.expenses (id, category, amount, description, repair_order_id, created_by) values
+  ('c8000000-0000-0000-0000-000000000010', 'parts', 300, 'Pending part', 'cb000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000002'),
+  ('c8000000-0000-0000-0000-000000000011', 'fuel', 80, 'Pending fuel', 'cb000000-0000-0000-0000-000000000002', 'c5000000-0000-0000-0000-000000000002');
+
+select ex_tests.act_as('c5000000-0000-0000-0000-000000000001');
+select is((select count(*) from public.expenses where id = 'c8000000-0000-0000-0000-000000000010'), 0::bigint, 'Stan cannot see the other staff member''s expense');
+select throws_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000001', 'completed') $$,
+  '23514', 'A repair order cannot be completed while it has pending expenses. Complete or cancel them first.',
+  'an order with a pending expense cannot be completed, even by someone who cannot see that expense');
+
+select ex_tests.as_system();
+select ex_tests.act_as('c5000000-0000-0000-0000-000000000004');
+select throws_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000001', 'completed') $$,
+  '23514', null, 'and not by a Manager either');
+select lives_ok($$ select public.transition_status('expense', 'c8000000-0000-0000-0000-000000000010', 'completed') $$, 'the Manager completes the expense');
+select lives_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000001', 'completed') $$,
+  'now the order can be completed (the expense is settled)');
+select lives_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000001', 'pending') $$, 'reopening is not affected');
+
+-- a cancelled expense is settled too
+select throws_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000002', 'completed') $$, '23514', null, 'the second order is blocked by its pending expense');
+select lives_ok($$ select public.transition_status('expense', 'c8000000-0000-0000-0000-000000000011', 'cancelled', 'Bought by mistake') $$, 'the Manager cancels the expense');
+select lives_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000002', 'completed') $$, 'a cancelled expense does not block completion');
+
 select ex_tests.as_system();
 select * from finish();
 rollback;

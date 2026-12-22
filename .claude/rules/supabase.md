@@ -82,6 +82,9 @@ paths:
 
 - Status changes go only through `rpc('transition_status', { p_entity, p_id, p_to, p_remarks })`; never update
   `status` directly. Cancel requires remarks.
+- A repair order can be completed only when it is fully paid (a zero-charge order needs no payment) and has no pending expense
+  (completed or cancelled ones are settled). The trigger `b_guard_complete_paid` enforces it for everyone, Staff included, and
+  counts every expense of the order, not only the ones the caller can see.
 - `audit_logs` is append-only and written only by the `log_audit()` trigger. No module inserts into it. The History
   tab reads it through `features/audit/audit.queries.ts`.
 

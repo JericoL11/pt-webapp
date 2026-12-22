@@ -13,7 +13,9 @@ import { StatusBadge } from "@/components/layout/status-badge"
 import { UrlDialog } from "@/components/layout/url-dialog"
 import { Button } from "@/components/ui/button"
 import { RecordHistory } from "@/features/audit/record-history"
+import { ExpenseForm } from "@/features/expenses/components/expense-form"
 import { RepairOrderExpenses } from "@/features/expenses/components/repair-order-expenses"
+import { getFormOptions as getExpenseFormOptions, getPendingExpenses } from "@/features/expenses/expenses.queries"
 import { DeleteRepairOrderButton } from "@/features/repair-orders/components/delete-repair-order-button"
 import { PaymentForm } from "@/features/repair-orders/components/payment-form"
 import { PaymentsTable } from "@/features/repair-orders/components/payments-table"
@@ -30,7 +32,7 @@ export const metadata: Metadata = { title: "Repair order" }
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dt className="text-sm font-semibold text-primary">{label}</dt>
       <dd className="text-sm whitespace-pre-line">{children || "—"}</dd>
     </div>
   )
@@ -60,7 +62,12 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
   const canDelete = pending && can(user.role, "repairOrders.delete")
   const canPay = order.status !== "cancelled" && order.balance > 0 && can(user.role, "payments.edit")
   const paymentOpen = canPay && tab !== "history" && firstParam(sp.payment) === "new"
-  const today = paymentOpen ? await todayInManila() : ""
+  const canAddExpense = order.status !== "cancelled" && can(user.role, "repairOrders.costs") && can(user.role, "expenses.create")
+  const expenseOpen = canAddExpense && tab !== "history" && firstParam(sp.expense) === "new"
+  const today = paymentOpen || expenseOpen ? await todayInManila() : ""
+  const expenseOptions = expenseOpen ? await getExpenseFormOptions() : null
+  // Back office only (expenses are costs): lets the Complete window warn about expenses that are not completed yet.
+  const pendingExpenses = pending && can(user.role, "repairOrders.costs") ? await getPendingExpenses(order.id) : undefined
 
   return (
     <>
@@ -77,7 +84,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
             ) : null}
             <StatusButtons
               id={order.id} roNo={order.roNo} status={order.status}
-              balance={order.totalQuotation > 0 ? order.balance : 0}
+              balance={order.totalQuotation > 0 ? order.balance : 0} pendingExpenses={pendingExpenses}
               canComplete={can(user.role, "repairOrders.complete")} canCancel={can(user.role, "repairOrders.cancel")}
             />
             {canDelete ? <DeleteRepairOrderButton id={order.id} roNo={order.roNo} /> : null}
@@ -148,7 +155,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
 
           {can(user.role, "repairOrders.costs") ? (
             <Suspense fallback={<PageSkeleton />}>
-              <RepairOrderExpenses repairOrderId={order.id} canAdd={order.status !== "cancelled" && can(user.role, "expenses.create")} />
+              <RepairOrderExpenses repairOrderId={order.id} addHref={canAddExpense ? `${base}?expense=new` : null} />
             </Suspense>
           ) : null}
         </div>
@@ -157,6 +164,14 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
       {canPay ? (
         <UrlDialog open={paymentOpen} closeHref={base} title="Add payment" description={`For ${order.roNo}. Balance ${formatMoney(order.balance)}.`}>
           {paymentOpen ? <PaymentForm repairOrderId={order.id} defaultDate={today} balance={order.balance} cancelHref={base} /> : null}
+        </UrlDialog>
+      ) : null}
+
+      {canAddExpense ? (
+        <UrlDialog open={expenseOpen} closeHref={base} title="Add expense" description={`For ${order.roNo}. A Manager or Admin completes it later, and then it counts toward profit.`}>
+          {expenseOpen && expenseOptions ? (
+            <ExpenseForm options={expenseOptions} defaultDate={today} defaultRepairOrderId={order.id} lockRepairOrder nextHref={base} cancelHref={base} />
+          ) : null}
         </UrlDialog>
       ) : null}
     </>

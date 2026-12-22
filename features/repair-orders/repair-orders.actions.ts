@@ -187,6 +187,7 @@ export async function changeRepairOrderStatus(
   if (error) {
     if (error.code === "42501") return { ok: false, error: "Your role cannot make this change." }
     if (error.code === "P0002") return { ok: false, error: "Repair order not found." }
+    if (error.code === "23514" && error.message.includes("pending expenses")) return { ok: false, error: "The order has pending expenses. Complete or cancel them first." }
     if (error.code === "23514" && error.message.includes("fully paid")) return { ok: false, error: "The order must be fully paid before it can be completed." }
     if (error.code === "23514") return { ok: false, error: "This repair order is already in that state. Refresh the page." }
     console.error(`repair order status change failed: ${error.code ?? "unknown"}.`)

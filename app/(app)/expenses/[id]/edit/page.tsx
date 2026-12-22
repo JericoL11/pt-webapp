@@ -10,10 +10,11 @@ import { getExpense, getFormOptions } from "@/features/expenses/expenses.queries
 import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
+import { firstParam } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Edit expense" }
 
-async function EditExpenseContent({ params }: PageProps<"/expenses/[id]/edit">) {
+async function EditExpenseContent({ params, searchParams }: PageProps<"/expenses/[id]/edit">) {
   await requireRole(rolesFor("expenses.edit"))
   const id = z.uuid().safeParse((await params).id)
   if (!id.success) notFound()
@@ -22,12 +23,15 @@ async function EditExpenseContent({ params }: PageProps<"/expenses/[id]/edit">) 
   // Only a pending expense can be edited; a completed or cancelled one opens read-only on its details page.
   if (expense.status !== "pending") redirect(`/expenses/${expense.id}`)
   const name = CATEGORY_LABELS[expense.category]
+  // Came from a repair order: keep that thread, so the details page after saving still leads back to it.
+  const from = firstParam((await searchParams).from)
+  const detailsHref = from && from === expense.repairOrderId ? `/expenses/${expense.id}?from=${from}` : `/expenses/${expense.id}`
 
   return (
     <>
-      <PageBreadcrumb items={[{ label: "Expenses", href: "/expenses" }, { label: name, href: `/expenses/${expense.id}` }, { label: "Edit" }]} />
-      <PageHeader title={`Edit ${name.toLowerCase()} expense`} description="Change the details. Receipts are added or removed on the expense’s page. Your changes are recorded in the History." />
-      <ExpenseForm expense={expense} options={options} defaultDate={expense.expenseDate} cancelHref={`/expenses/${expense.id}`} />
+      <PageBreadcrumb items={[{ label: "Expenses", href: "/expenses" }, { label: name, href: detailsHref }, { label: "Edit" }]} />
+      <PageHeader title={`Edit ${name.toLowerCase()} expense`} description="Change the details or the receipts. Nothing changes until you save, and your changes are recorded in the History." />
+      <ExpenseForm expense={expense} options={options} defaultDate={expense.expenseDate} nextHref={detailsHref} cancelHref={detailsHref} />
     </>
   )
 }

@@ -20,14 +20,14 @@ import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { formatDate, formatMoney } from "@/lib/format"
-import { oneOf } from "@/lib/search-params"
+import { firstParam, oneOf } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Expense" }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dt className="text-sm font-semibold text-primary">{label}</dt>
       <dd className="text-sm whitespace-pre-line">{children || "—"}</dd>
     </div>
   )
@@ -40,7 +40,13 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
   const expense = await getExpense(id.data)
   if (!expense) notFound()
 
-  const tab = oneOf((await searchParams).tab, ["history"] as const)
+  const sp = await searchParams
+  const tab = oneOf(sp.tab, ["history"] as const)
+  // Opened from a repair order's Expenses section (?from=<repair order id>): the way back, and where a delete goes, is that order.
+  const from = firstParam(sp.from)
+  const cameFromOrder = Boolean(from && expense.repairOrderId && from === expense.repairOrderId && expense.roNo)
+  const fromQuery = cameFromOrder ? `?from=${from}` : ""
+  const backHref = cameFromOrder ? `/repair-orders/${from}` : "/expenses"
   const base = `/expenses/${expense.id}`
   const pending = expense.status === "pending"
   const name = CATEGORY_LABELS[expense.category]
@@ -48,22 +54,36 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
 
   return (
     <>
-      <PageBreadcrumb items={[{ label: "Expenses", href: "/expenses" }, { label: name }]} />
+      <PageBreadcrumb
+        items={cameFromOrder
+          ? [{ label: "Repair orders", href: "/repair-orders" }, { label: expense.roNo ?? "Repair order", href: backHref }, { label: name }]
+          : [{ label: "Expenses", href: "/expenses" }, { label: name }]}
+      />
       <PageHeader
         title={`${name} · ${formatMoney(expense.amount)}`}
-        description={`${formatDate(expense.expenseDate)} · ${expense.roNo ? `Repair order ${expense.roNo}` : "Shop overhead"}`}
+        description={
+          <>
+            {formatDate(expense.expenseDate)} ·{" "}
+            {expense.roNo && expense.repairOrderId ? (
+              <>
+                Repair order{" "}
+                <Link href={`/repair-orders/${expense.repairOrderId}`} className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">{expense.roNo}</Link>
+              </>
+            ) : "Shop overhead"}
+          </>
+        }
         actions={
           <>
             {canEdit ? (
               <Button asChild variant="outline">
-                <Link href={`${base}/edit`}><Pencil /> Edit</Link>
+                <Link href={`${base}/edit${fromQuery}`}><Pencil /> Edit</Link>
               </Button>
             ) : null}
             <ExpenseStatusButtons
               id={expense.id} status={expense.status}
               canComplete={can(user.role, "expenses.complete")} canCancel={can(user.role, "expenses.cancel")}
             />
-            {canEdit ? <DeleteExpenseButton id={expense.id} /> : null}
+            {canEdit ? <DeleteExpenseButton id={expense.id} nextHref={cameFromOrder ? backHref : undefined} /> : null}
           </>
         }
       />
@@ -72,8 +92,8 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
       </div>
       <RecordTabs
         tabs={[
-          { label: "Details", href: base, active: tab !== "history" },
-          { label: "History", href: `${base}?tab=history`, active: tab === "history" },
+          { label: "Details", href: `${base}${fromQuery}`, active: tab !== "history" },
+          { label: "History", href: `${base}?tab=history${cameFromOrder ? `&from=${from}` : ""}`, active: tab === "history" },
         ]}
       />
       {tab === "history" ? (
@@ -103,7 +123,8 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
           <SectionCard title={`Receipts and files (${expense.attachments.length})`} icon={Paperclip}>
             <ExpenseAttachments
               expenseId={expense.id} rows={expense.attachments}
-              canAdd={pending && can(user.role, "expenseAttachments.add")} canRemove={pending && can(user.role, "expenseAttachments.remove")}
+              canAdd={pending && can(user.role, "expenseAttachments.add")}
+              canRemove={pending && can(user.role, "expenseAttachments.remove")}
             />
           </SectionCard>
         </div>

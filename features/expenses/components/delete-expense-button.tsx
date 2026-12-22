@@ -13,7 +13,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { deleteExpense } from "@/features/expenses/expenses.actions"
 
 /** Soft delete of a pending expense, with a confirmation. Called directly: the page no longer has the record afterwards. */
-export function DeleteExpenseButton({ id }: { id: string }) {
+export function DeleteExpenseButton({ id, nextHref }: { id: string; /** Where to go afterwards; the Expenses list when omitted. A repair order's page when the person came from there. */ nextHref?: string }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -24,7 +24,8 @@ export function DeleteExpenseButton({ id }: { id: string }) {
       const result = await deleteExpense(id)
       if (result.ok) {
         toast.success(result.data.message)
-        if (result.data.next) router.push(result.data.next)
+        const next = nextHref ?? result.data.next
+        if (next) router.push(next)
       } else {
         setError(result.error)
       }

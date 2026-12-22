@@ -28,7 +28,7 @@ export const metadata: Metadata = { title: "Customer" }
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dt className="text-sm font-semibold text-primary">{label}</dt>
       <dd className="text-sm">{children || "—"}</dd>
     </div>
   )

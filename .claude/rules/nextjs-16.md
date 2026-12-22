@@ -87,9 +87,9 @@ This Next.js version differs from older training data. Before using an API you a
   transition, so only the list re-renders and `isPending` drives the Search spinner (`FilterSubmit`) and the faded rows.
   (`next/form` also navigates on the client but gives no pending state, which is why we do not use it for lists.)
 - Moving to another page shows one indicator: the `(app)` layout renders `PageLoading` (the "Loading…" pill) after any click on an
-  internal link to a different path. Next changes the path as soon as the new page's `<Suspense>` skeleton appears, not when its
+  internal link to a different address (a different path, or the same path with different `?` params, such as opening a window with `?payment=new` or a tab with `?tab=history`; a link inside `data-no-page-loading` is skipped). Next changes the path as soon as the new page's `<Suspense>` skeleton appears, not when its
   data is ready, so the pill is also rendered by `PageSkeleton` (same component, same place) and stays until the data arrives.
   Next keeps the old page on screen until the new one is ready, so skeletons alone do not show on navigation. Keep it the only
-  spinner for navigation. `usePathname()` needs its own `<Suspense>`; reset state on a path change while rendering, not in an
+  spinner for navigation. `usePathname()` and `useSearchParams()` need their own `<Suspense>`; reset state on a path change while rendering, not in an
   effect (lint rule `set-state-in-effect`).
 - Lists read at most `LIST_MAX_ROWS` rows, then `LoadMore` raises `?limit=` by `LIST_PAGE_SIZE` as the person scrolls.

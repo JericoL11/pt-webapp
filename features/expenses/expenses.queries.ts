@@ -198,10 +198,15 @@ export async function getFormOptions(): Promise<FormOptions> {
   return { repairOrders: orders.data.map((o) => ({ id: o.id, roNo: o.ro_no, customerName: name.get(o.customer_id) ?? "—" })) }
 }
 
+/** How many expenses of a repair order are still pending, and their total. */
+export type PendingExpenses = { count: number; total: number }
+
 export type RepairOrderExpenses = {
   rows: { id: string; expenseDate: string; category: ExpenseCategory; description: string | null; amount: number; status: Workflow }[]
   /** Completed expenses only: the ones that count toward profit. */
   completedTotal: number
+  /** Expenses still waiting to be completed: they are not in the profit yet. */
+  pending: PendingExpenses
   /** Total quotation minus mechanic overtime minus completed expenses (the database view; back office only). */
   profit: number | null
 }
@@ -228,6 +233,25 @@ export async function listExpensesForRepairOrder(repairOrderId: string): Promise
   return {
     rows: data.map((e) => ({ id: e.id, expenseDate: e.expense_date, category: e.category, description: e.description, amount: e.amount, status: e.status })),
     completedTotal: Math.round(completedTotal * 100) / 100,
+    pending: summarizePending(data),
     profit: totals.data?.profit ?? null,
   }
+}
+
+function summarizePending(rows: { status: Workflow; amount: number }[]): PendingExpenses {
+  const pending = rows.filter((e) => e.status === "pending")
+  return { count: pending.length, total: Math.round(pending.reduce((sum, e) => sum + e.amount, 0) * 100) / 100 }
+}
+
+/**
+ * The pending expenses of a repair order, for the warning when it is completed (a warning only: the order can still be completed,
+ * but its profit changes once they are). Back office only, because expenses are costs.
+ */
+export async function getPendingExpenses(repairOrderId: string): Promise<PendingExpenses> {
+  await requireRole(rolesFor("expenses.complete"))
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("expenses").select("amount, status").eq("repair_order_id", repairOrderId).eq("status", "pending").is("deleted_at", null).limit(200)
+  if (error) throw new Error(`Could not load the expenses: ${error.message}`)
+  return summarizePending(data)
 }

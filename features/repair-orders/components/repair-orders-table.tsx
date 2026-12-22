@@ -41,6 +41,9 @@ export function RepairOrdersTable({ rows }: { rows: RepairOrderRow[] }) {
                 <div className="flex flex-wrap items-center gap-1">
                   <StatusBadge status={r.status} />
                   {r.isWarranty ? <StatusBadge status="warranty" /> : null}
+                  {r.pendingExpenses > 0 && r.status !== "cancelled" ? (
+                    <StatusBadge status="expenses-pending" label={`${r.pendingExpenses} ${r.pendingExpenses === 1 ? "expense" : "expenses"} pending`} />
+                  ) : null}
                 </div>
               </TableCell>
               <TableCell className="hidden md:table-cell"><StatusBadge status={r.paymentStatus} /></TableCell>

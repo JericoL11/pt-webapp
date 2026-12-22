@@ -12,17 +12,17 @@ import { formatDate, formatMoney } from "@/lib/format"
  * The expenses of one repair order, with the profit. Back office only: expenses and profit are costs, so the page does not
  * render this for Staff. Only completed expenses count toward profit.
  */
-export async function RepairOrderExpenses({ repairOrderId, canAdd }: { repairOrderId: string; canAdd: boolean }) {
-  const { rows, completedTotal, profit } = await listExpensesForRepairOrder(repairOrderId)
+export async function RepairOrderExpenses({ repairOrderId, addHref }: { repairOrderId: string; /** Where "Add expense" goes (the repair order's own address with `?expense=new`, which opens a window), or null when the person may not add. */ addHref: string | null }) {
+  const { rows, completedTotal, profit, pending } = await listExpensesForRepairOrder(repairOrderId)
 
   return (
     <SectionCard
       title={`Expenses (${rows.length})`}
       icon={ReceiptText}
       actions={
-        canAdd ? (
+        addHref ? (
           <Button asChild variant="secondary">
-            <Link href={`/expenses/new?repairOrder=${repairOrderId}`}><Plus /> Add expense</Link>
+            <Link href={addHref} scroll={false}><Plus /> Add expense</Link>
           </Button>
         ) : null
       }
@@ -43,7 +43,7 @@ export async function RepairOrderExpenses({ repairOrderId, canAdd }: { repairOrd
               {rows.map((e) => (
                 <TableRow key={e.id}>
                   <TableCell>
-                    <Link href={`/expenses/${e.id}`} className="font-medium underline-offset-4 hover:underline">{CATEGORY_LABELS[e.category]}</Link>
+                    <Link href={`/expenses/${e.id}?from=${repairOrderId}`} className="font-medium underline-offset-4 hover:underline">{CATEGORY_LABELS[e.category]}</Link>
                     <div className="text-xs text-muted-foreground">{formatDate(e.expenseDate)}{e.description ? ` · ${e.description}` : ""}</div>
                   </TableCell>
                   <TableCell><StatusBadge status={e.status} /></TableCell>
@@ -63,6 +63,11 @@ export async function RepairOrderExpenses({ repairOrderId, canAdd }: { repairOrd
           <dt>Profit</dt>
           <dd className="tabular-nums">{profit === null ? "—" : formatMoney(profit)}</dd>
         </div>
+        {pending.count > 0 ? (
+          <p role="status" className="text-sm font-medium text-foreground">
+            This order cannot be completed until its {pending.count} pending {pending.count === 1 ? "expense" : "expenses"} ({formatMoney(pending.total)}) {pending.count === 1 ? "is" : "are"} completed or cancelled. Profit leaves {pending.count === 1 ? "it" : "them"} out until then.
+          </p>
+        ) : null}
         <p className="text-xs text-muted-foreground">Profit is the total quotation, minus mechanic overtime, minus completed expenses.</p>
       </dl>
     </SectionCard>

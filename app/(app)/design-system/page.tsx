@@ -10,7 +10,7 @@ import { StatusBadge, type Status } from "@/components/layout/status-badge"
 import { RecordTabs } from "@/components/layout/record-tabs"
 import { SectionCard } from "@/components/layout/section-card"
 import { UrlDialog } from "@/components/layout/url-dialog"
-import { VipBadge } from "@/components/layout/vip-badge"
+import { VipBadge, VipStar } from "@/components/layout/vip-badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -105,6 +105,7 @@ async function DesignSystemContent({ searchParams }: PageProps<"/design-system">
               <StatusBadge key={status} status={status} />
             ))}
             <VipBadge />
+            <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-sm"><VipStar /> Lendy Co. (in a dropdown)</span>
             <StatusBadge status="active" />
             <StatusBadge status="inactive" />
           </div>

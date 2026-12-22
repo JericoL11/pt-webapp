@@ -32,7 +32,7 @@ Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module.
 - `components/layout/page-breadcrumb.tsx` (`PageBreadcrumb`): the path above the title on every create, edit and details page.
 - `components/layout/icon-tooltip.tsx` (`IconTooltip`): wrap every icon-only button so it shows a short title on hover.
 - `components/layout/workflow-buttons.tsx` (`WorkflowButtons`): Complete, Cancel (with a reason) and Reopen with confirmations; wrap it with the module's wording and its `changeStatus` action. `attachment-picker.tsx` (`AttachmentPicker`) + `lib/attachments.ts`: photos or PDFs, photos shrunk in the browser, uploaded to a private bucket (Expenses is the reference).
-- `components/layout/status-badge.tsx` (`StatusBadge`): every status (Pending, Completed, Cancelled, Paid, Partial, Unpaid, Warranty, Active, Inactive); never color a `Badge` by hand.
+- `components/layout/status-badge.tsx` (`StatusBadge`): every status (Pending, Completed, Cancelled, Paid, Partial, Unpaid, Warranty, Expenses pending, Active, Inactive); never color a `Badge` by hand.
 - `components/layout/load-more.tsx` (`LoadMore`): lazy loading of list rows (first 20, then 20 more as you scroll, via `?limit=`); `page-header.tsx`, `page-skeleton.tsx`: list page chrome.
 - Filters on a list use `ListFilters` + `FilterSubmit` (`components/layout/list-filters.tsx`): client-side navigation, so the sidebar and layout do not reload, with a Search spinner and faded rows while loading. Never a plain `<form>`.
 - `components/layout/page-loading.tsx` (`PageLoading`) and `loading-pill.tsx` (`LoadingPill`): the one "Loading…" pill while changing page, from the click until the data has loaded (`PageSkeleton` shows the same pill). `PageLoading` lives in the `(app)` layout, so modules get it without doing anything.
@@ -40,7 +40,7 @@ Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module.
 - `components/layout/record-tabs.tsx` (`RecordTabs`): URL tabs such as `?tab=history`.
 - `features/audit/record-history.tsx` (`RecordHistory`): the History tab (who created, last changed, every change; `childLabels` tags child-table rows).
 - `components/layout/url-dialog.tsx` (`UrlDialog`): a modal opened by a URL parameter (`?edit=1`), used where the details page edits in a window (Customers).
-- `components/layout/vip-badge.tsx` (`VipBadge`) and `use-result-key.ts` (`useResultKey`): the VIP badge, and a `key` that stops a form `Switch` from snapping back after a validation error (use it on every `Switch` in a form).
+- `components/layout/vip-badge.tsx` (`VipBadge`, plus `VipStar`, the lone ★ for dropdown rows) and `use-result-key.ts` (`useResultKey`): the VIP badge, and a `key` that stops a form `Switch` from snapping back after a validation error (use it on every `Switch` in a form).
 - `lib/zod-fields.ts` (`text`, `optionalText`, `optionalDate`, `optionalMoney`): Zod pieces for form fields.
 - `lib/format.ts` (`formatDate`, `formatMoney`): "Dec 21, 2026" and "₱1,234.50".
 - `lib/search-params.ts` (`firstParam`, `limitParam`, `oneOf`, `listHref`, `LIST_PAGE_SIZE`): read filters and the row limit from `searchParams`, build list links.

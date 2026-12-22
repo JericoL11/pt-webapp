@@ -23,6 +23,8 @@ export type RepairOrderRow = {
   status: Workflow
   paymentStatus: Payment
   totalQuotation: number
+  /** Expenses of this order that are not completed yet. Back office only (expenses are costs); always 0 for everyone else. */
+  pendingExpenses: number
 }
 
 export type RepairOrderFilters = { q?: string; status?: Workflow; payment?: Payment; limit?: number }
@@ -35,7 +37,8 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
   const user = await requireRole(rolesFor("repairOrders.view"))
   const supabase = await createClient()
 
-  const [orders, customers, vehicles] = await Promise.all([
+  const seesCosts = can(user.role, "repairOrders.costs")
+  const [orders, customers, vehicles, pendingExpenses] = await Promise.all([
     supabase
       .from("repair_orders")
       .select("id, ro_no, doc_no, ro_date, customer_id, vehicle_id, is_warranty, status, payment_status, total_quotation")
@@ -45,13 +48,20 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
       .limit(MAX_ROWS),
     supabase.from("customers").select("id, name").is("deleted_at", null).limit(MAX_ROWS * 10),
     supabase.from("vehicles").select("id, plate_no, chassis_no, serial_no").is("deleted_at", null).limit(MAX_VEHICLES),
+    // Only the pending ones, so this stays short however many expenses exist; Staff never ask for it.
+    seesCosts
+      ? supabase.from("expenses").select("repair_order_id").eq("status", "pending").not("repair_order_id", "is", null).is("deleted_at", null).limit(MAX_ROWS * 5)
+      : Promise.resolve({ data: [] as { repair_order_id: string | null }[], error: null }),
   ])
+  if (pendingExpenses.error) throw new Error(`Could not load repair orders: ${pendingExpenses.error.message}`)
   if (orders.error) throw new Error(`Could not load repair orders: ${orders.error.message}`)
   if (customers.error) throw new Error(`Could not load repair orders: ${customers.error.message}`)
   if (vehicles.error) throw new Error(`Could not load repair orders: ${vehicles.error.message}`)
 
   const customerName = new Map(customers.data.map((c) => [c.id, c.name]))
   const vehicleById = new Map(vehicles.data.map((v) => [v.id, v]))
+  const pendingByOrder = new Map<string, number>()
+  for (const e of pendingExpenses.data) if (e.repair_order_id) pendingByOrder.set(e.repair_order_id, (pendingByOrder.get(e.repair_order_id) ?? 0) + 1)
 
   let rows = orders.data.map((o) => {
     const vehicle = o.vehicle_id ? vehicleById.get(o.vehicle_id) : undefined
@@ -66,6 +76,7 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
         status: o.status,
         paymentStatus: o.payment_status,
         totalQuotation: o.total_quotation ?? 0,
+        pendingExpenses: pendingByOrder.get(o.id) ?? 0,
       } satisfies RepairOrderRow,
       haystack: [o.ro_no, o.doc_no, customerName.get(o.customer_id), vehicle?.plate_no, vehicle?.chassis_no, vehicle?.serial_no],
     }
@@ -195,7 +206,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
 }
 
 export type FormOptions = {
-  customers: { id: string; name: string }[]
+  customers: { id: string; name: string; isVip: boolean }[]
   /** `warrantyUntil` is the vehicle's last day under warranty (an ISO date), or null when none is set. */
   vehicles: { id: string; customerId: string; label: string; detail: string | null; warrantyUntil: string | null }[]
   mechanics: { id: string; employeeNo: string; fullName: string }[]
@@ -207,7 +218,7 @@ export async function getFormOptions(): Promise<FormOptions> {
   const supabase = await createClient()
 
   const [customers, vehicles, mechanics] = await Promise.all([
-    supabase.from("customers").select("id, name").is("deleted_at", null).order("name").limit(MAX_ROWS * 10),
+    supabase.from("customers").select("id, name, is_vip").is("deleted_at", null).order("name").limit(MAX_ROWS * 10),
     supabase
       .from("vehicles")
       .select("id, customer_id, unit_type, make_model, plate_no, chassis_no, serial_no, warranty_until")
@@ -228,7 +239,7 @@ export async function getFormOptions(): Promise<FormOptions> {
   if (mechanics.error) throw new Error(`Could not load the form: ${mechanics.error.message}`)
 
   return {
-    customers: customers.data,
+    customers: customers.data.map((c) => ({ id: c.id, name: c.name, isVip: c.is_vip })),
     vehicles: vehicles.data.map((v) => ({
       id: v.id,
       customerId: v.customer_id,
