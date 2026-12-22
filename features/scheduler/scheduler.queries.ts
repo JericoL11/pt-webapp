@@ -1,5 +1,5 @@
 import "server-only"
-import { rolesFor } from "@/lib/dal/permissions"
+import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
 import type { Database } from "@/lib/supabase/database.types"
@@ -78,7 +78,8 @@ async function toRows(tasks: DbTask[], names?: Map<string, string>): Promise<Tas
   const roIds = [...new Set(tasks.map((t) => t.repair_order_id).filter((id): id is string => Boolean(id)))]
   const employeeIds = [...new Set(tasks.map((t) => t.employee_id))]
   const [orders, people] = await Promise.all([
-    inChunks(roIds, (chunk) => supabase.from("repair_orders").select("id, ro_no").in("id", chunk)),
+    // Through task_order_refs(): a mechanic cannot read repair orders, only the number of the ones behind their own tasks.
+    inChunks(roIds, (chunk) => supabase.rpc("task_order_refs", { p_ids: chunk })),
     inChunks(employeeIds, (chunk) => supabase.from("employees").select("id, first_name, last_name, employee_type").in("id", chunk)),
   ])
   const roNo = new Map(orders.map((o) => [o.id, o.ro_no]))
@@ -137,21 +138,26 @@ export type TaskDetails = TaskRow & {
   createdAt: string
 }
 
-/** One task for its page. Staff can open only their own (RLS). */
+/** One task for its page. Staff and mechanics can open only their own (RLS). */
 export async function getTask(id: string): Promise<TaskDetails | null> {
-  await requireRole(rolesFor("scheduler.view"))
+  const user = await requireRole(rolesFor("scheduler.view"))
   const supabase = await createClient()
   const { data, error } = await supabase.from("schedule_tasks").select("*").eq("id", id).is("deleted_at", null).maybeSingle()
   if (error) throw new Error(`Could not load the task: ${error.message}`)
   if (!data) return null
 
-  const [[row], employee, order] = await Promise.all([
+  const orderId = data.repair_order_id
+  // The customer is shown to back office only, so only they read the order's customer.
+  const showCustomer = Boolean(orderId) && can(user.role, "scheduler.assign")
+  const [[row], employee, refs, order] = await Promise.all([
     toRows([data]),
     supabase.from("employees").select("employee_no").eq("id", data.employee_id).maybeSingle(),
-    data.repair_order_id ? supabase.from("repair_orders").select("customer_id, status").eq("id", data.repair_order_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    orderId ? supabase.rpc("task_order_refs", { p_ids: [orderId] }) : Promise.resolve({ data: null, error: null }),
+    showCustomer && orderId ? supabase.from("repair_orders").select("customer_id").eq("id", orderId).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ])
+  if (refs.error) throw new Error(`Could not load the task: ${refs.error.message}`)
   const customer = order.data ? await supabase.from("customers").select("name").eq("id", order.data.customer_id).maybeSingle() : { data: null }
-  return { ...row, roStatus: order.data?.status ?? null, notes: data.notes, customerName: customer.data?.name ?? null, employeeNo: employee.data?.employee_no ?? null, createdAt: data.created_at }
+  return { ...row, roStatus: refs.data?.[0]?.status ?? null, notes: data.notes, customerName: customer.data?.name ?? null, employeeNo: employee.data?.employee_no ?? null, createdAt: data.created_at }
 }
 
 export type FormOptions = {

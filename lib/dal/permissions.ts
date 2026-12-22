@@ -2,8 +2,11 @@ import type { Database } from "@/lib/supabase/database.types"
 
 export type AppRole = Database["public"]["Enums"]["app_role"]
 
+/** The office roles. A mechanic login is not one of them: it sees only its own tasks (see the Scheduler entries). */
 const ALL: AppRole[] = ["admin", "manager", "service_admin", "staff"]
 const BACK_OFFICE: AppRole[] = ["admin", "manager", "service_admin"]
+/** The office roles plus the login of a mechanic or helper. */
+const WITH_MECHANIC: AppRole[] = [...ALL, "mechanic"]
 
 /**
  * What each role may do. This is the single source of truth for the UI (hide what a role
@@ -33,7 +36,7 @@ export const PERMISSIONS = {
   "repairOrders.edit": ALL, // create and edit while pending
   "repairOrders.delete": BACK_OFFICE,
   "repairOrders.complete": ALL,
-  "repairOrders.cancel": BACK_OFFICE, // also reopen
+  "repairOrders.cancel": BACK_OFFICE, // a finished order is final: there is no reopen
   "repairOrders.costs": BACK_OFFICE, // mechanic overtime (a cost, so it stays out of Staff's browser)
   "payments.edit": ALL,
   "payments.delete": BACK_OFFICE,
@@ -49,9 +52,9 @@ export const PERMISSIONS = {
   "expenseAttachments.remove": BACK_OFFICE,
 
   // Scheduler
-  "scheduler.view": ALL, // Staff see only their own tasks (RLS)
+  "scheduler.view": WITH_MECHANIC, // Staff and mechanics see only their own tasks (RLS)
   "scheduler.assign": BACK_OFFICE,
-  "scheduler.completeAny": BACK_OFFICE, // Staff can only complete their own task
+  "scheduler.completeAny": BACK_OFFICE, // Staff and mechanics can only complete their own task
   "scheduler.cancel": BACK_OFFICE, // also reopen
 
   // Reports, profit figures and Excel export
@@ -59,11 +62,11 @@ export const PERMISSIONS = {
   "reports.export": BACK_OFFICE,
 
   // The History tab on a record (Staff see the records they can open)
-  "activity.view": ALL,
+  "activity.view": WITH_MECHANIC,
 
   // Every signed-in user
-  "settings.own": ALL,
-  "dashboard.view": ALL,
+  "settings.own": WITH_MECHANIC,
+  "dashboard.view": ALL, // a mechanic's home is their own tasks (/scheduler)
 } as const satisfies Record<string, readonly AppRole[]>
 
 export type Permission = keyof typeof PERMISSIONS

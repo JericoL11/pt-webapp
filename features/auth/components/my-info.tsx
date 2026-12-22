@@ -5,6 +5,7 @@ const ROLE_LABEL: Record<MyProfile["role"], string> = {
   manager: "Manager",
   service_admin: "Service Admin",
   staff: "Staff",
+  mechanic: "Mechanic",
 }
 
 export function MyInfo({ profile }: { profile: MyProfile }) {

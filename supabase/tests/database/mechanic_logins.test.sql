@@ -1,4 +1,4 @@
--- pgTAP tests: a mechanic or helper can have a login, always with the Staff role.
+-- pgTAP tests: a mechanic or helper can have a login, always with the Mechanic role.
 -- Run on a local database: `npx supabase test db`. Everything is rolled back.
 
 begin;
@@ -13,19 +13,23 @@ insert into public.employees (id, employee_type, first_name, last_name, field_po
   ('f6000000-0000-0000-0000-000000000002', 'field',  'Pedro', 'Helper',   'helper'),
   ('f6000000-0000-0000-0000-000000000003', 'office', 'Olga',  'Office',   null);
 
--- 1. A mechanic can get a Staff login
-select lives_ok($$ insert into public.profiles (id, employee_id, username, role) values ('f5000000-0000-0000-0000-000000000001', 'f6000000-0000-0000-0000-000000000001', 'ml-juan', 'staff') $$,
-  'a mechanic can have a Staff login');
+-- 1. A mechanic can get a Mechanic login
+select lives_ok($$ insert into public.profiles (id, employee_id, username, role) values ('f5000000-0000-0000-0000-000000000001', 'f6000000-0000-0000-0000-000000000001', 'ml-juan', 'mechanic') $$,
+  'a mechanic can have a Mechanic login');
 
 -- 2. But no other role
 select throws_ok($$ insert into public.profiles (id, employee_id, username, role) values ('f5000000-0000-0000-0000-000000000002', 'f6000000-0000-0000-0000-000000000002', 'ml-pedro', 'manager') $$,
-  '23514', 'A mechanic or helper login can only have the Staff role', 'a mechanic cannot be given the Manager role');
+  '23514', 'A mechanic or helper login can only have the Mechanic role', 'a mechanic cannot be given the Manager role');
 select throws_ok($$ insert into public.profiles (id, employee_id, username, role) values ('f5000000-0000-0000-0000-000000000002', 'f6000000-0000-0000-0000-000000000002', 'ml-pedro', 'admin') $$,
   '23514', null, 'a mechanic cannot be given the Admin role');
+select throws_ok($$ insert into public.profiles (id, employee_id, username, role) values ('f5000000-0000-0000-0000-000000000002', 'f6000000-0000-0000-0000-000000000002', 'ml-pedro', 'staff') $$,
+  '23514', null, 'a mechanic cannot be given the Staff role');
 select throws_ok($$ update public.profiles set role = 'service_admin' where employee_id = 'f6000000-0000-0000-0000-000000000001' $$,
   '23514', null, 'a mechanic login cannot be promoted later');
 
 -- 3. An office employee keeps every role
+select throws_ok($$ insert into public.profiles (id, employee_id, username, role) values ('f5000000-0000-0000-0000-000000000003', 'f6000000-0000-0000-0000-000000000003', 'ml-olga', 'mechanic') $$,
+  '23514', 'The Mechanic role is only for mechanics and helpers', 'an office employee cannot be a Mechanic');
 select lives_ok($$ insert into public.profiles (id, employee_id, username, role) values ('f5000000-0000-0000-0000-000000000003', 'f6000000-0000-0000-0000-000000000003', 'ml-olga', 'manager') $$,
   'an office employee can still be a Manager');
 

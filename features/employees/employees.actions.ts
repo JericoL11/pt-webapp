@@ -40,8 +40,8 @@ function dbProblem(error: DbError, values: Record<string, string>): ActionResult
   if (error.code === "23505" && error.message.includes("profiles_username")) {
     return { ok: false, error: "Check the fields below.", fieldErrors: { username: ["That username is already taken."] }, values }
   }
-  if (error.code === "23514" && error.message.includes("Staff role")) {
-    return { ok: false, error: "Check the fields below.", fieldErrors: { role: ["A mechanic or helper signs in as Staff."] }, values }
+  if (error.code === "23514" && error.message.includes("Mechanic role")) {
+    return { ok: false, error: "Check the fields below.", fieldErrors: { role: ["Only a mechanic or helper has the Mechanic role, and they always do."] }, values }
   }
   if (error.code === "23514" && error.message.includes("pending tasks")) {
     return { ok: false, error: "Check the fields below.", fieldErrors: { accountType: ["This employee has pending tasks. Complete, cancel or reassign them first."] }, values }
@@ -217,8 +217,9 @@ export async function addEmployeeLogin(
     .maybeSingle()
   if (findError || !employee) return { ok: false, error: "Employee not found.", values }
   if (!employee.is_active) return { ok: false, error: "Switch the employee on before giving them a login.", values }
-  if (employee.employee_type === "field" && input.role !== "staff") {
-    return { ok: false, error: "Check the fields below.", fieldErrors: { role: ["A mechanic or helper signs in as Staff."] }, values }
+  if ((employee.employee_type === "field") !== (input.role === "mechanic")) {
+    const message = employee.employee_type === "field" ? "A mechanic or helper signs in as a Mechanic." : "Choose an office role."
+    return { ok: false, error: "Check the fields below.", fieldErrors: { role: [message] }, values }
   }
   const existing = Array.isArray(employee.profile) ? employee.profile[0] : employee.profile
   if (existing) return { ok: false, error: "This employee already has a login. Manage it under Users & roles.", values }

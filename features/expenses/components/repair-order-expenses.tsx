@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Plus, ReceiptText } from "lucide-react"
 import { SectionCard } from "@/components/layout/section-card"
 import { StatusBadge } from "@/components/layout/status-badge"
+import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ExpenseReportButton } from "@/features/expenses/components/expense-report-button"
@@ -39,7 +40,7 @@ export async function RepairOrderExpenses({ repairOrderId, addHref, canComplete,
                 <TableHead>Expense</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="w-24 text-right">Action</TableHead>
+                <TableHead className="w-32 text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -53,6 +54,7 @@ export async function RepairOrderExpenses({ repairOrderId, addHref, canComplete,
                   <TableCell className="text-right tabular-nums">{formatMoney(e.amount)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
+                      <ViewDetailsButton href={`/expenses/${e.id}?from=${repairOrderId}`} name={`${CATEGORY_LABELS[e.category]} expense`} />
                       <ExpenseReportButton id={e.id} status={e.status} title={CATEGORY_LABELS[e.category]} date={formatDate(e.expenseDate)} note={e.summaryNote} canEdit={canComplete} />
                       <ExpenseStatusMenu id={e.id} status={e.status} canComplete={canComplete} canCancel={canCancel} canReopen={orderOpen} canDelete={canDelete} deleteNext={`/repair-orders/${repairOrderId}`} compact />
                     </div>

@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch"
 import { addEmployeeLogin, registerEmployee, updateEmployee } from "@/features/employees/employees.actions"
 import type { EmployeeDetails } from "@/features/employees/employees.queries"
 import { ROLE_HELP, ROLE_LABELS, ROLE_VALUES } from "@/lib/auth/roles"
+import type { AppRole } from "@/lib/dal/permissions"
 import { suggestUsername } from "@/lib/auth/username"
 
 type Errors = Record<string, string[]> | undefined
@@ -31,7 +32,7 @@ function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) 
         <FieldText name="firstName" label="First name" errors={errors} defaultValue={v("firstName")} required />
         <FieldText name="lastName" label="Last name" errors={errors} defaultValue={v("lastName")} required />
         <FieldText name="jobTitle" label="Job title" errors={errors} defaultValue={v("jobTitle")} />
-        <FieldText name="phone" label="Phone" type="tel" autoComplete="tel" errors={errors} defaultValue={v("phone")} />
+        <FieldText name="phone" label="Phone" type="tel" inputMode="numeric" maxDigits={11} autoComplete="tel" errors={errors} defaultValue={v("phone")} description="11 digits starting with 09, like 09171234567." />
         <FieldText
           name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={v("email")}
           description="Used to send the password reset link. Each email can belong to one employee."
@@ -216,7 +217,7 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
 /* --------------------------------------------------------------- add a login */
 
 /** Username and role for a new login, shared by the edit page and the Login requests window. */
-export function LoginFields({ errors, values, idPrefix, suggestedUsername, roles = ROLE_VALUES, askEmail = false }: { errors: Errors; values: Values; idPrefix: string; suggestedUsername: string; roles?: readonly (typeof ROLE_VALUES)[number][]; askEmail?: boolean }) {
+export function LoginFields({ errors, values, idPrefix, suggestedUsername, roles = ROLE_VALUES, askEmail = false }: { errors: Errors; values: Values; idPrefix: string; suggestedUsername: string; roles?: readonly AppRole[]; askEmail?: boolean }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <FieldText
@@ -250,7 +251,7 @@ export function LoginFields({ errors, values, idPrefix, suggestedUsername, roles
  */
 export type LoginTarget = { id: string; firstName: string; lastName: string; isActive: boolean; username: string | null; email: string; suggestedUsername: string }
 
-export function EmployeeLoginSection({ employee, roles }: { employee: LoginTarget; roles?: readonly (typeof ROLE_VALUES)[number][] }) {
+export function EmployeeLoginSection({ employee, roles }: { employee: LoginTarget; roles?: readonly AppRole[] }) {
   const [state, action, pending] = useActionState(addEmployeeLogin, null)
   useSuccessToast(state, () => ({ message: `A login was created for ${employee.firstName} ${employee.lastName}.` }))
   const errors = state && !state.ok ? state.fieldErrors : undefined

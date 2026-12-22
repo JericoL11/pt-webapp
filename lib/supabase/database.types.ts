@@ -1376,6 +1376,14 @@ export type Database = {
         Args: { p_employee_ids: string[]; p_repair_order_id: string }
         Returns: undefined
       }
+      task_order_refs: {
+        Args: { p_ids: string[] }
+        Returns: {
+          id: string
+          ro_no: string
+          status: Database["public"]["Enums"]["workflow_status"]
+        }[]
+      }
       transition_status: {
         Args: {
           p_entity: string
@@ -1396,7 +1404,7 @@ export type Database = {
     }
     Enums: {
       account_type: "user" | "system"
-      app_role: "admin" | "manager" | "service_admin" | "staff"
+      app_role: "admin" | "manager" | "service_admin" | "staff" | "mechanic"
       audit_action: "create" | "update" | "delete" | "status_change"
       employee_type: "office" | "field"
       expense_category:
@@ -1548,7 +1556,7 @@ export const Constants = {
   public: {
     Enums: {
       account_type: ["user", "system"],
-      app_role: ["admin", "manager", "service_admin", "staff"],
+      app_role: ["admin", "manager", "service_admin", "staff", "mechanic"],
       audit_action: ["create", "update", "delete", "status_change"],
       employee_type: ["office", "field"],
       expense_category: [

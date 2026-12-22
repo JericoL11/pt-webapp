@@ -1,15 +1,16 @@
 import Link from "next/link"
-import { ChevronRight, ClipboardCheck } from "lucide-react"
+import { ClipboardCheck } from "lucide-react"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
+import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { RepairOrderRow } from "@/features/repair-orders/repair-orders.queries"
 import { formatDate, formatMoney } from "@/lib/format"
 
 /**
- * The Repair orders list. The number opens the order's details page. `reportHref` (back office only) adds an icon to the Action column that, on a
- * completed order, opens the mechanics' report window.
+ * The Repair orders list. The number and the "View details" icon open the order's details page. `reportHref` (back office only) adds an icon to the
+ * Action column that, on a completed order, opens the mechanics' report window.
  */
 export function RepairOrdersTable({ rows, reportHref }: { rows: RepairOrderRow[]; reportHref?: (id: string) => string }) {
   if (rows.length === 0) {
@@ -53,6 +54,7 @@ export function RepairOrdersTable({ rows, reportHref }: { rows: RepairOrderRow[]
               <TableCell className="hidden text-right tabular-nums md:table-cell">{formatMoney(r.totalQuotation)}</TableCell>
               <TableCell>
                 <div className="flex items-center justify-end gap-1">
+                  <ViewDetailsButton href={`/repair-orders/${r.id}`} name={r.roNo} />
                   {reportHref && r.status === "completed" ? (
                     <IconTooltip label="Mechanics' report">
                       <Button asChild variant="ghost" size="icon-sm" aria-label={`Mechanics' report for ${r.roNo}`}>
@@ -60,11 +62,6 @@ export function RepairOrdersTable({ rows, reportHref }: { rows: RepairOrderRow[]
                       </Button>
                     </IconTooltip>
                   ) : null}
-                  <IconTooltip label="Open">
-                    <Button asChild variant="ghost" size="icon-sm" aria-label={`Open ${r.roNo}`}>
-                      <Link href={`/repair-orders/${r.id}`}><ChevronRight /></Link>
-                    </Button>
-                  </IconTooltip>
                 </div>
               </TableCell>
             </TableRow>

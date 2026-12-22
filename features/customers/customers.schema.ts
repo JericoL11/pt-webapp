@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { optionalDate, optionalText, text } from "@/lib/zod-fields"
+import { optionalDate, optionalPhone, optionalText, text } from "@/lib/zod-fields"
 
 const email = optionalText(160).refine(
   (value) => value === null || z.email().safeParse(value).success,
@@ -10,7 +10,7 @@ const email = optionalText(160).refine(
 export const customerSchema = z.object({
   name: text(120).min(1, "Enter the customer name."),
   contactPerson: optionalText(120),
-  phone: optionalText(40),
+  phone: optionalPhone,
   email,
   address: optionalText(300),
   /** Only used when the person may set VIP (Admin, Service Admin); the server checks the role and the database checks again. */

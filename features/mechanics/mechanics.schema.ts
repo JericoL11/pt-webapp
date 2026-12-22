@@ -1,6 +1,6 @@
 import { z } from "zod"
 import type { Database } from "@/lib/supabase/database.types"
-import { optionalText, text, optionalEmail } from "@/lib/zod-fields"
+import { optionalEmail, optionalPhone, text } from "@/lib/zod-fields"
 
 export type FieldPosition = Database["public"]["Enums"]["field_position"]
 
@@ -22,7 +22,7 @@ const mechanicFields = {
   firstName: text(80).min(1, "Enter the first name."),
   lastName: text(80).min(1, "Enter the last name."),
   position: z.enum(POSITION_VALUES, { error: "Choose a position." }),
-  phone: optionalText(40),
+  phone: optionalPhone,
   email: optionalEmail,
 }
 

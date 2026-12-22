@@ -51,7 +51,7 @@ export function CustomerForm({
               <FieldText name="name" label="Customer name" errors={errors} defaultValue={v.name} required description="The company or person you service." />
             </div>
             <FieldText name="contactPerson" label="Contact person" errors={errors} defaultValue={v.contactPerson} />
-            <FieldText name="phone" label="Phone" type="tel" autoComplete="tel" errors={errors} defaultValue={v.phone} />
+            <FieldText name="phone" label="Phone" type="tel" inputMode="numeric" maxDigits={11} autoComplete="tel" errors={errors} defaultValue={v.phone} description="11 digits starting with 09, like 09171234567." />
             <div className="sm:col-span-2">
               <FieldText name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={v.email} />
             </div>

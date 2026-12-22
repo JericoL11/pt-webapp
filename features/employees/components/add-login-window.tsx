@@ -37,9 +37,9 @@ export function AddLoginWindow({ employee, closeHref }: { employee: { id: string
     <form action={action} className="space-y-4" noValidate>
       <input type="hidden" name="employeeId" value={employee.id} />
       <FieldGroup>
-        <LoginFields errors={errors} values={values} idPrefix="request" suggestedUsername={employee.suggestedUsername} roles={employee.type === "field" ? ["staff"] : undefined} askEmail={!employee.email.trim()} />
+        <LoginFields errors={errors} values={values} idPrefix="request" suggestedUsername={employee.suggestedUsername} roles={employee.type === "field" ? ["mechanic"] : undefined} askEmail={!employee.email.trim()} />
         <p className="text-sm text-muted-foreground">
-          {employee.type === "field" ? "A mechanic signs in as Staff and sees only their own tasks. " : ""}A temporary password is generated and shown once. {employee.fullName} must choose their own when they first sign in.
+          {employee.type === "field" ? "A mechanic signs in as a Mechanic and sees only their own tasks. " : ""}A temporary password is generated and shown once. {employee.fullName} must choose their own when they first sign in.
         </p>
         {state && !state.ok && !errors ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
         <div className="flex flex-wrap gap-2">

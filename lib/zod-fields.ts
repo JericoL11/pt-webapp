@@ -23,6 +23,17 @@ export const optionalMoney = z
   .refine((v) => v === "" || (MONEY_PATTERN.test(v) && Number.isFinite(Number(v))), "Enter an amount in numbers only, or leave it blank.")
   .transform((v) => (v === "" ? null : Number(v)))
 
+/** A Philippine mobile number: 11 digits starting with 09 (spaces and dashes are ignored). Saved as digits only. */
+export const PH_MOBILE_PATTERN = /^09\d{9}$/
+
+/** An optional Philippine mobile number: blank becomes null, otherwise exactly 11 digits starting with 09, like 09171234567. */
+export const optionalPhone = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s-]/g, ""))
+  .refine((v) => v === "" || PH_MOBILE_PATTERN.test(v), "Enter an 11-digit mobile number starting with 09, like 09171234567.")
+  .transform((v) => (v === "" ? null : v))
+
 /** An optional email address: blank becomes null, otherwise a valid address in lower case. */
 export const optionalEmail = z
   .string()

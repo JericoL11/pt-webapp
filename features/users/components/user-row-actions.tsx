@@ -52,7 +52,10 @@ export function UserRowActions({ userId, username, fullName, role, isActive }: P
           </DropdownMenuTrigger>
         </IconTooltip>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => { setNewRole(role); setOpen("role") }}><ShieldCheck /> Change role</DropdownMenuItem>
+          {/* A mechanic's or helper's login always has the Mechanic role, so there is nothing to change. */}
+          {role !== "mechanic" ? (
+            <DropdownMenuItem onSelect={() => { setNewRole(role); setOpen("role") }}><ShieldCheck /> Change role</DropdownMenuItem>
+          ) : null}
           {isActive ? (
             <DropdownMenuItem onSelect={() => setOpen("reset")}><KeyRound /> Reset password</DropdownMenuItem>
           ) : null}

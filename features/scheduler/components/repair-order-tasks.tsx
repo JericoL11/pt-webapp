@@ -2,6 +2,7 @@ import Link from "next/link"
 import { CalendarDays, Plus } from "lucide-react"
 import { SectionCard } from "@/components/layout/section-card"
 import { StatusBadge } from "@/components/layout/status-badge"
+import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { TaskReportButton } from "@/features/scheduler/components/task-report-button"
@@ -39,7 +40,7 @@ export async function RepairOrderTasks({ repairOrderId, addHref, orderPending, c
                 <TableHead>Task</TableHead>
                 <TableHead>Employee</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="w-24 text-right">Action</TableHead>
+                <TableHead className="w-32 text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -53,6 +54,7 @@ export async function RepairOrderTasks({ repairOrderId, addHref, orderPending, c
                   <TableCell><StatusBadge status={t.status} /></TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
+                      <ViewDetailsButton href={`/scheduler/${t.id}?from=${repairOrderId}`} name={t.title} />
                       <TaskReportButton
                         id={t.id} status={t.status} title={t.title} date={formatDate(t.taskDate)} employeeName={t.employeeName}
                         note={t.serviceNote} required={t.needsNote} canEdit

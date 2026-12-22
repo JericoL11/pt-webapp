@@ -38,7 +38,8 @@ paths:
   - `revoke all on public.<table> from public, anon, authenticated;` first (default privileges can hand out more
     than we want), then `grant select, insert, update on public.<table> to authenticated;` (never to `anon`,
     no `delete` grant: deletes are soft deletes via `deleted_at`)
-  - RLS policies for select / insert / update built on `public.is_signed_in()`, `public.is_back_office()` and
+  - RLS policies for select / insert / update built on `public.is_signed_in()` (an office role: admin, manager, service_admin or
+    staff; a mechanic login is NOT included), `public.is_back_office()` and
     `public.auth_role()`, each wrapped as `(select …)`. Hide soft-deleted rows from everyone but back office,
     and let only back office set `deleted_at`. Update policies also require `status = 'pending'` where the
     table has a workflow status.
@@ -71,9 +72,9 @@ paths:
 
 ## Roles and permissions
 
-- `app_role`: `admin`, `manager`, `service_admin`, `staff`, stored on `profiles.role`; `public.auth_role()` returns
+- `app_role`: `admin`, `manager`, `service_admin`, `staff` (the office roles) and `mechanic`, stored on `profiles.role`; `public.auth_role()` returns
   the caller's role, or null when the profile is inactive.
-- Admin passes every policy. Only Admin creates logins and edits roles. A login is made when an office employee is registered, or later (employee edit page, mechanic edit page, or the Login requests page) with `addEmployeeLogin`. The username is prefilled from the first name and employee number (felix212) and can be edited. A mechanic or helper can have a login too, always with the Staff role (`guard_profiles`). Admin and Service Admin manage field
+- Admin passes every policy. Only Admin creates logins and edits roles. A login is made when an office employee is registered, or later (employee edit page, mechanic edit page, or the Login requests page) with `addEmployeeLogin`. The username is prefilled from the first name and employee number (felix212) and can be edited. A mechanic or helper can have a login too, always with the Mechanic role, and an office employee never has it (`guard_profiles`). A mechanic login sees and does only its own work: read and complete its own tasks (with the service note), correct that note, read their History and its own employee record. It cannot read repair orders, customers, vehicles, payments or expenses; it gets the number and status of the orders behind its tasks through `task_order_refs()`, which returns no money. A new table or function is closed to mechanics unless it says otherwise (build on `is_signed_in()`). Admin and Service Admin manage field
   employees (mechanics, helpers) and the customer VIP flag. Staff never see reports or margins.
 - `employees.account_type` is `user` (a real person) or `system` (a login for running the app, such as the Admin or a test account;
   office employees only). A system account is never scheduled: the trigger `b_guard_task_employee` refuses a task for one, and

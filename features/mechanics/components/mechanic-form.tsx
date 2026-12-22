@@ -51,10 +51,10 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
               />
               <FieldError errors={errors?.position?.map((message) => ({ message }))} />
             </Field>
-            <FieldText name="phone" label="Phone" type="tel" autoComplete="tel" errors={errors} defaultValue={v.phone} />
+            <FieldText name="phone" label="Phone" type="tel" inputMode="numeric" maxDigits={11} autoComplete="tel" errors={errors} defaultValue={v.phone} description="11 digits starting with 09, like 09171234567." />
             <FieldText
               name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={v.email}
-              description="Optional. For contact only: mechanics do not sign in. Each email can belong to one employee."
+              description="Optional. Each email can belong to one employee."
             />
           </div>
         </FieldGroup>

@@ -40,6 +40,7 @@ const ROLE_LABEL: Record<AppRole, string> = {
   manager: "Manager",
   service_admin: "Service Admin",
   staff: "Staff",
+  mechanic: "Mechanic",
 }
 
 function isActive(pathname: string, href: string) {
@@ -104,6 +105,8 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
       </SidebarHeader>
 
       <SidebarContent>
+        {/* A mechanic has no dashboard: their home is their own tasks. */}
+        {can(user.role, DASHBOARD_ITEM.permission) ? (
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -123,6 +126,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        ) : null}
 
         {groups.map((group) => {
           const hasActive = group.items.some((item) => item.ready && isActive(pathname, item.href))

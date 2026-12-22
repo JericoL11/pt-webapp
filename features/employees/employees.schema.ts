@@ -1,13 +1,13 @@
 import { z } from "zod"
 import { USERNAME_PATTERN } from "@/lib/auth/username"
-import { ROLE_VALUES } from "@/lib/auth/roles"
-import { optionalEmail, optionalText, text } from "@/lib/zod-fields"
+import { ALL_ROLE_VALUES, ROLE_VALUES } from "@/lib/auth/roles"
+import { optionalEmail, optionalPhone, optionalText, text } from "@/lib/zod-fields"
 
 const employeeFields = {
   firstName: text(80).min(1, "Enter the first name."),
   lastName: text(80).min(1, "Enter the last name."),
   jobTitle: optionalText(120),
-  phone: optionalText(40),
+  phone: optionalPhone,
   email: optionalEmail,
   /** A real person, or a system account (a login for running the app, never scheduled). */
   accountType: z.enum(["user", "system"]),
@@ -59,7 +59,8 @@ export const addLoginSchema = z.object({
   username: z.string().trim().regex(USERNAME_PATTERN, "Use 3 to 30 letters, numbers, dots, dashes or underscores."),
   /** Only sent when the employee has no email yet: saved on the employee so a password reset link can reach them. */
   email: optionalEmail,
-  role: z.enum(ROLE_VALUES, { error: "Choose a role." }),
+  /** An office role, or "mechanic" for a mechanic or helper (the action checks it matches the employee). */
+  role: z.enum(ALL_ROLE_VALUES, { error: "Choose a role." }),
 })
 
 /** What the Login section shows after a successful save. */

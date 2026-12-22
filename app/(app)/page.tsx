@@ -1,14 +1,18 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
 import { PageHeader } from "@/components/layout/page-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { can } from "@/lib/dal/permissions"
 import { requireUser } from "@/lib/dal/user"
 
 export const metadata: Metadata = { title: "Dashboard" }
 
 async function Greeting() {
   const user = await requireUser()
+  // A mechanic's home is their own tasks.
+  if (!can(user.role, "dashboard.view")) redirect("/scheduler")
   return <PageHeader title={`Welcome, ${user.name.split(" ")[0]}`} description="Here is where your day starts." />
 }
 

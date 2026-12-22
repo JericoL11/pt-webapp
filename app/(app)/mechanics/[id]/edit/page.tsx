@@ -50,7 +50,7 @@ async function EditMechanicContent({ params, searchParams }: PageProps<"/mechani
       ) : (
         <div className="max-w-2xl space-y-6">
           <MechanicForm mechanic={mechanic} />
-          {can(user.role, "employees.office.manage") ? <EmployeeLoginSection employee={{ ...mechanic, suggestedUsername: mechanic.username ? "" : await suggestedUsernameFor(mechanic.firstName, mechanic.employeeNo) }} roles={["staff"]} /> : null}
+          {can(user.role, "employees.office.manage") ? <EmployeeLoginSection employee={{ ...mechanic, suggestedUsername: mechanic.username ? "" : await suggestedUsernameFor(mechanic.firstName, mechanic.employeeNo) }} roles={["mechanic"]} /> : null}
         </div>
       )}
     </>

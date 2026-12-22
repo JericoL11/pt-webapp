@@ -59,12 +59,14 @@ Design rules: `.claude/skills/excel-reports/SKILL.md`. Reference look (fake data
 |---|---|
 | admin | Everything. Only Admin registers office employees, creates logins (Admin, Manager, Service Admin, Staff) and manages users & roles |
 | manager | Full operations + reports; no user accounts, no mechanics |
-| service_admin | Add / edit mechanics and helpers (field employees; they may get a Staff-only login); sets customer VIP; full workshop operations + reports |
+| service_admin | Add / edit mechanics and helpers (field employees; they may get a Mechanic login); sets customer VIP; full workshop operations + reports |
 | staff | Data entry, own schedule; no reports |
+| mechanic | Login of a mechanic or helper only: their own tasks (complete with a service note, correct the note). No repair orders, customers, payments or expenses; home is `/scheduler` |
 
 Admin-only pages: `/admin/employees/new` (employee registration + login), `/admin/employees` (office staff and mechanics
 in one list, Type filter), `/admin/users`, `/admin/login-requests` (active employees without a login, each with Add login).
-A login can be added later from an employee's edit page. Mechanics and helpers get a Staff login only; the username is
+Every phone number must be a Philippine mobile of 11 digits starting with 09 (employees, mechanics and customers); an email can be any address in a valid format.
+A login can be added later from an employee's edit page. Mechanics and helpers get a Mechanic login only; the username is
 suggested from first name + number (e.g. `felix212`) and can be changed before saving. Forms no longer ask for hire date
 or daily rate.
 

@@ -1,14 +1,12 @@
 import Link from "next/link"
-import { ChevronRight } from "lucide-react"
-import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
-import { Button } from "@/components/ui/button"
+import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
 import type { ExpenseRow } from "@/features/expenses/expenses.queries"
 import { formatDate, formatMoney } from "@/lib/format"
 
-/** The Expenses list. The category opens the expense. `showEnteredBy` is for back office; Staff see only their own rows. */
+/** The Expenses list. The category and the "View details" icon open the expense. `showEnteredBy` is for back office; Staff see only their own rows. */
 export function ExpensesTable({ rows, showEnteredBy }: { rows: ExpenseRow[]; showEnteredBy: boolean }) {
   if (rows.length === 0) {
     return <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">No expenses match.</p>
@@ -45,11 +43,9 @@ export function ExpensesTable({ rows, showEnteredBy }: { rows: ExpenseRow[]; sho
               <TableCell><StatusBadge status={r.status} /></TableCell>
               <TableCell className="text-right tabular-nums">{formatMoney(r.amount)}</TableCell>
               <TableCell className="text-right">
-                <IconTooltip label="Open">
-                  <Button asChild variant="ghost" size="icon-sm" aria-label={`Open ${CATEGORY_LABELS[r.category]} expense`}>
-                    <Link href={`/expenses/${r.id}`}><ChevronRight /></Link>
-                  </Button>
-                </IconTooltip>
+                <div className="flex items-center justify-end gap-1">
+                  <ViewDetailsButton href={`/expenses/${r.id}`} name={`${CATEGORY_LABELS[r.category]} expense`} />
+                </div>
               </TableCell>
             </TableRow>
           ))}
