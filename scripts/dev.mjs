@@ -17,7 +17,23 @@ if (live) {
     process.exit(1)
   }
   process.loadEnvFile(".env.docker.local")
-  console.log(`\n  Branch ${branch || "(detached)"} -> local Docker database (.env.docker.local).\n`)
+  console.log(`\n  Branch ${branch || "(detached)"} -> local Docker database (.env.docker.local).`)
+
+  // Is the local database up? Any answer from the API (even "unauthorized") means yes; only no answer means it is off.
+  const api = process.env.NEXT_PUBLIC_SUPABASE_URL
+  let up = false
+  try {
+    await fetch(`${api}/auth/v1/health`, { signal: AbortSignal.timeout(3000) })
+    up = true
+  } catch {}
+  if (!up) {
+    console.error("\n  The local database is not running, so the app could not sign in or load any data.")
+    console.error("  1. Open Docker Desktop and wait until it says it is running.")
+    console.error("  2. Run:  npx supabase start")
+    console.error("  3. Run:  npm run dev   (again)\n")
+    process.exit(1)
+  }
+  console.log("  Local database is running.\n")
 }
 
 const next = spawn("npx", ["next", "dev", ...process.argv.slice(2)], { stdio: "inherit", env: process.env })

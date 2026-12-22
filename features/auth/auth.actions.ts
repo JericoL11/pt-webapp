@@ -49,6 +49,11 @@ export async function signIn(
     email: usernameToEmail(parsed.data.username),
     password: parsed.data.password,
   })
+  // The database could not be reached at all (not a wrong password): say so instead of "Invalid username or password".
+  if (error?.name === "AuthRetryableFetchError") {
+    const hint = process.env.NODE_ENV === "development" ? " Is Docker running? Start it with: npx supabase start." : ""
+    return { ok: false, error: `We cannot reach the database right now. Try again in a moment.${hint}`, values: typed }
+  }
   // One message for "no such user" and "wrong password": do not reveal which usernames exist.
   if (error) return { ok: false, error: "Invalid username or password.", values: typed }
 
