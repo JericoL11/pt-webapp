@@ -19,7 +19,9 @@ export async function GET(request: Request, { params }: RouteContext<"/reports/e
   if (!(EXPORT_REPORTS as readonly string[]).includes(report)) return new Response("Unknown report.", { status: 404 })
 
   const search = new URL(request.url).searchParams
-  const period = resolvePeriod({ from: search.get("from") ?? undefined, to: search.get("to") ?? undefined }, await todayInManila())
-  const workbook = await buildReportWorkbook(report as ExportReport, period, user.name)
-  return xlsxResponse(workbook, reportFilename(report as ExportReport, period))
+  const today = await todayInManila()
+  const aging = search.get("aging") ?? undefined
+  const period = resolvePeriod({ from: search.get("from") ?? undefined, to: search.get("to") ?? undefined }, today)
+  const workbook = await buildReportWorkbook(report as ExportReport, period, user.name, { aging })
+  return xlsxResponse(workbook, reportFilename(report as ExportReport, period, today, aging))
 }

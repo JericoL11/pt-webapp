@@ -1,43 +1,45 @@
 import Link from "next/link"
-import { BarChart3, Coins, Download, ShieldCheck, Users, Wallet, Wrench } from "lucide-react"
+import { BarChart3, ClipboardList, Coins, ShieldCheck, Users, Wallet, Wrench } from "lucide-react"
 import { ReportChart } from "@/components/layout/report-chart"
 import { SectionCard } from "@/components/layout/section-card"
+import { StatGrid } from "@/components/layout/stat-grid"
+import { StatTile } from "@/components/layout/stat-tile"
+import { TrendChange } from "@/components/layout/trend-change"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { VipBadge } from "@/components/layout/vip-badge"
-import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDate, formatMoney } from "@/lib/format"
 import {
-  getCollectibles, getCustomerRevenue, getMechanicJobs, getMonthlyPnl, getWarrantySummary, listReportExpenses, totalsByCategory,
+  getCollectibles, getCustomerRevenue, getMechanicJobs, getMonthlyPnl, getWarrantySummary, listReportExpenses, listReportRepairOrders, totalsByCategory,
 } from "../reports.queries"
-import { AGING_BUCKETS, formatMonth, periodLabel, type ExportReport, type ReportPeriod } from "../reports.schema"
+import { AGING_FILTERS, formatMonth, periodLabel, previousPeriod, type ReportPeriod } from "../reports.schema"
 
 const EMPTY = "rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground"
 
-/** "Excel" button of a section: a plain link, because the route answers with a file (no page change, no prefetch). */
-export function ExcelButton({ report, period, label = "Excel" }: { report: ExportReport; period: ReportPeriod; label?: string }) {
-  return (
-    <Button asChild variant="secondary" size="sm">
-      <a href={`/reports/export/${report}?from=${period.from}&to=${period.to}`} download>
-        <Download /> {label}
-      </a>
-    </Button>
-  )
-}
-
-function Tile({ label, value, hint, negative }: { label: string; value: string; hint?: string; negative?: boolean }) {
-  return (
-    <div className="rounded-md border bg-card p-4">
-      <p className="text-sm font-semibold text-primary">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${negative ? "text-destructive" : ""}`}>{value}</p>
-      {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
-    </div>
-  )
-}
-
 const percent = (part: number, whole: number) => (whole === 0 ? "—" : `${((part / whole) * 100).toFixed(1)}%`)
 
-/** The headline tiles, the chart and the table of the Monthly P&L. */
+type Totals = { quotation: number; profit: number; overhead: number; net: number; orders: number }
+function totalsOf(rows: Awaited<ReturnType<typeof getMonthlyPnl>>): Totals {
+  const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((total, r) => total + pick(r), 0)
+  return { quotation: sum((r) => r.totalQuotation), profit: sum((r) => r.profit), overhead: sum((r) => r.overheadExpense), net: sum((r) => r.netProfit), orders: sum((r) => r.roCount) }
+}
+
+/** The headline numbers of the period, each with its change from the period of the same length before it. */
+export async function ReportTiles({ period }: { period: ReportPeriod }) {
+  const [rows, earlier] = await Promise.all([getMonthlyPnl(period), getMonthlyPnl(previousPeriod(period))])
+  const now = totalsOf(rows)
+  const before = totalsOf(earlier)
+  return (
+    <StatGrid>
+      <StatTile label="Total quotation" value={formatMoney(now.quotation)} hint={<TrendChange now={now.quotation} before={before.quotation} />} />
+      <StatTile label="Profit" value={formatMoney(now.profit)} negative={now.profit < 0} hint={<TrendChange now={now.profit} before={before.profit} />} />
+      <StatTile label="Shop overhead" value={formatMoney(now.overhead)} hint={<TrendChange now={now.overhead} before={before.overhead} lowerIsBetter />} />
+      <StatTile label="Net profit" value={formatMoney(now.net)} negative={now.net < 0} hint={<TrendChange now={now.net} before={before.net} />} />
+    </StatGrid>
+  )
+}
+
+/** The chart and the table of the Monthly P&L. */
 export async function MonthlySection({ period }: { period: ReportPeriod }) {
   const rows = await getMonthlyPnl(period)
   const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((total, r) => total + pick(r), 0)
@@ -50,14 +52,7 @@ export async function MonthlySection({ period }: { period: ReportPeriod }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Tile label="Total quotation" value={formatMoney(quotation)} hint={`${orders} completed ${orders === 1 ? "order" : "orders"}`} />
-        <Tile label="Profit" value={formatMoney(profit)} hint={`${percent(profit, quotation)} of the quotation`} negative={profit < 0} />
-        <Tile label="Shop overhead" value={formatMoney(overhead)} hint="Expenses with no repair order" />
-        <Tile label="Net profit" value={formatMoney(net)} hint="Profit minus overhead" negative={net < 0} />
-      </div>
-
-      <SectionCard title="Monthly profit and loss" icon={BarChart3} actions={<ExcelButton report="monthly-pnl" period={period} />}>
+      <SectionCard title="Monthly profit and loss" icon={BarChart3}>
         {rows.length === 0 ? (
           <p className={EMPTY}>No completed repair orders in {label}.</p>
         ) : (
@@ -125,28 +120,142 @@ export async function MonthlySection({ period }: { period: ReportPeriod }) {
   )
 }
 
-/** Completed orders that still have a balance, grouped by how long they have waited. */
-export async function CollectiblesSection({ period }: { period: ReportPeriod }) {
+const quotationOf = (r: { laborCharge: number; mobilization: number; miscellaneous: number }) => r.laborCharge + r.mobilization + r.miscellaneous
+
+/**
+ * The repair orders of the period, in the columns of the client's own monthly sheet (the same as the Excel file): every order, whatever its status; the
+ * totals count completed orders only, like every other report. PAYMENT DATE says "Collectible" while a finished order is not paid, as the client writes it.
+ */
+export async function RepairOrdersSection({ period }: { period: ReportPeriod }) {
+  const rows = await listReportRepairOrders(period)
+  const completed = rows.filter((r) => r.status === "completed")
+  const sum = (pick: (r: (typeof rows)[number]) => number) => completed.reduce((total, r) => total + pick(r), 0)
+  const quotation = sum(quotationOf)
+  const overtime = sum((r) => r.mechanicOvertime)
+  const expense = sum((r) => r.actualExpense)
+  return (
+    <SectionCard title="Repair orders" icon={ClipboardList}>
+      {rows.length === 0 ? (
+        <p className={EMPTY}>No repair orders in {periodLabel(period)}.</p>
+      ) : (
+        <>
+          <div className="overflow-hidden rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>RO #</TableHead>
+                  <TableHead className="hidden md:table-cell">Date</TableHead>
+                  <TableHead>Customer / unit</TableHead>
+                  <TableHead className="hidden lg:table-cell">Mechanics</TableHead>
+                  <TableHead className="hidden text-right xl:table-cell">Labor</TableHead>
+                  <TableHead className="hidden text-right xl:table-cell">Mobilization</TableHead>
+                  <TableHead className="hidden text-right xl:table-cell">Misc.</TableHead>
+                  <TableHead className="text-right">Total quotation</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">Overtime</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">Expense</TableHead>
+                  <TableHead className="text-right">Profit</TableHead>
+                  <TableHead className="hidden md:table-cell">Payment date</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r) => {
+                  const total = quotationOf(r)
+                  const profit = total - r.mechanicOvertime - r.actualExpense
+                  const unit = r.plateNo ?? r.unitType
+                  return (
+                    <TableRow key={r.id}>
+                      <TableCell className="font-mono text-xs">
+                        <Link href={`/repair-orders/${r.id}`} className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">{r.roNo}</Link>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{formatDate(r.roDate)}</TableCell>
+                      <TableCell className="whitespace-normal">
+                        <span className="inline-flex flex-wrap items-center gap-2">{r.customerName}{r.isVip ? <VipBadge /> : null}{r.isWarranty ? <StatusBadge status="warranty" /> : null}</span>
+                        {unit ? <div className="font-mono text-xs text-muted-foreground">{unit}</div> : null}
+                      </TableCell>
+                      <TableCell className="hidden whitespace-normal lg:table-cell">{r.mechanics.length ? r.mechanics.join(", ") : "—"}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.laborCharge)}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.mobilization)}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.miscellaneous)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatMoney(total)}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatMoney(r.mechanicOvertime)}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatMoney(r.actualExpense)}</TableCell>
+                      <TableCell className={`text-right tabular-nums ${profit < 0 ? "text-destructive" : ""}`}>{formatMoney(profit)}</TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        {r.lastPaymentDate ? formatDate(r.lastPaymentDate) : r.status === "completed" && total - r.amountPaid > 0 ? "Collectible" : "—"}
+                      </TableCell>
+                      <TableCell><StatusBadge status={r.status} /></TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+              <TableFooter>
+                <TableRow className="font-semibold">
+                  <TableCell>Total</TableCell>
+                  <TableCell className="hidden md:table-cell" />
+                  <TableCell>{completed.length} completed of {rows.length}</TableCell>
+                  <TableCell className="hidden lg:table-cell" />
+                  <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.laborCharge))}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.mobilization))}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.miscellaneous))}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatMoney(quotation)}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatMoney(overtime)}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatMoney(expense)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatMoney(quotation - overtime - expense)}</TableCell>
+                  <TableCell className="hidden md:table-cell" />
+                  <TableCell />
+                </TableRow>
+              </TableFooter>
+            </Table>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Every order of the period is listed; the totals count completed orders only. Profit is the quotation minus mechanic overtime and completed expenses.
+          </p>
+        </>
+      )}
+    </SectionCard>
+  )
+}
+
+/**
+ * Completed orders that still have a balance, grouped by how long they have waited. The four group tiles are filters: one opens
+ * `?aging=over-90` and the table shows only that group (the Dashboard's "unpaid after 90 days" lands exactly there); the open tile clears it.
+ */
+export async function CollectiblesSection({ aging, agingHref }: { aging?: string; agingHref: (value?: string) => string }) {
   const rows = await getCollectibles()
   const balance = rows.reduce((total, r) => total + r.balance, 0)
-  const byBucket = AGING_BUCKETS.map((bucket) => ({
+  const byBucket = AGING_FILTERS.map(({ value, bucket }) => ({
+    value,
     bucket,
     count: rows.filter((r) => r.aging === bucket).length,
     total: rows.filter((r) => r.aging === bucket).reduce((t, r) => t + r.balance, 0),
   }))
+  const chosen = byBucket.find((b) => b.value === aging)
+  const shown = chosen ? rows.filter((r) => r.aging === chosen.bucket) : rows
 
   return (
-    <SectionCard title="Collectibles" icon={Wallet} actions={<ExcelButton report="collectibles" period={period} />}>
+    <SectionCard title="Collectibles" icon={Wallet}>
       {rows.length === 0 ? (
         <p className={EMPTY}>Nothing to collect. Every completed repair order is paid.</p>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <Tile label="Still to collect" value={formatMoney(balance)} hint={`${rows.length} ${rows.length === 1 ? "order" : "orders"}`} />
+          <p className="text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground tabular-nums">{formatMoney(balance)}</span> still to collect from {rows.length} completed {rows.length === 1 ? "order" : "orders"}, by how long they have waited.
+          </p>
+          <StatGrid>
             {byBucket.map((b) => (
-              <Tile key={b.bucket} label={b.bucket} value={formatMoney(b.total)} hint={`${b.count} ${b.count === 1 ? "order" : "orders"}`} />
+              <StatTile
+                key={b.value} label={b.bucket} value={formatMoney(b.total)} hint={`${b.count} ${b.count === 1 ? "order" : "orders"}`}
+                href={agingHref(chosen?.value === b.value ? undefined : b.value)} active={chosen?.value === b.value}
+              />
             ))}
-          </div>
+          </StatGrid>
+          {chosen ? (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <span>Showing only the {shown.length} {shown.length === 1 ? "order" : "orders"} waiting <span className="font-medium">{chosen.bucket.toLowerCase()}</span>.</span>
+              <Link href={agingHref()} className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">Show all {rows.length}</Link>
+            </p>
+          ) : null}
           <div className="overflow-hidden rounded-md border">
             <Table>
               <TableHeader>
@@ -162,7 +271,7 @@ export async function CollectiblesSection({ period }: { period: ReportPeriod }) 
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((r) => (
+                {shown.map((r) => (
                   <TableRow key={r.repairOrderId}>
                     <TableCell className="font-mono text-xs">
                       <Link href={`/repair-orders/${r.repairOrderId}`} className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">{r.roNo}</Link>
@@ -182,7 +291,7 @@ export async function CollectiblesSection({ period }: { period: ReportPeriod }) 
               </TableBody>
             </Table>
           </div>
-          <p className="text-sm text-muted-foreground">Shown as of today, whatever the period above. Days are counted from the order&apos;s date.</p>
+          <p className="text-sm text-muted-foreground">Days are counted from the order&apos;s date, up to today.</p>
         </>
       )}
     </SectionCard>
@@ -339,7 +448,7 @@ export async function ExpensesSection({ period }: { period: ReportPeriod }) {
   const total = rows.reduce((t, r) => t + r.total, 0)
   const label = periodLabel(period)
   return (
-    <SectionCard title="Expenses by category" icon={Coins} actions={<ExcelButton report="expenses" period={period} />}>
+    <SectionCard title="Expenses by category" icon={Coins}>
       {rows.length === 0 ? (
         <p className={EMPTY}>No completed expenses in {label}.</p>
       ) : (

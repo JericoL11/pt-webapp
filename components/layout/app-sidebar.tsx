@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { useTransition } from "react"
+import { usePathname, useSearchParams } from "next/navigation"
+import { Fragment, useState, useTransition, type ReactNode } from "react"
 import { SidebarBrand, SidebarCredit } from "@/components/layout/sidebar-parts"
 import { ChevronDown, ChevronsUpDown, Clock3, LogOut, Settings } from "lucide-react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -47,6 +47,16 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
 }
 
+/** The Reports items differ only by `?tab=` (no tab means Profit and loss), so they are matched on the tab as well as the path. */
+function isReportsHref(href: string) {
+  return href === "/reports" || href.startsWith("/reports?")
+}
+function isActiveItem(pathname: string, search: URLSearchParams, href: string) {
+  if (!isReportsHref(href)) return isActive(pathname, href)
+  const tab = new URLSearchParams(href.split("?")[1] ?? "").get("tab") ?? "profit"
+  return pathname === "/reports" && (search.get("tab") ?? "profit") === tab
+}
+
 function initials(name: string) {
   return name
     .split(/\s+/)
@@ -60,13 +70,23 @@ function SoonTag() {
   return <Clock3 aria-label="Coming soon" className="ml-auto size-3.5 shrink-0 opacity-70" />
 }
 
-function ItemLink({ item, pathname, siblings }: { item: NavItem; pathname: string; siblings: NavItem[] }) {
-  // "/admin/employees/new" also starts with "/admin/employees": the longest matching link wins.
+/** A small caption above a run of items in a group ("By period", "Overall"). */
+function SectionCaption({ children }: { children: ReactNode }) {
+  return <li className="px-2 pt-2 pb-0.5 text-xs font-semibold text-sidebar-foreground/60 first:pt-0">{children}</li>
+}
+
+function ItemLink({ item, pathname, search, siblings }: { item: NavItem; pathname: string; search: URLSearchParams; siblings: NavItem[] }) {
+  // "/admin/employees/new" also starts with "/admin/employees": the longest matching link wins (the Reports items are matched on their tab instead).
   const active =
     item.ready &&
-    isActive(pathname, item.href) &&
-    !siblings.some((other) => other.href.length > item.href.length && isActive(pathname, other.href))
+    isActiveItem(pathname, search, item.href) &&
+    (isReportsHref(item.href) || !siblings.some((other) => other.href.length > item.href.length && isActive(pathname, other.href)))
   const marker = active ? "border-l-2 border-sidebar-primary bg-sidebar-accent text-sidebar-accent-foreground" : ""
+  // On a report, the others keep the months chosen (a report is for a period): Mechanics for Oct–Dec stays Oct–Dec when you open Warranty.
+  const from = search.get("from")
+  const to = search.get("to")
+  const keepPeriod = isReportsHref(item.href) && pathname === "/reports" && from && to && /^\d{4}-\d{2}$/.test(from) && /^\d{4}-\d{2}$/.test(to)
+  const href = keepPeriod ? `${item.href}${item.href.includes("?") ? "&" : "?"}from=${from}&to=${to}` : item.href
 
   if (!item.ready) {
     return (
@@ -81,7 +101,7 @@ function ItemLink({ item, pathname, siblings }: { item: NavItem; pathname: strin
   }
   return (
     <SidebarMenuSubButton asChild isActive={active} className={marker}>
-      <Link href={item.href}>
+      <Link href={href}>
         <item.icon />
         <span>{item.title}</span>
       </Link>
@@ -91,7 +111,11 @@ function ItemLink({ item, pathname, siblings }: { item: NavItem; pathname: strin
 
 export function AppSidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname()
+  const search = useSearchParams()
   const [signingOut, startSignOut] = useTransition()
+  // Groups the person opened or closed by hand; a group they have not touched is open, except Reports, which is a list to open when needed
+  // (it is open while a report is on screen).
+  const [toggled, setToggled] = useState<Record<string, boolean>>({})
 
   const groups = NAV_GROUPS.map((group) => ({
     ...group,
@@ -129,9 +153,10 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
         ) : null}
 
         {groups.map((group) => {
-          const hasActive = group.items.some((item) => item.ready && isActive(pathname, item.href))
+          const hasActive = group.items.some((item) => item.ready && isActiveItem(pathname, search, item.href))
+          const open = toggled[group.label] ?? (group.label !== "Reports" || hasActive)
           return (
-            <Collapsible key={group.label} defaultOpen className="group/collapsible">
+            <Collapsible key={group.label} open={open} onOpenChange={(next) => setToggled((t) => ({ ...t, [group.label]: next }))} className="group/collapsible">
               <SidebarGroup>
                 <SidebarGroupContent>
                   <SidebarMenu>
@@ -146,9 +171,12 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
                       <CollapsibleContent>
                         <SidebarMenuSub>
                           {group.items.map((item) => (
-                            <SidebarMenuSubItem key={item.href}>
-                              <ItemLink item={item} pathname={pathname} siblings={group.items} />
-                            </SidebarMenuSubItem>
+                            <Fragment key={item.href}>
+                              {item.section ? <SectionCaption>{item.section}</SectionCaption> : null}
+                              <SidebarMenuSubItem>
+                                <ItemLink item={item} pathname={pathname} search={search} siblings={group.items} />
+                              </SidebarMenuSubItem>
+                            </Fragment>
                           ))}
                         </SidebarMenuSub>
                       </CollapsibleContent>

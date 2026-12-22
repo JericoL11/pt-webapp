@@ -1,6 +1,6 @@
 ---
 name: excel-reports
-description: Design and build rules for every Excel (.xlsx) export in the PT Cebu app — printable "physical" reports such as Monthly P&L, Repair Orders, Collectibles and Expenses. Use before writing or changing any code under features/reports/excel/ or lib/excel/, or any route that returns an .xlsx file.
+description: Design and build rules for every Excel (.xlsx) export in the PT Cebu app — printable "physical" reports such as Monthly P&L, Repair Orders, Collectibles, Expenses, Per mechanic, Warranty and Per customer. Use before writing or changing any code under features/reports/excel/ or lib/excel/, or any route that returns an .xlsx file.
 ---
 
 # Excel report exports
@@ -46,8 +46,17 @@ The client's own workbooks are in `data/client-source/` (git-ignored, real clien
 | Repair Orders (`repair-orders`) | `v_repair_order_totals` | A4 landscape | The client's monthly sheet (EXPENSES AND PROFIT REPORTS), same order and wording: RO# · RO DATE · MECHANIC (people who completed a task on the order) · PROJECTS/CUSTOMERS (`customer / plate`, else unit type) · LABOR CHARGE · MOBILIZATION · MISCELLANEOUS · TOTAL QUOTATION · MECHANIC OVERTIME · ACTUAL EXPENSE · PROFIT · PAYMENT DATE (latest payment, or Collectible while a completed order is not fully paid); then STATUS · BALANCE |
 | Collectibles (`collectibles`) | `v_collectibles` | A4 portrait | RO # · Customer · Order date · Total quotation · Paid · Balance · Days unpaid · Aging (as of the day the file is made, whatever the period) |
 | Expenses (`expenses`) | `expenses` | A4 portrait | Date · RO # · Category · Description · Amount · Status, plus a "By category" block |
+| Per mechanic (`mechanics`) | `v_mechanic_jobs` | A4 portrait | NO. · MECHANIC · POSITION · ORDERS · TASKS · REVENUE SHARE (an order is shared equally between the people who completed a task on it); totals of tasks and revenue |
+| Warranty (`warranty`) | `v_warranty_summary` | A4 portrait | MONTH · WARRANTY JOBS · OTHER JOBS · WARRANTY QUOTATION · OTHER QUOTATION · WARRANTY SHARE (a formula); totals |
+| Per customer (`customers`) | `v_customer_revenue` | A4 portrait | CUSTOMER (★ VIP) · ORDERS · TOTAL QUOTATION · PROFIT · PAID · BALANCE (a formula); every customer with a completed order, all time (not the period, not only the top 20 of the page) |
 
-The workbook "Full report" (`all`) puts all four sheets in one file, in this order.
+Every report on the Reports page has its sheet and every sheet has its report page: the header's one "Download Excel" button builds exactly the report that is on screen (Repair orders is the client's monthly sheet, listed on its own page), and its arrow offers the whole workbook. The
+Collectibles file follows the aging group when the page is filtered to one (`?aging=over-90`). The workbook "Full report" (`all`) puts all seven sheets in
+one file, in the order of the Reports page: Monthly P&L, Repair orders, Per mechanic, Warranty, Expenses, Collectibles, Per customer.
+
+**File names.** A report that follows the period is `PT-Cebu_<Report>_<from>_to_<to>.xlsx`. Collectibles (as of today) and Per customer (all time) do not,
+so their names carry today's date instead (`PT-Cebu_Collectibles_2026-12-22.xlsx`, `PT-Cebu_Collectibles_over-90_2026-12-22.xlsx`): a name never
+suggests dates that were not used.
 
 ## Sheet layout (top to bottom)
 

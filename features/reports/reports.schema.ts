@@ -41,6 +41,51 @@ export function resolvePeriod(input: { from?: string; to?: string }, today: stri
   return { from, to }
 }
 
+/** "2026-03" moved by `delta` months ("2026-03", -3 gives "2025-12"). */
+export function shiftMonth(month: string, delta: number): string {
+  return fromIndex(monthIndex(month) + delta)
+}
+
+/** How many months a period covers. */
+export function monthsIn(period: ReportPeriod): number {
+  return monthIndex(period.to) - monthIndex(period.from) + 1
+}
+
+/** The period of the same length that ends the month before this one starts: what a headline number is compared with. */
+export function previousPeriod(period: ReportPeriod): ReportPeriod {
+  const length = monthsIn(period)
+  return { from: shiftMonth(period.from, -length), to: shiftMonth(period.from, -1) }
+}
+
+/** The quick choices above the month pickers. `today` is an ISO date (Asia/Manila). */
+export function periodPresets(today: string): { key: string; label: string; period: ReportPeriod }[] {
+  const now = today.slice(0, 7)
+  const year = Number(today.slice(0, 4))
+  return [
+    { key: "month", label: "This month", period: { from: now, to: now } },
+    { key: "3m", label: "Last 3 months", period: { from: shiftMonth(now, -2), to: now } },
+    { key: "12m", label: "Last 12 months", period: { from: shiftMonth(now, -11), to: now } },
+    { key: "year", label: "This year", period: { from: `${year}-01`, to: now } },
+    { key: "last-year", label: "Last year", period: { from: `${year - 1}-01`, to: `${year - 1}-12` } },
+  ]
+}
+
+/**
+ * The sections of the Reports page, one tab each (`?tab=`), in two groups so nobody wonders what the date range does: the "By period" tabs
+ * follow it (and show the date range picker and the period tiles); the "Overall" tabs never do, so those two controls are not shown on them.
+ * `note` is what an Overall tab says in their place.
+ */
+export const REPORT_TABS = [
+  { value: "profit", label: "Profit and loss", group: "By period", usesPeriod: true },
+  { value: "repair-orders", label: "Repair orders", group: "By period", usesPeriod: true },
+  { value: "mechanics", label: "Mechanics", group: "By period", usesPeriod: true },
+  { value: "warranty", label: "Warranty", group: "By period", usesPeriod: true },
+  { value: "expenses", label: "Expenses", group: "By period", usesPeriod: true },
+  { value: "collectibles", label: "Collectibles", group: "Overall", usesPeriod: false, note: "As of today: every completed order that still has a balance, whenever it was done." },
+  { value: "customers", label: "Customers", group: "Overall", usesPeriod: false, note: "All time: what each customer has been billed and has paid." },
+] as const
+export type ReportTab = (typeof REPORT_TABS)[number]["value"]
+
 /** The first day of the first month, and of the last month: how the report views key their `month` column. */
 export function periodMonths(period: ReportPeriod) {
   return { fromDate: `${period.from}-01`, toDate: `${period.to}-01` }
@@ -61,6 +106,13 @@ export function formatMonth(value: string): string {
 
 export const AGING_BUCKETS = ["0–30 days", "31–60 days", "61–90 days", "Over 90 days"] as const
 export type AgingBucket = (typeof AGING_BUCKETS)[number]
+/** The Collectibles tab can show one group (`?aging=over-90`): the value in the address and the group it means. */
+export const AGING_FILTERS = [
+  { value: "0-30", bucket: "0–30 days" },
+  { value: "31-60", bucket: "31–60 days" },
+  { value: "61-90", bucket: "61–90 days" },
+  { value: "over-90", bucket: "Over 90 days" },
+] as const satisfies readonly { value: string; bucket: AgingBucket }[]
 
 /** How long a completed order has waited for its payment, in the groups the office uses. */
 export function agingBucket(days: number): AgingBucket {
@@ -71,5 +123,5 @@ export function agingBucket(days: number): AgingBucket {
 }
 
 /** The reports that can be downloaded as Excel (the `[report]` part of the export route). */
-export const EXPORT_REPORTS = ["monthly-pnl", "repair-orders", "collectibles", "expenses", "all"] as const
+export const EXPORT_REPORTS = ["monthly-pnl", "repair-orders", "mechanics", "warranty", "expenses", "collectibles", "customers", "all"] as const
 export type ExportReport = (typeof EXPORT_REPORTS)[number]

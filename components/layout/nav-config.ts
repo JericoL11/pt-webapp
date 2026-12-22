@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Users,
   UsersRound,
+  Wallet,
   Wrench,
 } from "lucide-react"
 import type { Permission } from "@/lib/dal/permissions"
@@ -23,6 +24,8 @@ export type NavItem = {
   permission: Permission
   /** false until its build step is done: shown greyed out with a "Soon" tag. */
   ready: boolean
+  /** A small caption above this item (and the items after it, until the next caption): Reports separates "By period" from "Overall". */
+  section?: string
 }
 
 export type NavGroup = {
@@ -56,7 +59,20 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: ReceiptText,
     items: [
       { title: "Expenses", href: "/expenses", icon: ReceiptText, permission: "expenses.view", ready: true },
-      { title: "Reports", href: "/reports", icon: BarChart3, permission: "reports.view", ready: true },
+    ],
+  },
+  {
+    // Opens as a list of the reports; choosing one shows it on the Reports page (`?tab=`). Same order and groups as `REPORT_TABS`.
+    label: "Reports",
+    icon: BarChart3,
+    items: [
+      { title: "Profit and loss", href: "/reports", icon: BarChart3, permission: "reports.view", ready: true, section: "By period" },
+      { title: "Repair orders", href: "/reports?tab=repair-orders", icon: ClipboardList, permission: "reports.view", ready: true },
+      { title: "Mechanics", href: "/reports?tab=mechanics", icon: Wrench, permission: "reports.view", ready: true },
+      { title: "Warranty", href: "/reports?tab=warranty", icon: ShieldCheck, permission: "reports.view", ready: true },
+      { title: "Expenses", href: "/reports?tab=expenses", icon: ReceiptText, permission: "reports.view", ready: true },
+      { title: "Collectibles", href: "/reports?tab=collectibles", icon: Wallet, permission: "reports.view", ready: true, section: "Overall" },
+      { title: "Customers", href: "/reports?tab=customers", icon: Users, permission: "reports.view", ready: true },
     ],
   },
   {

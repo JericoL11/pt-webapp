@@ -155,3 +155,38 @@
     @apply font-sans;
   }
 }
+/* daterangepicker (components/layout/date-range-field.tsx): the package's own popup, themed with the design tokens. */
+body .daterangepicker {
+  z-index: 60;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--popover);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 0.875rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+body .daterangepicker:before,
+body .daterangepicker:after { display: none; }
+body .daterangepicker td.available:hover,
+body .daterangepicker th.available:hover,
+body .daterangepicker .ranges li:hover { background-color: var(--muted); }
+body .daterangepicker td.in-range { border-radius: 0; background-color: color-mix(in oklab, var(--primary) 10%, transparent); color: var(--foreground); }
+body .daterangepicker td.active,
+body .daterangepicker td.active:hover,
+body .daterangepicker .ranges li.active { background-color: var(--primary); color: var(--primary-foreground); }
+body .daterangepicker .drp-buttons { border-top-color: var(--border); }
+body .daterangepicker .drp-selected { color: var(--muted-foreground); }
+body .daterangepicker .drp-buttons .btn {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground);
+  font-weight: 500;
+  cursor: pointer;
+}
+body .daterangepicker .drp-buttons .btn-primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+body .daterangepicker select.monthselect,
+body .daterangepicker select.yearselect { border-color: var(--border); border-radius: var(--radius-md); background: var(--background); color: var(--foreground); }
