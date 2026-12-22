@@ -9,14 +9,14 @@ export type RecordTab = { label: string; href: string; active: boolean }
  */
 export function RecordTabs({ tabs }: { tabs: RecordTab[] }) {
   return (
-    <nav aria-label="Record sections" className="flex gap-1 border-b">
+    <nav aria-label="Record sections" className="flex gap-1 overflow-x-auto border-b">
       {tabs.map((tab) => (
         <Link
           key={tab.label}
           href={tab.href}
           aria-current={tab.active ? "page" : undefined}
           className={cn(
-            "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+            "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
             tab.active
               ? "border-primary text-foreground"
               : "border-transparent text-muted-foreground hover:text-foreground"
