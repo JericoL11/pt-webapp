@@ -1,5 +1,7 @@
 "use client"
 
+import { SectionCard } from "@/components/layout/section-card"
+import { Building2, Star } from "lucide-react"
 import Link from "next/link"
 import { useActionState } from "react"
 import { FieldText, FieldTextarea } from "@/components/layout/field-text"
@@ -39,11 +41,10 @@ export function CustomerForm({
   const round = useResultKey(state)
 
   return (
-    <form action={action} className="max-w-2xl space-y-8" noValidate>
+    <form action={action} className="max-w-2xl space-y-6" noValidate>
       {customer ? <input type="hidden" name="id" value={customer.id} /> : null}
 
-      <section className="space-y-4">
-        <h2 className="text-base font-semibold">Customer</h2>
+      <SectionCard title="Customer" icon={Building2}>
         <FieldGroup>
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -59,11 +60,10 @@ export function CustomerForm({
             </div>
           </div>
         </FieldGroup>
-      </section>
+      </SectionCard>
 
       {canSetVip ? (
-        <section className="space-y-3">
-          <h2 className="text-base font-semibold">VIP</h2>
+        <SectionCard title="VIP" icon={Star}>
           <div className="flex items-center gap-3">
             <Switch key={round} id="isVip" name="isVip" defaultChecked={isVip} />
             <label htmlFor="isVip" className="text-sm font-medium">VIP customer</label>
@@ -71,7 +71,7 @@ export function CustomerForm({
           <p className="text-sm text-muted-foreground">
             VIP customers show a ★ VIP badge everywhere and can be filtered. Only Admin and Service Admin can change this.
           </p>
-        </section>
+        </SectionCard>
       ) : null}
 
       {state && !state.ok && !errors ? (

@@ -462,6 +462,10 @@ select throws_ok($$ select public.transition_status('repair_order', '00000000-00
   'P0002', null, 'a missing record is refused');
 select tests.as_system();
 
+-- ro1 has a balance here. The "complete only when paid" rule has its own tests in repair_orders.test.sql; it is
+-- switched off for this block so the reports below still get a completed order with a balance (like imported history).
+alter table public.repair_orders disable trigger b_guard_complete_paid;
+
 select tests.act_as('staff');
 select throws_ok($$ select public.transition_status('repair_order', 'eeeeeeee-0000-0000-0000-000000000002', 'cancelled', 'because') $$,
   '42501', null, 'staff cannot cancel');

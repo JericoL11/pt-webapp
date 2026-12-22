@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/layout/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { UserRowActions } from "@/features/users/components/user-row-actions"
@@ -35,7 +36,7 @@ export function UsersTable({ rows, currentUserId }: { rows: UserRow[]; currentUs
               <TableCell className="hidden lg:table-cell">{u.email ?? <span className="text-muted-foreground">none</span>}</TableCell>
               <TableCell>
                 <div className="flex flex-wrap gap-1">
-                  <Badge variant={u.isActive ? "secondary" : "outline"}>{u.isActive ? "Active" : "Switched off"}</Badge>
+                  <StatusBadge status={u.isActive ? "active" : "inactive"} label={u.isActive ? undefined : "Switched off"} />
                   {u.mustChangePassword ? <Badge variant="outline">Temporary password</Badge> : null}
                 </div>
               </TableCell>

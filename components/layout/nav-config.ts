@@ -44,7 +44,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Operations",
     icon: ClipboardList,
     items: [
-      { title: "Repair orders", href: "/repair-orders", icon: ClipboardList, permission: "repairOrders.view", ready: false },
+      { title: "Repair orders", href: "/repair-orders", icon: ClipboardList, permission: "repairOrders.view", ready: true },
       { title: "Scheduler", href: "/scheduler", icon: CalendarDays, permission: "scheduler.view", ready: false },
       { title: "Customers & fleet", href: "/customers", icon: Users, permission: "customers.view", ready: true },
       { title: "Mechanics", href: "/mechanics", icon: Wrench, permission: "mechanics.view", ready: true },

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils"
  * empty string when no date is chosen. `defaultValue` is an ISO date. An X inside the field clears it.
  */
 export function DateField({
-  name, label, errors, defaultValue, description, required,
+  name, label, errors, defaultValue, description, required, onValueChange,
 }: {
   name: string
   label: string
@@ -23,6 +23,8 @@ export function DateField({
   defaultValue?: string
   description?: string
   required?: boolean
+  /** Called with the ISO date (or an empty string when cleared) each time the choice changes. */
+  onValueChange?: (iso: string) => void
 }) {
   const [date, setDate] = useState<Date | undefined>(defaultValue ? parseISO(defaultValue) : undefined)
   const [open, setOpen] = useState(false)
@@ -45,7 +47,7 @@ export function DateField({
           <PopoverContent align="start" className="w-auto p-0">
             <Calendar
               mode="single" selected={date} defaultMonth={date} captionLayout="dropdown"
-              onSelect={(next) => { setDate(next); setOpen(false) }}
+              onSelect={(next) => { setDate(next); setOpen(false); onValueChange?.(next ? format(next, "yyyy-MM-dd") : "") }}
             />
           </PopoverContent>
         </Popover>
@@ -54,7 +56,7 @@ export function DateField({
             <Button
               type="button" variant="ghost" size="icon-sm" aria-label="Clear date"
               className="absolute top-1/2 right-8 -translate-y-1/2 text-muted-foreground"
-              onClick={() => setDate(undefined)}
+              onClick={() => { setDate(undefined); onValueChange?.("") }}
             >
               <XIcon />
             </Button>

@@ -1,0 +1,168 @@
+"use client"
+
+import { SectionCard } from "@/components/layout/section-card"
+import { Banknote, ClipboardList, StickyNote, Wrench } from "lucide-react"
+import Link from "next/link"
+import { useActionState, useState } from "react"
+import { DateField } from "@/components/layout/date-field"
+import { FieldText, FieldTextarea } from "@/components/layout/field-text"
+import { MultiSelectField } from "@/components/layout/multi-select-field"
+import { SearchSelectField } from "@/components/layout/search-select-field"
+import { useSuccessToast } from "@/components/layout/use-success-toast"
+import { Button } from "@/components/ui/button"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Spinner } from "@/components/ui/spinner"
+import { Switch } from "@/components/ui/switch"
+import { createRepairOrder, updateRepairOrder } from "@/features/repair-orders/repair-orders.actions"
+import { formatDate } from "@/lib/format"
+import type { FormOptions, RepairOrderDetails } from "@/features/repair-orders/repair-orders.queries"
+
+/**
+ * One form for adding and editing a pending repair order. Pass `order` to edit. Status and payment status are not
+ * fields: they change only through the workflow buttons and the payments. Overtime (a cost) shows only when `canSeeCosts`.
+ */
+export function RepairOrderForm({
+  order, options, canSeeCosts, defaultDate, defaultCustomerId, cancelHref,
+}: {
+  order?: RepairOrderDetails
+  options: FormOptions
+  canSeeCosts: boolean
+  /** Today in Manila, for a new order. */
+  defaultDate: string
+  defaultCustomerId?: string
+  cancelHref: string
+}) {
+  const [state, action, pending] = useActionState(order ? updateRepairOrder : createRepairOrder, null)
+  useSuccessToast(state, (saved) => saved)
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  const typed = state && !state.ok ? state.values : undefined
+
+  const money = (n: number | null | undefined) => (n ? String(n) : "")
+  const v: Record<string, string> = typed ?? {
+    roDate: order?.roDate ?? defaultDate,
+    docNo: order?.docNo ?? "",
+    reportedProblem: order?.reportedProblem ?? "",
+    scopeOfRepair: order?.scopeOfRepair ?? "",
+    laborCharge: money(order?.laborCharge),
+    mobilization: money(order?.mobilization),
+    miscellaneous: money(order?.miscellaneous),
+    mechanicOvertime: money(order?.mechanicOvertime),
+    remarks: order?.remarks ?? "",
+  }
+  const picked = new Set(typed ? typed.mechanicIds.split(",").filter(Boolean) : (order?.mechanics.map((m) => m.id) ?? []))
+
+  const [customerId, setCustomerId] = useState(typed?.customerId ?? order?.customerId ?? defaultCustomerId ?? "")
+  const [vehicleId, setVehicleId] = useState(typed?.vehicleId ?? order?.vehicleId ?? "")
+  const [roDate, setRoDate] = useState(v.roDate)
+  // Warranty follows the vehicle and the date of the order. It is set when either changes (in the handlers, not an effect),
+  // so it can still be switched by hand afterwards. It is a controlled Switch, so a failed submit keeps it.
+  const [isWarranty, setIsWarranty] = useState(typed ? typed.isWarranty === "on" : (order?.isWarranty ?? false))
+  const vehicles = options.vehicles.filter((x) => x.customerId === customerId)
+  const warrantyUntilOf = (id: string) => options.vehicles.find((x) => x.id === id)?.warrantyUntil ?? null
+  const coveredOn = (id: string, date: string) => { const until = warrantyUntilOf(id); return Boolean(until && date && until >= date) }
+  const warrantyUntil = warrantyUntilOf(vehicleId)
+
+  return (
+    <form action={action} className="max-w-2xl space-y-6" noValidate>
+      {order ? <input type="hidden" name="id" value={order.id} /> : null}
+
+      <SectionCard title="Job" icon={ClipboardList}>
+        <FieldGroup>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field data-invalid={Boolean(errors?.customerId)}>
+              <FieldLabel htmlFor="customerId">Customer<span className="text-destructive"> *</span></FieldLabel>
+              <SearchSelectField
+                id="customerId" name="customerId" value={customerId} placeholder="Choose the customer" invalid={Boolean(errors?.customerId)}
+                options={options.customers.map((c) => ({ value: c.id, label: c.name }))} emptyText="No customer matches."
+                onValueChange={(next) => { setCustomerId(next); setVehicleId(""); setIsWarranty(false) }}
+              />
+              <FieldError errors={errors?.customerId?.map((message) => ({ message }))} />
+            </Field>
+            <Field data-invalid={Boolean(errors?.vehicleId)}>
+              <FieldLabel htmlFor="vehicleId">Vehicle</FieldLabel>
+              <SearchSelectField
+                id="vehicleId" name="vehicleId" value={vehicleId} onValueChange={(next) => { setVehicleId(next); setIsWarranty(coveredOn(next, roDate)) }} invalid={Boolean(errors?.vehicleId)}
+                placeholder={customerId ? "Choose the vehicle" : "Choose a customer first"} emptyLabel="No vehicle chosen" disabled={!customerId}
+                emptyText="No vehicle matches."
+                options={vehicles.map((x) => ({ value: x.id, label: x.label, description: x.detail ?? undefined }))}
+              />
+              {customerId && vehicles.length === 0 ? (
+                <FieldDescription>
+                  This customer has no vehicles yet. <Link href={`/customers/${customerId}?vehicle=new`} className="underline underline-offset-4">Add one on their page</Link>.
+                </FieldDescription>
+              ) : null}
+              <FieldError errors={errors?.vehicleId?.map((message) => ({ message }))} />
+            </Field>
+            <DateField
+              name="roDate" label="Date" errors={errors} defaultValue={v.roDate} required
+              onValueChange={(next) => { setRoDate(next); setIsWarranty(coveredOn(vehicleId, next)) }}
+            />
+            <FieldText name="docNo" label="Document number" errors={errors} defaultValue={v.docNo} description="The number on the paper copy, if there is one." />
+            <div className="sm:col-span-2">
+              <FieldTextarea name="reportedProblem" label="Reported problem" errors={errors} defaultValue={v.reportedProblem} />
+            </div>
+            <div className="sm:col-span-2">
+              <FieldTextarea name="scopeOfRepair" label="Scope of repair" errors={errors} defaultValue={v.scopeOfRepair} />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center gap-3">
+              <Switch id="isWarranty" name="isWarranty" checked={isWarranty} onCheckedChange={setIsWarranty} />
+              <label htmlFor="isWarranty" className="text-sm font-medium">Warranty job</label>
+            </div>
+            {warrantyUntil ? (
+              <p className="text-sm text-muted-foreground">
+                This vehicle’s warranty runs until {formatDate(warrantyUntil)}. The switch follows the vehicle and the date.
+              </p>
+            ) : vehicleId ? (
+              <p className="text-sm text-muted-foreground">This vehicle has no warranty date, so it is not set as a warranty job.</p>
+            ) : null}
+          </div>
+        </FieldGroup>
+      </SectionCard>
+
+      <SectionCard title="Charges" icon={Banknote}>
+        <FieldGroup>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <FieldText name="laborCharge" label="Labor charge (₱)" inputMode="decimal" errors={errors} defaultValue={v.laborCharge} />
+            <FieldText name="mobilization" label="Mobilization (₱)" inputMode="decimal" errors={errors} defaultValue={v.mobilization} />
+            <FieldText name="miscellaneous" label="Miscellaneous (₱)" inputMode="decimal" errors={errors} defaultValue={v.miscellaneous} />
+            {canSeeCosts ? (
+              <FieldText name="mechanicOvertime" label="Mechanic overtime (₱)" inputMode="decimal" errors={errors} defaultValue={v.mechanicOvertime} description="A cost to the shop. It is not added to the quotation." />
+            ) : null}
+          </div>
+          <p className="text-sm text-muted-foreground">The total quotation is labor, mobilization and miscellaneous added together.</p>
+        </FieldGroup>
+      </SectionCard>
+
+      <SectionCard title="Mechanics and helpers" icon={Wrench}>
+        {options.mechanics.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No active mechanics yet. Add them on the Mechanics page.</p>
+        ) : (
+          <MultiSelectField
+            name="mechanicIds" label="Assigned to this job" errors={errors} defaultValue={[...picked]}
+            placeholder="Choose mechanics and helpers" emptyText="No mechanic or helper matches."
+            options={options.mechanics.map((m) => ({ value: m.id, label: m.fullName, description: m.employeeNo }))}
+            description="Search by name or number. You can choose more than one."
+          />
+        )}
+      </SectionCard>
+
+      <SectionCard title="Remarks" icon={StickyNote}>
+        <FieldTextarea name="remarks" label="Remarks" errors={errors} defaultValue={v.remarks} />
+      </SectionCard>
+
+      {state && !state.ok && !errors ? (
+        <p role="alert" className="text-sm text-destructive">{state.error}</p>
+      ) : null}
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button type="submit" disabled={pending}>
+          {pending ? <Spinner /> : null}
+          {pending ? "Saving…" : order ? "Save changes" : "Add repair order"}
+        </Button>
+        <Button asChild variant="outline"><Link href={cancelHref}>Cancel</Link></Button>
+      </div>
+    </form>
+  )
+}

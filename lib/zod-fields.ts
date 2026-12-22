@@ -13,9 +13,12 @@ export const optionalDate = z
   .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use a valid date.")
   .transform((v) => (v === "" ? null : v))
 
+/** Digits with at most two decimals ("1250", "1250.5", ".5"): no letters, signs, spaces or exponents ("1e3", "0x10"). */
+export const MONEY_PATTERN = /^(\d+\.?\d{0,2}|\.\d{1,2})$/
+
 /** A non-negative amount, or blank for null. */
 export const optionalMoney = z
   .string()
   .trim()
-  .refine((v) => v === "" || (Number.isFinite(Number(v)) && Number(v) >= 0), "Enter a number, or leave it blank.")
+  .refine((v) => v === "" || (MONEY_PATTERN.test(v) && Number.isFinite(Number(v))), "Enter an amount in numbers only, or leave it blank.")
   .transform((v) => (v === "" ? null : Number(v)))

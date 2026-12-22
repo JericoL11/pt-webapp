@@ -1,13 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense, type ReactNode } from "react"
-import { Pencil, Plus } from "lucide-react"
+import { Banknote, ClipboardList, Pencil, Plus, Wrench } from "lucide-react"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { StatusBadge, type Status } from "@/components/layout/status-badge"
 import { RecordTabs } from "@/components/layout/record-tabs"
+import { SectionCard } from "@/components/layout/section-card"
 import { UrlDialog } from "@/components/layout/url-dialog"
 import { VipBadge } from "@/components/layout/vip-badge"
 import { Button } from "@/components/ui/button"
@@ -111,6 +112,20 @@ async function DesignSystemContent({ searchParams }: PageProps<"/design-system">
 
         <Section id="forms" title="Form controls" note="One form for create and edit, labels always visible, errors under the field, forms at most max-w-2xl.">
           <FormSamples />
+        </Section>
+
+        <Section id="sections" title="Sections" note="Every titled part of a form or details page is a SectionCard: a navy header band (the sidebar color) with an icon and the title in white, and actions on the right. Buttons on the band use the secondary variant. A table inside a section gets a light header row, so two navy bands never stack.">
+          <div className="max-w-2xl space-y-6">
+            <SectionCard title="Job" icon={ClipboardList}>
+              <p className="text-sm text-muted-foreground">Fields and text go in the white body. Spacing inside is space-y-4.</p>
+            </SectionCard>
+            <SectionCard title="Charges" icon={Banknote} actions={<Button variant="secondary"><Plus /> Add charge</Button>}>
+              <p className="text-sm text-muted-foreground">A section can carry its main action in the header.</p>
+            </SectionCard>
+            <SectionCard title="Mechanics and helpers" icon={Wrench}>
+              <p className="text-sm text-muted-foreground">One icon per section from lucide-react, 16px, never the only meaning.</p>
+            </SectionCard>
+          </div>
         </Section>
 
         <Section id="page" title="Breadcrumb, page header and tabs" note="Breadcrumb above the title on create, edit and details pages. Title left, main action right. Record pages add Details and History tabs that live in the URL.">

@@ -1,20 +1,38 @@
+"use client"
+
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
 type Errors = Record<string, string[]> | undefined
 
+/** Keeps only what a number box may hold: digits, plus one decimal point with two decimals for money. Typing and pasting both pass here. */
+function numbersOnly(value: string, mode: "decimal" | "numeric"): string {
+  if (mode === "numeric") return value.replace(/\D/g, "")
+  const cleaned = value.replace(/[^\d.]/g, "")
+  const dot = cleaned.indexOf(".")
+  if (dot === -1) return cleaned
+  return cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, "").slice(0, 2)
+}
+
 /** A labelled text input with its helper text and field error, for forms using useActionState. */
 export function FieldText({
-  name, label, errors, defaultValue, type = "text", autoComplete, description, required,
+  name, label, errors, defaultValue, type = "text", autoComplete, description, required, inputMode,
 }: {
   name: string; label: string; errors: Errors; defaultValue?: string; type?: string
   autoComplete?: string; description?: string; required?: boolean
+  /** "decimal" for money, "numeric" for counts: phones show the number keyboard, and the box accepts only numbers (typed or pasted). */
+  inputMode?: "decimal" | "numeric" | "tel" | "email" | "text"
 }) {
   return (
     <Field data-invalid={Boolean(errors?.[name])}>
       <FieldLabel htmlFor={name}>{label}{required ? <span className="text-destructive"> *</span> : null}</FieldLabel>
-      <Input id={name} name={name} type={type} autoComplete={autoComplete ?? "off"} defaultValue={defaultValue} aria-invalid={Boolean(errors?.[name])} />
+      <Input id={name} name={name} type={type} autoComplete={autoComplete ?? "off"} inputMode={inputMode} defaultValue={defaultValue} aria-invalid={Boolean(errors?.[name])}
+        onInput={inputMode === "decimal" || inputMode === "numeric" ? (e) => {
+          const clean = numbersOnly(e.currentTarget.value, inputMode)
+          if (clean !== e.currentTarget.value) e.currentTarget.value = clean
+        } : undefined}
+      />
       {description ? <FieldDescription>{description}</FieldDescription> : null}
       <FieldError errors={errors?.[name]?.map((message) => ({ message }))} />
     </Field>

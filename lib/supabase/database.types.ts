@@ -738,7 +738,7 @@ export type Database = {
           remarks?: string | null
           reported_problem?: string | null
           ro_date?: string
-          ro_no: string
+          ro_no?: string
           scope_of_repair?: string | null
           status?: Database["public"]["Enums"]["workflow_status"]
           total_quotation?: never
@@ -1283,6 +1283,10 @@ export type Database = {
           out_employee_id: string
           out_employee_no: string
         }[]
+      }
+      set_repair_order_mechanics: {
+        Args: { p_employee_ids: string[]; p_repair_order_id: string }
+        Returns: undefined
       }
       transition_status: {
         Args: {

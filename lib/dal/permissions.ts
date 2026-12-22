@@ -34,6 +34,7 @@ export const PERMISSIONS = {
   "repairOrders.delete": BACK_OFFICE,
   "repairOrders.complete": ALL,
   "repairOrders.cancel": BACK_OFFICE, // also reopen
+  "repairOrders.costs": BACK_OFFICE, // mechanic overtime (a cost, so it stays out of Staff's browser)
   "payments.edit": ALL,
   "payments.delete": BACK_OFFICE,
 

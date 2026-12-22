@@ -22,7 +22,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 |---|---|---|
 | Brand | `bg-primary` / `text-primary` (navy `#1E3A5F`) | Primary buttons, links, focus ring, active tab |
 | Accent | amber `#F59E0B` (`sidebar-primary`, `chart-2`) | Sidebar active bar, one highlight per screen at most |
-| Sidebar | `#0F2742` (`bg-sidebar`) | The app navigation, the header band of a window (`UrlDialog`) and the header row of every table (set once in `TableHeader`) |
+| Sidebar | `#0F2742` (`bg-sidebar`) | The app navigation, the header band of a window (`UrlDialog`), of every section (`SectionCard`) and the header row of every table (set once in `TableHeader`) |
 | Surfaces | `bg-background`, `bg-card`, `bg-muted` | Page, panels, subtle blocks |
 | Text | `text-foreground`, `text-muted-foreground` | Body, helper text and secondary lines |
 | Danger | `text-destructive`, `variant="destructive"` | Delete, errors. Never for normal actions |
@@ -61,8 +61,11 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | Path above the title on create, edit and details pages (`Customers / Juan Dela Cruz`); the last item is the current page, highlighted in brand navy and semibold; links are grey and turn navy on hover. List pages have none | `PageBreadcrumb` | `components/layout/page-breadcrumb.tsx` |
 | Loading shape for a page | `PageSkeleton` inside `<Suspense>` | `components/layout/page-skeleton.tsx` |
 | Dropdown (never a bare `<select>`) | `SelectField` | `components/layout/select-field.tsx` |
-| Labelled text input with error | `FieldText` | `components/layout/field-text.tsx` |
+| Labelled text input with error (`inputMode="decimal"` for money, `"numeric"` for counts) | `FieldText` | `components/layout/field-text.tsx` |
 | Searchable dropdown (shadcn Popover + Command) with an "Others" entry for a custom name; posts one value | `ComboboxField` | `components/layout/combobox-field.tsx` |
+| A titled section of a form or details page: bordered card with a navy header band (sidebar color), icon, white title and optional header actions (`variant="secondary"` buttons). Use it for every section. A table inside a `SectionCard` automatically gets a light (muted) header row instead of the navy one, so two navy bands never stack | `SectionCard` | `components/layout/section-card.tsx` |
+| Searchable single choice from a long list (customers, vehicles): search box matching the label and helper text, closes after a choice. Short lists use `SelectField` | `SearchSelectField` | `components/layout/search-select-field.tsx` |
+| Searchable multi-select like Select2 (Popover + Command): removable chips, search box, the row under the pointer or keyboard tinted brand navy (`HIGHLIGHT`), posts one hidden input per value (`formData.getAll`). Use for "choose several", e.g. mechanics on a repair order | `MultiSelectField` | `components/layout/multi-select-field.tsx` |
 | Date picker (shadcn Popover + Calendar); shows "Dec 21, 2026", posts an ISO date; never `type="date"` | `DateField` | `components/layout/date-field.tsx` |
 | Filter form on a list (Search spinner, results fade while loading, no full page reload) | `ListFilters` + `FilterSubmit` | `components/layout/list-filters.tsx` |
 | The one "Loading…" pill: from the click on a link until the new page's data has loaded (`PageLoading` in the layout, `LoadingPill` inside `PageSkeleton`; do not add per page) | `PageLoading`, `LoadingPill` | `components/layout/page-loading.tsx`, `loading-pill.tsx` |
@@ -101,8 +104,8 @@ in a bordered rounded container (`overflow-hidden rounded-md border`, so the nav
 Columns restricted by role (pay, margins) are not selected for other roles at all. Empty result: a dashed box
 saying "No <things> match."; never an empty table.
 
-**Create / edit form**: one `<module>-form.tsx` for both, a Client Component with `useActionState`. Sections with
-an `h2`, `FieldGroup`, two-column grid `sm:grid-cols-2`, required marked with a red `*`, helper text under the
+**Create / edit form**: one `<module>-form.tsx` for both, a Client Component with `useActionState`. Sections as
+`SectionCard`s (navy header band with an icon and the title), `FieldGroup`, two-column grid `sm:grid-cols-2`, required marked with a red `*`, helper text under the
 field, errors under the field, a general error as `role="alert"` above the buttons. Footer: submit button (disabled
 with `Spinner` while `pending`, label changes to "Saving…") and a `Cancel` outline button back to the list. The
 action returns `Saved`; the form calls `useSuccessToast(state, (saved) => saved)`. Keep what the person typed after

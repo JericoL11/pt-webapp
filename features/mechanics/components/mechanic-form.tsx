@@ -1,5 +1,7 @@
 "use client"
 
+import { SectionCard } from "@/components/layout/section-card"
+import { CircleCheck, Wrench } from "lucide-react"
 import Link from "next/link"
 import { useActionState } from "react"
 import { DateField } from "@/components/layout/date-field"
@@ -34,11 +36,10 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
   const isActive = typed ? typed.isActive === "on" : (mechanic?.isActive ?? true)
 
   return (
-    <form action={action} className="max-w-2xl space-y-8" noValidate>
+    <form action={action} className="max-w-2xl space-y-6" noValidate>
       {mechanic ? <input type="hidden" name="id" value={mechanic.id} /> : null}
 
-      <section className="space-y-4">
-        <h2 className="text-base font-semibold">{mechanic ? `Mechanic ${mechanic.employeeNo}` : "Mechanic or helper"}</h2>
+      <SectionCard title={mechanic ? `Mechanic ${mechanic.employeeNo}` : "Mechanic or helper"} icon={Wrench}>
         <FieldGroup>
           <div className="grid gap-5 sm:grid-cols-2">
             <FieldText name="firstName" label="First name" errors={errors} defaultValue={v.firstName} required />
@@ -55,16 +56,15 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
             <FieldText name="phone" label="Phone" type="tel" autoComplete="tel" errors={errors} defaultValue={v.phone} />
             <DateField name="hireDate" label="Hire date" errors={errors} defaultValue={v.hireDate} />
             <FieldText
-              name="dailyRate" label="Daily rate (PHP)" type="number" errors={errors} defaultValue={v.dailyRate}
+              name="dailyRate" label="Daily rate (PHP)" inputMode="decimal" errors={errors} defaultValue={v.dailyRate}
               description="Optional. Only Admin and Service Admin see pay rates."
             />
           </div>
         </FieldGroup>
-      </section>
+      </SectionCard>
 
       {mechanic ? (
-        <section className="space-y-3">
-          <h2 className="text-base font-semibold">Status</h2>
+        <SectionCard title="Status" icon={CircleCheck}>
           <div className="flex items-center gap-3">
             <Switch key={round} id="isActive" name="isActive" defaultChecked={isActive} />
             <label htmlFor="isActive" className="text-sm font-medium">Active</label>
@@ -72,7 +72,7 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
           <p className="text-sm text-muted-foreground">
             Switch off a mechanic who has left or is on long leave. They stay in the records and the history.
           </p>
-        </section>
+        </SectionCard>
       ) : null}
 
       {state && !state.ok && !errors ? (

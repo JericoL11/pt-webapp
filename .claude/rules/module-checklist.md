@@ -27,7 +27,8 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
 Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module. It reuses:
 
 - `components/layout/field-text.tsx` (`FieldText`): labelled input with helper text and field error.
-- `components/layout/select-field.tsx` (`SelectField`): every dropdown; never a bare `<select>`. `combobox-field.tsx` (`ComboboxField`): a searchable dropdown with an "Others" entry for a custom name. `date-field.tsx` (`DateField`): every date; never `type="date"`.
+- `components/layout/select-field.tsx` (`SelectField`): every dropdown; never a bare `<select>`. `combobox-field.tsx` (`ComboboxField`): a searchable dropdown with an "Others" entry for a custom name. `date-field.tsx` (`DateField`): every date; never `type="date"`. `multi-select-field.tsx` (`MultiSelectField`): choose several items (chips, search). `search-select-field.tsx` (`SearchSelectField`): choose one item from a long list (search).
+- `components/layout/section-card.tsx` (`SectionCard`): every titled section of a form or details page (navy header band, icon, title, header actions).
 - `components/layout/page-breadcrumb.tsx` (`PageBreadcrumb`): the path above the title on every create, edit and details page.
 - `components/layout/icon-tooltip.tsx` (`IconTooltip`): wrap every icon-only button so it shows a short title on hover.
 - `components/layout/status-badge.tsx` (`StatusBadge`): every status (Pending, Completed, Cancelled, Paid, Partial, Unpaid, Warranty, Active, Inactive); never color a `Badge` by hand.

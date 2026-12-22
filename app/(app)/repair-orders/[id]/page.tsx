@@ -1,0 +1,165 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { Suspense } from "react"
+import { Banknote, ClipboardList, HandCoins, Pencil, Plus } from "lucide-react"
+import { z } from "zod"
+import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
+import { PageHeader } from "@/components/layout/page-header"
+import { PageSkeleton } from "@/components/layout/page-skeleton"
+import { RecordTabs } from "@/components/layout/record-tabs"
+import { SectionCard } from "@/components/layout/section-card"
+import { StatusBadge } from "@/components/layout/status-badge"
+import { UrlDialog } from "@/components/layout/url-dialog"
+import { Button } from "@/components/ui/button"
+import { RecordHistory } from "@/features/audit/record-history"
+import { DeleteRepairOrderButton } from "@/features/repair-orders/components/delete-repair-order-button"
+import { PaymentForm } from "@/features/repair-orders/components/payment-form"
+import { PaymentsTable } from "@/features/repair-orders/components/payments-table"
+import { StatusButtons } from "@/features/repair-orders/components/status-buttons"
+import { getRepairOrder } from "@/features/repair-orders/repair-orders.queries"
+import { can, rolesFor } from "@/lib/dal/permissions"
+import { requireRole } from "@/lib/dal/user"
+import { todayInManila } from "@/lib/dates"
+import { formatDate, formatMoney } from "@/lib/format"
+import { firstParam, oneOf } from "@/lib/search-params"
+
+export const metadata: Metadata = { title: "Repair order" }
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-sm whitespace-pre-line">{children || "—"}</dd>
+    </div>
+  )
+}
+
+function MoneyRow({ label, value, strong }: { label: string; value: number | null; strong?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between gap-4 text-sm ${strong ? "border-t pt-2 font-semibold" : ""}`}>
+      <dt className={strong ? "" : "text-muted-foreground"}>{label}</dt>
+      <dd className="tabular-nums">{formatMoney(value)}</dd>
+    </div>
+  )
+}
+
+async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-orders/[id]">) {
+  const user = await requireRole(rolesFor("repairOrders.view"))
+  const id = z.uuid().safeParse((await params).id)
+  if (!id.success) notFound()
+  const order = await getRepairOrder(id.data)
+  if (!order) notFound()
+
+  const sp = await searchParams
+  const tab = oneOf(sp.tab, ["history"] as const)
+  const base = `/repair-orders/${order.id}`
+  const pending = order.status === "pending"
+  const canEdit = pending && can(user.role, "repairOrders.edit")
+  const canDelete = pending && can(user.role, "repairOrders.delete")
+  const canPay = order.status !== "cancelled" && order.balance > 0 && can(user.role, "payments.edit")
+  const paymentOpen = canPay && tab !== "history" && firstParam(sp.payment) === "new"
+  const today = paymentOpen ? await todayInManila() : ""
+
+  return (
+    <>
+      <PageBreadcrumb items={[{ label: "Repair orders", href: "/repair-orders" }, { label: order.roNo }]} />
+      <PageHeader
+        title={order.roNo}
+        description={`Repair order for ${order.customerName}`}
+        actions={
+          <>
+            {canEdit ? (
+              <Button asChild variant="outline">
+                <Link href={`${base}/edit`}><Pencil /> Edit</Link>
+              </Button>
+            ) : null}
+            <StatusButtons
+              id={order.id} roNo={order.roNo} status={order.status}
+              balance={order.totalQuotation > 0 ? order.balance : 0}
+              canComplete={can(user.role, "repairOrders.complete")} canCancel={can(user.role, "repairOrders.cancel")}
+            />
+            {canDelete ? <DeleteRepairOrderButton id={order.id} roNo={order.roNo} /> : null}
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={order.status} />
+        <StatusBadge status={order.paymentStatus} />
+        {order.isWarranty ? <StatusBadge status="warranty" /> : null}
+      </div>
+      <RecordTabs
+        tabs={[
+          { label: "Details", href: base, active: tab !== "history" },
+          { label: "History", href: `${base}?tab=history`, active: tab === "history" },
+        ]}
+      />
+      {tab === "history" ? (
+        <Suspense fallback={<PageSkeleton />}>
+          <RecordHistory tableName="repair_orders" recordId={order.id} childLabels={{ payments: "Payment", repair_order_mechanics: "Mechanic" }} />
+        </Suspense>
+      ) : (
+        <div className="space-y-6">
+          <SectionCard title="Job" icon={ClipboardList}>
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <Detail label="Customer">
+                <Link href={`/customers/${order.customerId}`} className="underline-offset-4 hover:underline">{order.customerName}</Link>
+              </Detail>
+              <Detail label="Vehicle">
+                {order.vehicleLabel ? <><span className="font-mono text-xs">{order.vehicleLabel}</span>{order.vehicleDetail ? ` · ${order.vehicleDetail}` : ""}</> : null}
+              </Detail>
+              <Detail label="Date">{formatDate(order.roDate)}</Detail>
+              <Detail label="Document number">{order.docNo}</Detail>
+              <Detail label="Reported problem">{order.reportedProblem}</Detail>
+              <Detail label="Scope of repair">{order.scopeOfRepair}</Detail>
+              <Detail label="Mechanics and helpers">
+                {order.mechanics.length ? order.mechanics.map((m) => m.fullName).join(", ") : null}
+              </Detail>
+              <Detail label="Remarks">{order.remarks}</Detail>
+            </dl>
+          </SectionCard>
+
+          <SectionCard title="Charges" icon={Banknote}>
+            <dl className="max-w-sm space-y-2">
+              <MoneyRow label="Labor charge" value={order.laborCharge} />
+              <MoneyRow label="Mobilization" value={order.mobilization} />
+              <MoneyRow label="Miscellaneous" value={order.miscellaneous} />
+              <MoneyRow label="Total quotation" value={order.totalQuotation} strong />
+              <MoneyRow label="Paid" value={order.amountPaid} />
+              <MoneyRow label="Balance" value={order.balance} strong />
+              {order.mechanicOvertime !== null ? <MoneyRow label="Mechanic overtime (cost)" value={order.mechanicOvertime} /> : null}
+            </dl>
+          </SectionCard>
+
+          <SectionCard
+            title={`Payments (${order.payments.length})`}
+            icon={HandCoins}
+            actions={
+              canPay ? (
+                <Button asChild variant="secondary">
+                  <Link href={`${base}?payment=new`} scroll={false}><Plus /> Add payment</Link>
+                </Button>
+              ) : null
+            }
+          >
+            <PaymentsTable rows={order.payments} canDelete={pending && can(user.role, "payments.delete")} />
+          </SectionCard>
+        </div>
+      )}
+
+      {canPay ? (
+        <UrlDialog open={paymentOpen} closeHref={base} title="Add payment" description={`For ${order.roNo}. Balance ${formatMoney(order.balance)}.`}>
+          {paymentOpen ? <PaymentForm repairOrderId={order.id} defaultDate={today} balance={order.balance} cancelHref={base} /> : null}
+        </UrlDialog>
+      ) : null}
+    </>
+  )
+}
+
+export default function RepairOrderPage(props: PageProps<"/repair-orders/[id]">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <RepairOrderContent {...props} />
+    </Suspense>
+  )
+}

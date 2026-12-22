@@ -1,8 +1,9 @@
 "use client"
 
+import { SectionCard } from "@/components/layout/section-card"
 import Link from "next/link"
 import { useActionState, useState } from "react"
-import { UserPlus } from "lucide-react"
+import { CircleCheck, KeyRound, UserPlus, UserRound } from "lucide-react"
 import { DateField } from "@/components/layout/date-field"
 import { FieldText } from "@/components/layout/field-text"
 import { SelectField } from "@/components/layout/select-field"
@@ -37,7 +38,7 @@ function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) 
           description="Used to send the password reset link. Each email can belong to one employee."
         />
         <FieldText
-          name="dailyRate" label="Daily rate (PHP)" type="number" errors={errors} defaultValue={v("dailyRate")}
+          name="dailyRate" label="Daily rate (PHP)" inputMode="decimal" errors={errors} defaultValue={v("dailyRate")}
           description="Optional. Only Admin sees pay rates."
         />
       </div>
@@ -78,14 +79,12 @@ function RegisterEmployeeFormInner({ onAnother }: { onAnother: () => void }) {
   }
 
   return (
-    <form action={action} className="max-w-2xl space-y-8" noValidate>
-      <section className="space-y-4">
-        <h2 className="text-base font-semibold">Employee</h2>
+    <form action={action} className="max-w-2xl space-y-6" noValidate>
+      <SectionCard title="Employee" icon={UserRound}>
         <EmployeeFields errors={errors} values={values} />
-      </section>
+      </SectionCard>
 
-      <section className="space-y-4">
-        <h2 className="text-base font-semibold">Login</h2>
+      <SectionCard title="Login" icon={KeyRound}>
         <div className="flex items-start gap-3">
           <Checkbox
             id="createLogin" name="createLogin" checked={createLogin}
@@ -122,7 +121,7 @@ function RegisterEmployeeFormInner({ onAnother }: { onAnother: () => void }) {
             </p>
           </FieldGroup>
         ) : null}
-      </section>
+      </SectionCard>
 
       {state && !state.ok && !errors ? (
         <p role="alert" className="text-sm text-destructive">{state.error}</p>
@@ -160,15 +159,13 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
   const isActive = typed ? typed.isActive === "on" : employee.isActive
 
   return (
-    <form action={action} className="max-w-2xl space-y-8" noValidate>
+    <form action={action} className="max-w-2xl space-y-6" noValidate>
       <input type="hidden" name="id" value={employee.id} />
-      <section className="space-y-4">
-        <h2 className="text-base font-semibold">Employee {employee.employeeNo}</h2>
+      <SectionCard title={`Employee ${employee.employeeNo}`} icon={UserRound}>
         <EmployeeFields errors={errors} values={values} />
-      </section>
+      </SectionCard>
 
-      <section className="space-y-3">
-        <h2 className="text-base font-semibold">Status</h2>
+      <SectionCard title="Status" icon={CircleCheck}>
         <div className="flex items-center gap-3">
           <Switch key={round} id="isActive" name="isActive" defaultChecked={isActive} />
           <label htmlFor="isActive" className="text-sm font-medium">Active</label>
@@ -177,7 +174,7 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
           Switching an employee off also switches off their login
           {employee.username ? ` (${employee.username})` : ""}. Switch the login back on under Users &amp; roles.
         </p>
-      </section>
+      </SectionCard>
 
       {state && !state.ok && !errors ? (
         <p role="alert" className="text-sm text-destructive">{state.error}</p>

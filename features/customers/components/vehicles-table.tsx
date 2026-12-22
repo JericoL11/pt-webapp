@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { Pencil } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
+import { StatusBadge } from "@/components/layout/status-badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { DeleteVehicleButton } from "@/features/customers/components/delete-vehicle-button"
@@ -47,7 +47,7 @@ export function VehiclesTable({
                   "—"
                 ) : (
                   <div className="space-y-0.5">
-                    <Badge variant={v.underWarranty ? "secondary" : "outline"}>{v.underWarranty ? "Under warranty" : "Out of warranty"}</Badge>
+                    <StatusBadge status={v.underWarranty ? "warranty" : "inactive"} label={v.underWarranty ? "Under warranty" : "Out of warranty"} />
                     <div className="text-xs text-muted-foreground">until {formatDate(v.warrantyUntil)}</div>
                   </div>
                 )}

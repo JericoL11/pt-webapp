@@ -2,16 +2,16 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { Pencil, Plus } from "lucide-react"
+import { Contact, Pencil, Plus, Truck } from "lucide-react"
 import { z } from "zod"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { RecordTabs } from "@/components/layout/record-tabs"
+import { SectionCard } from "@/components/layout/section-card"
 import { UrlDialog } from "@/components/layout/url-dialog"
 import { VipBadge } from "@/components/layout/vip-badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { RecordHistory } from "@/features/audit/record-history"
 import { CustomerForm } from "@/features/customers/components/customer-form"
 import { DeleteCustomerButton } from "@/features/customers/components/delete-customer-button"
@@ -83,32 +83,29 @@ async function CustomerContent({ params, searchParams }: PageProps<"/customers/[
           <RecordHistory tableName="customers" recordId={customer.id} childLabels={{ vehicles: "Vehicle" }} />
         </Suspense>
       ) : (
-        <div className="space-y-8">
-          <section className="space-y-3">
-            <h2 className="text-base font-semibold">Contact details</h2>
-            <Card>
-              <CardContent>
-                <dl className="grid gap-4 sm:grid-cols-2">
-                  <Detail label="Contact person">{customer.contactPerson}</Detail>
-                  <Detail label="Phone">{customer.phone}</Detail>
-                  <Detail label="Email">{customer.email}</Detail>
-                  <Detail label="Address">{customer.address}</Detail>
-                </dl>
-              </CardContent>
-            </Card>
-          </section>
+        <div className="space-y-6">
+          <SectionCard title="Contact details" icon={Contact}>
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <Detail label="Contact person">{customer.contactPerson}</Detail>
+              <Detail label="Phone">{customer.phone}</Detail>
+              <Detail label="Email">{customer.email}</Detail>
+              <Detail label="Address">{customer.address}</Detail>
+            </dl>
+          </SectionCard>
 
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold">Vehicles ({customer.vehicles.length})</h2>
-              {canEdit ? (
-                <Button asChild>
+          <SectionCard
+            title={`Vehicles (${customer.vehicles.length})`}
+            icon={Truck}
+            actions={
+              canEdit ? (
+                <Button asChild variant="secondary">
                   <Link href={`${base}?vehicle=new`} scroll={false}><Plus /> Add vehicle</Link>
                 </Button>
-              ) : null}
-            </div>
+              ) : null
+            }
+          >
             <VehiclesTable rows={customer.vehicles} baseHref={base} canEdit={canEdit} canDelete={canDelete} />
-          </section>
+          </SectionCard>
         </div>
       )}
 
