@@ -18,7 +18,8 @@ export function EmployeesTable({ rows }: { rows: EmployeeRow[] }) {
           <TableRow>
             <TableHead>No.</TableHead>
             <TableHead>Name</TableHead>
-            <TableHead className="hidden md:table-cell">Job title</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead className="hidden md:table-cell">Job title or position</TableHead>
             <TableHead className="hidden lg:table-cell">Email</TableHead>
             <TableHead>Login</TableHead>
             <TableHead>Status</TableHead>
@@ -33,6 +34,7 @@ export function EmployeesTable({ rows }: { rows: EmployeeRow[] }) {
                 {e.fullName}
                 {e.accountType === "system" ? <span className="block text-xs font-normal text-muted-foreground">System account</span> : null}
               </TableCell>
+              <TableCell>{e.type === "field" ? "Field" : "Office"}</TableCell>
               <TableCell className="hidden md:table-cell">{e.jobTitle ?? "—"}</TableCell>
               <TableCell className="hidden lg:table-cell">{e.email ?? <span className="text-muted-foreground">none</span>}</TableCell>
               <TableCell>
@@ -44,7 +46,7 @@ export function EmployeesTable({ rows }: { rows: EmployeeRow[] }) {
                     </span>
                   </div>
                 ) : (
-                  <span className="text-muted-foreground">No login</span>
+                  <span className="text-muted-foreground">{e.type === "field" ? "Does not sign in" : "No login"}</span>
                 )}
               </TableCell>
               <TableCell>
@@ -53,7 +55,7 @@ export function EmployeesTable({ rows }: { rows: EmployeeRow[] }) {
               <TableCell>
                 <IconTooltip label="Edit">
                   <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${e.fullName}`}>
-                    <Link href={`/admin/employees/${e.id}/edit`}><Pencil /></Link>
+                    <Link href={e.type === "field" ? `/mechanics/${e.id}/edit` : `/admin/employees/${e.id}/edit`}><Pencil /></Link>
                   </Button>
                 </IconTooltip>
               </TableCell>

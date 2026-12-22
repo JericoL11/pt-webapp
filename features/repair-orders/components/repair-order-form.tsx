@@ -14,6 +14,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { createRepairOrder, updateRepairOrder } from "@/features/repair-orders/repair-orders.actions"
+import { AvailableMechanics } from "@/features/scheduler/components/available-mechanics"
 import { formatDate } from "@/lib/format"
 import type { FormOptions, RepairOrderDetails } from "@/features/repair-orders/repair-orders.queries"
 
@@ -22,11 +23,13 @@ import type { FormOptions, RepairOrderDetails } from "@/features/repair-orders/r
  * fields: they change only through the workflow buttons and the payments. Overtime (a cost) shows only when `canSeeCosts`.
  */
 export function RepairOrderForm({
-  order, options, canSeeCosts, defaultDate, defaultCustomerId, cancelHref,
+  order, options, canSeeCosts, showAvailability, defaultDate, defaultCustomerId, cancelHref,
 }: {
   order?: RepairOrderDetails
   options: FormOptions
   canSeeCosts: boolean
+  /** Back office: show who is open for scheduling on the chosen date, beside the form. */
+  showAvailability: boolean
   /** Today in Manila, for a new order. */
   defaultDate: string
   defaultCustomerId?: string
@@ -53,6 +56,8 @@ export function RepairOrderForm({
   const [customerId, setCustomerId] = useState(typed?.customerId ?? order?.customerId ?? defaultCustomerId ?? "")
   const [vehicleId, setVehicleId] = useState(typed?.vehicleId ?? order?.vehicleId ?? "")
   const [roDate, setRoDate] = useState(v.roDate)
+  // Mechanics ticked in the panel beside the form (a new order only): they are scheduled on the order's date when it is saved.
+  const [picked, setPicked] = useState<string[]>(typed?.mechanicIds ? typed.mechanicIds.split(",").filter(Boolean) : [])
   // Warranty follows the vehicle and the date of the order. It is set when either changes (in the handlers, not an effect),
   // so it can still be switched by hand afterwards. It is a controlled Switch, so a failed submit keeps it.
   const [isWarranty, setIsWarranty] = useState(typed ? typed.isWarranty === "on" : (order?.isWarranty ?? false))
@@ -62,8 +67,10 @@ export function RepairOrderForm({
   const warrantyUntil = warrantyUntilOf(vehicleId)
 
   return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,42rem)_minmax(0,22rem)] lg:items-start">
     <form action={action} className="max-w-2xl space-y-6" noValidate>
       {order ? <input type="hidden" name="id" value={order.id} /> : null}
+      {!order && showAvailability ? picked.map((id) => <input key={id} type="hidden" name="mechanicIds" value={id} />) : null}
 
       <SectionCard title="Job" icon={ClipboardList}>
         <FieldGroup>
@@ -150,5 +157,11 @@ export function RepairOrderForm({
         <Button asChild variant="outline"><Link href={cancelHref}>Cancel</Link></Button>
       </div>
     </form>
+    {showAvailability ? <aside className="lg:sticky lg:top-4"><AvailableMechanics
+      date={roDate} selectable={!order} selected={picked}
+      onToggle={(id, on) => setPicked((p) => (on ? (p.includes(id) ? p : [...p, id]) : p.filter((x) => x !== id)))}
+      onLoaded={(ids) => setPicked((p) => (p.every((id) => ids.includes(id)) ? p : p.filter((id) => ids.includes(id))))}
+    /></aside> : null}
+    </div>
   )
 }

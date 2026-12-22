@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
-import { registerEmployee, updateEmployee } from "@/features/employees/employees.actions"
+import { addEmployeeLogin, registerEmployee, updateEmployee } from "@/features/employees/employees.actions"
 import type { EmployeeDetails } from "@/features/employees/employees.queries"
 import { ROLE_HELP, ROLE_LABELS, ROLE_VALUES } from "@/lib/auth/roles"
 
@@ -200,6 +200,85 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
         </Button>
         <Button asChild variant="outline"><Link href="/admin/employees">Cancel</Link></Button>
       </div>
+    </form>
+  )
+}
+
+/* --------------------------------------------------------------- add a login */
+
+/**
+ * The Login section of the edit page. It is its own form (the edit form has its own Save) and it
+ * keeps showing the one-time password after the page refreshes, even though the employee now has a login.
+ */
+export function EmployeeLoginSection({ employee }: { employee: EmployeeDetails }) {
+  const [state, action, pending] = useActionState(addEmployeeLogin, null)
+  useSuccessToast(state, () => ({ message: `A login was created for ${employee.firstName} ${employee.lastName}.` }))
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  const values = state && !state.ok ? state.values : undefined
+
+  if (state?.ok) {
+    return (
+      <SectionCard title="Login" icon={KeyRound}>
+        <p className="text-sm text-muted-foreground">
+          The login was created. They must choose their own password when they first sign in.
+        </p>
+        <TemporaryPasswordBox username={state.data.username} password={state.data.temporaryPassword} />
+      </SectionCard>
+    )
+  }
+
+  if (employee.username) {
+    return (
+      <SectionCard title="Login" icon={KeyRound}>
+        <p className="text-sm">Signs in as <span className="font-medium">{employee.username}</span>.</p>
+        <p className="text-sm text-muted-foreground">
+          Change the role, switch the login off or reset the password under <Link href="/admin/users" className="underline underline-offset-4">Users &amp; roles</Link>.
+        </p>
+      </SectionCard>
+    )
+  }
+
+  return (
+    <form action={action} noValidate>
+      <input type="hidden" name="employeeId" value={employee.id} />
+      <SectionCard title="Login" icon={KeyRound}>
+        <p className="text-sm text-muted-foreground">
+          {employee.isActive
+            ? "This employee has no login, so they cannot sign in. Add one below."
+            : "This employee has no login and is switched off. Switch them on and save before adding a login."}
+        </p>
+        {employee.isActive ? (
+          <FieldGroup>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <FieldText
+                name="username" label="Username" errors={errors} defaultValue={values?.username ?? ""} required
+                description="3 to 30 letters, numbers, dots, dashes or underscores. It cannot be changed later."
+              />
+              <Field data-invalid={Boolean(errors?.role)}>
+                <FieldLabel htmlFor="loginRole">Role<span className="text-destructive"> *</span></FieldLabel>
+                <SelectField
+                  id="loginRole" name="role" defaultValue={values?.role ?? ""} invalid={Boolean(errors?.role)}
+                  placeholder="Choose a role"
+                  options={ROLE_VALUES.map((role) => ({ value: role, label: ROLE_LABELS[role], description: ROLE_HELP[role] }))}
+                />
+                <FieldError errors={errors?.role?.map((message) => ({ message }))} />
+              </Field>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              A temporary password is generated and shown once. The employee must choose their own when they first sign in.
+            </p>
+            {state && !state.ok && !errors ? (
+              <p role="alert" className="text-sm text-destructive">{state.error}</p>
+            ) : null}
+            <div>
+              <Button type="submit" disabled={pending}>
+                {pending ? <Spinner /> : <KeyRound />}
+                {pending ? "Creating…" : "Create login"}
+              </Button>
+            </div>
+          </FieldGroup>
+        ) : null}
+      </SectionCard>
     </form>
   )
 }

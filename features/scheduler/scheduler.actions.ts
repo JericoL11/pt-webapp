@@ -6,7 +6,7 @@ import type { ActionResult, Saved } from "@/lib/action-result"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
-import { getCalendarTasks, type TaskRow } from "./scheduler.queries"
+import { getAvailability, getCalendarTasks, type Availability, type TaskRow } from "./scheduler.queries"
 import { cancelReasonSchema, createTaskSchema, orderOf, updateTaskSchema } from "./scheduler.schema"
 import { timeLabel } from "./week"
 
@@ -222,4 +222,11 @@ export async function loadCalendarTasks(input: z.input<typeof loadSchema>): Prom
   const { from, to, employeeId, position } = parsed.data
   const { tasks, truncated } = await getCalendarTasks(from, to, { employeeId, position })
   return { ok: true, tasks, truncated }
+}
+
+/** Who is open for scheduling on a day (the repair order form shows it next to the date). A read the browser calls, so it checks the role itself. */
+export async function loadAvailability(date: string): Promise<{ ok: true; availability: Availability } | { ok: false }> {
+  await requireRole(rolesFor("scheduler.assign"))
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false }
+  return { ok: true, availability: await getAvailability(date) }
 }

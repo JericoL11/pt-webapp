@@ -57,3 +57,17 @@ export type RegisteredEmployee = {
   /** Shown once to the Admin, never stored. Null when no login was created. */
   temporaryPassword: string | null
 }
+
+/** Adding a login to an employee who was registered without one. */
+export const addLoginSchema = z.object({
+  employeeId: z.uuid(),
+  username: z.string().trim().regex(USERNAME_PATTERN, "Use 3 to 30 letters, numbers, dots, dashes or underscores."),
+  role: z.enum(ROLE_VALUES, { error: "Choose a role." }),
+})
+
+/** What the Login section shows after a successful save. */
+export type AddedLogin = {
+  username: string
+  /** Shown once to the Admin, never stored. */
+  temporaryPassword: string
+}

@@ -29,6 +29,7 @@ async function EditRepairOrderContent({ params }: PageProps<"/repair-orders/[id]
         order={order}
         options={options}
         canSeeCosts={can(user.role, "repairOrders.costs")}
+        showAvailability={can(user.role, "scheduler.assign")}
         defaultDate={order.roDate}
         cancelHref={`/repair-orders/${order.id}`}
       />

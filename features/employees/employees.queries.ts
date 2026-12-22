@@ -3,14 +3,18 @@ import { requireRole } from "@/lib/dal/user"
 import { rolesFor, type AppRole } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
 import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { POSITION_LABELS, type FieldPosition } from "@/features/mechanics/mechanics.schema"
 
-// The shop has tens of office employees, not thousands: read once, then filter and cut to the requested size.
+// The shop has tens of employees, not hundreds: read once, then filter and cut to the requested size.
 const MAX_ROWS = LIST_MAX_ROWS
 
 export type EmployeeRow = {
   id: string
   employeeNo: string
   fullName: string
+  /** Office people sign in; field people (mechanics and helpers) never do. */
+  type: "office" | "field"
+  /** Job title for office staff, position for mechanics and helpers. */
   jobTitle: string | null
   phone: string | null
   email: string | null
@@ -19,7 +23,7 @@ export type EmployeeRow = {
   login: { username: string; role: AppRole; isActive: boolean; mustChangePassword: boolean } | null
 }
 
-export type EmployeeFilters = { q?: string; status?: "active" | "inactive"; limit?: number }
+export type EmployeeFilters = { q?: string; status?: "active" | "inactive"; type?: "office" | "field"; limit?: number }
 
 type ProfileEmbed = { username: string; role: AppRole; is_active: boolean; must_change_password: boolean }
 
@@ -27,18 +31,18 @@ function one<T>(value: T | T[] | null): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : value
 }
 
-/** Office employees (the people who work in the office), with their login if they have one. */
-export async function listOfficeEmployees(filters: EmployeeFilters) {
+/** Every employee: office staff with their login if they have one, and the field staff (mechanics and helpers). */
+export async function listEmployees(filters: EmployeeFilters) {
   await requireRole(rolesFor("employees.office.manage"))
   const supabase = await createClient()
 
   const { data, error } = await supabase
     .from("employees")
     .select(
-      "id, employee_no, first_name, last_name, job_title, phone, email, is_active, account_type, profile:profiles!profiles_employee_id_fkey(username, role, is_active, must_change_password)"
+      "id, employee_no, employee_type, field_position, first_name, last_name, job_title, phone, email, is_active, account_type, profile:profiles!profiles_employee_id_fkey(username, role, is_active, must_change_password)"
     )
-    .eq("employee_type", "office")
     .is("deleted_at", null)
+    .order("employee_type", { ascending: false })
     .order("employee_no")
     .limit(MAX_ROWS)
   if (error) throw new Error(`Could not load employees: ${error.message}`)
@@ -49,7 +53,8 @@ export async function listOfficeEmployees(filters: EmployeeFilters) {
       id: e.id,
       employeeNo: e.employee_no,
       fullName: `${e.first_name} ${e.last_name}`.trim(),
-      jobTitle: e.job_title,
+      type: e.employee_type,
+      jobTitle: e.employee_type === "field" && e.field_position ? POSITION_LABELS[e.field_position as FieldPosition] : e.job_title,
       phone: e.phone,
       email: e.email,
       isActive: e.is_active,
@@ -66,6 +71,7 @@ export async function listOfficeEmployees(filters: EmployeeFilters) {
       [r.employeeNo, r.fullName, r.jobTitle, r.email, r.phone, r.login?.username].some((v) => v?.toLowerCase().includes(q))
     )
   }
+  if (filters.type) rows = rows.filter((r) => r.type === filters.type)
   if (filters.status === "active") rows = rows.filter((r) => r.isActive)
   if (filters.status === "inactive") rows = rows.filter((r) => !r.isActive)
 
@@ -96,7 +102,7 @@ export async function getOfficeEmployee(id: string): Promise<EmployeeDetails | n
   const { data, error } = await supabase
     .from("employees")
     .select(
-      "id, employee_no, first_name, last_name, job_title, phone, email, hire_date, daily_rate, is_active, account_type, profile:profiles!profiles_employee_id_fkey(username)"
+      "id, employee_no, employee_type, field_position, first_name, last_name, job_title, phone, email, hire_date, daily_rate, is_active, account_type, profile:profiles!profiles_employee_id_fkey(username)"
     )
     .eq("id", id)
     .eq("employee_type", "office")

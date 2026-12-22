@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import dayjs from "dayjs"
+import { CalendarClock, Wrench } from "lucide-react"
 import { IlamyCalendar, type CalendarEvent, type CellInfo, type EventFormProps, type IlamyCalendarApi } from "@ilamy/calendar"
 import { toast } from "sonner"
 import { SelectField } from "@/components/layout/select-field"
@@ -21,6 +22,28 @@ const STATUS_COLORS: Record<TaskRow["status"], { backgroundColor: string; color:
   cancelled: { backgroundColor: "var(--status-cancelled)", color: "var(--status-cancelled-foreground)" },
 }
 
+/** What a task is for, from whether it belongs to a repair order. Each kind has its own icon and color, the same in every view. */
+type Kind = "repair_order" | "other"
+const KINDS: Record<Kind, { label: string; icon: typeof Wrench; color: string }> = {
+  repair_order: { label: "Repair order", icon: Wrench, color: "var(--chart-2)" },
+  other: { label: "Simple schedule or appointment", icon: CalendarClock, color: "var(--chart-4)" },
+}
+
+/** The icon chip in front of a task's title: white, so it reads on the pending, completed and cancelled colors alike. */
+function KindIcon({ kind, className }: { kind: Kind; className?: string }) {
+  const { label, icon: Icon, color } = KINDS[kind]
+  return (
+    <span
+      data-kind={kind} title={label}
+      className={`inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-white ${className ?? ""}`}
+      style={{ color }}
+    >
+      <Icon className="size-3" aria-hidden />
+      <span className="sr-only">{label}: </span>
+    </span>
+  )
+}
+
 /** A task as a calendar event. A task with no time is an all-day event. Dates are the shop's wall-clock time, never converted. */
 function toEvent(t: TaskRow, who: string): CalendarEvent {
   const timed = Boolean(t.startTime)
@@ -28,10 +51,50 @@ function toEvent(t: TaskRow, who: string): CalendarEvent {
   const end = timed ? dayjs(`${t.taskDate}T${hhmm(t.endTime ?? t.startTime!)}`).add(t.endTime ? 0 : 1, "hour") : start
   return {
     id: t.id, title: `${who}: ${t.title}`, start, end, allDay: !timed,
+    data: { kind: (t.repairOrderId ? "repair_order" : "other") satisfies Kind },
     ...STATUS_COLORS[t.status],
     // Only a pending task can be moved: the database refuses anything else.
     editable: t.status === "pending",
   }
+}
+
+/**
+ * The Year view draws each event as a bare 3px dot, with no way to style it per event. This colors each dot of a day by the kind of
+ * task (repair order yellow, appointment green, repair orders first) and names them in the day's title, so the kinds can be told
+ * apart in every view. It only sets styles on the library's dots, so if the library changes its markup the dots stay as they were.
+ */
+function useYearDots(box: React.RefObject<HTMLDivElement | null>, tasks: TaskRow[]) {
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const byDay = new Map<string, Kind[]>()
+    for (const t of tasks) byDay.set(t.taskDate, [...(byDay.get(t.taskDate) ?? []), t.repairOrderId ? "repair_order" : "other"])
+    for (const kinds of byDay.values()) kinds.sort((a, b) => (a === b ? 0 : a === "repair_order" ? -1 : 1))
+
+    let frame = 0
+    const paint = () => {
+      for (const cell of el.querySelectorAll<HTMLElement>('[data-testid^="year-day-"]')) {
+        const kinds = byDay.get(cell.dataset.testid!.slice(-10))
+        if (!kinds) continue
+        const dots = cell.querySelectorAll<HTMLElement>(":scope > div > span")
+        dots.forEach((dot, i) => {
+          const kind = kinds[i]
+          if (!kind) return
+          // A white ring keeps a navy dot visible on today's navy circle.
+          Object.assign(dot.style, { backgroundColor: KINDS[kind].color, width: "5px", height: "5px", boxShadow: "0 0 0 1px #fff" })
+        })
+        const repairOrders = kinds.filter((k) => k === "repair_order").length
+        const others = kinds.length - repairOrders
+        cell.title = [repairOrders ? `${repairOrders} repair order${repairOrders === 1 ? "" : "s"}` : "", others ? `${others} ${others === 1 ? "appointment" : "appointments"}` : ""].filter(Boolean).join(", ")
+      }
+    }
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paint) }
+    paint()
+    // Only added or removed elements are watched (not attributes), so painting never triggers itself.
+    const observer = new MutationObserver(schedule)
+    observer.observe(el, { childList: true, subtree: true })
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
+  }, [box, tasks])
 }
 
 /** The library's own "New" button opens its event form. We use our Add task window instead, so this form only forwards there. */
@@ -67,6 +130,8 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
   const router = useRouter()
   const api = useRef<IlamyCalendarApi>(null)
   const [tasks, setTasks] = useState(initialTasks)
+  const box = useRef<HTMLDivElement>(null)
+  useYearDots(box, tasks)
   const [truncated, setTruncated] = useState(initialTruncated)
   const [busy, setBusy] = useState(false)
   const [employeeId, setEmployeeId] = useState("")
@@ -153,8 +218,18 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
           options={people.map((p) => ({ value: p.id, label: p.name, description: p.employeeNo }))}
         />
       </div>
+      <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground" aria-label="Key">
+        {(Object.keys(KINDS) as Kind[]).map((kind) => (
+          <li key={kind} className="flex items-center gap-2">
+            <span className="inline-flex size-5 items-center justify-center rounded-full border bg-white" style={{ color: KINDS[kind].color }}>
+              {(() => { const Icon = KINDS[kind].icon; return <Icon className="size-3.5" aria-hidden /> })()}
+            </span>
+            {KINDS[kind].label}
+          </li>
+        ))}
+      </ul>
       {/* The day view is wide (every hour is a column), so it scrolls sideways inside this box and never widens the page. */}
-      <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-md border [contain:inline-size]" aria-busy={busy}>
+      <div ref={box} className="w-full min-w-0 max-w-full overflow-x-auto rounded-md border [contain:inline-size]" aria-busy={busy}>
         <div className="h-[720px] min-w-[720px]">
           <IlamyCalendar
             ref={api}
@@ -167,6 +242,12 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
             onEventUpdate={onEventUpdate}
             onCellClick={onCellClick}
             renderEventForm={(props) => <OpenAddWindow {...props} go={() => router.push(addHref(initialDate))} />}
+            renderEvent={(event) => (
+              <span className="flex min-w-0 items-center gap-1">
+                <KindIcon kind={event.data?.kind === "repair_order" ? "repair_order" : "other"} />
+                <span className="truncate">{event.title}</span>
+              </span>
+            )}
             hideExportButton
             eventAllow={(_drop, dragged) => dragged.editable !== false}
           />

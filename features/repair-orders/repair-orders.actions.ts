@@ -57,7 +57,16 @@ type OrderInsert = Database["public"]["Tables"]["repair_orders"]["Insert"]
 export async function createRepairOrder(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
   const user = await requireRole(rolesFor("repairOrders.edit"))
   const canSeeCosts = can(user.role, "repairOrders.costs")
-  const values = orderValues(formData)
+  const values: Record<string, string> = orderValues(formData)
+
+  // Mechanics ticked beside the form are scheduled on the order's date when it is saved (back office only).
+  const mechanicIds = formData.getAll("mechanicIds").map(String)
+  values.mechanicIds = mechanicIds.join(",")
+  const idsOk = z.array(z.uuid()).max(50).safeParse(mechanicIds)
+  if (!idsOk.success) return { ok: false, error: "Check the mechanics you chose.", values }
+  if (mechanicIds.length > 0 && !can(user.role, "scheduler.assign")) {
+    return { ok: false, error: "You are not allowed to schedule mechanics. Save the order without them.", values }
+  }
 
   const parsed = parseOrder(values, canSeeCosts)
   if (!parsed.success) return invalid(parsed.error, values)
@@ -84,7 +93,21 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
   if (error) return dbProblem(error, "repair order", values)
 
   revalidatePath("/repair-orders")
-  return { ok: true, data: { message: `${data.ro_no} was added.`, next: `/repair-orders/${data.id}` } }
+  if (mechanicIds.length === 0) return { ok: true, data: { message: `${data.ro_no} was added.`, next: `/repair-orders/${data.id}` } }
+
+  // One all-day task per mechanic on the order's date, tied to the order. Times and notes can be set later by editing the task.
+  const title = (input.reportedProblem ?? "").split("\n")[0].trim().slice(0, 120) || "Work on the repair order"
+  const scheduled = await supabase
+    .from("schedule_tasks")
+    .insert(mechanicIds.map((employee_id) => ({ employee_id, task_date: input.roDate, repair_order_id: data.id, title })))
+    .select("id")
+  revalidatePath("/scheduler", "layout")
+  if (scheduled.error) {
+    console.error(`repair order tasks save failed: ${scheduled.error.code ?? "unknown"}.`)
+    return { ok: true, data: { message: `${data.ro_no} was added, but the mechanics could not be scheduled. Open it and use Add task.`, next: `/repair-orders/${data.id}` } }
+  }
+  const n = scheduled.data.length
+  return { ok: true, data: { message: `${data.ro_no} was added and ${n} ${n === 1 ? "mechanic was" : "mechanics were"} scheduled.`, next: `/repair-orders/${data.id}` } }
 }
 
 export async function updateRepairOrder(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {

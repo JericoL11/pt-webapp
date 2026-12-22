@@ -9,8 +9,10 @@ import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
 import { createAuthLogin, deleteAuthLogin, setAuthBanned } from "@/features/users/user-admin"
 import {
+  addLoginSchema,
   registerEmployeeSchema,
   updateEmployeeSchema,
+  type AddedLogin,
   type RegisteredEmployee,
 } from "./employees.schema"
 
@@ -195,4 +197,58 @@ export async function updateEmployee(
   revalidatePath("/admin/employees")
   revalidatePath("/admin/users")
   return { ok: true, data: { message: `${input.firstName} ${input.lastName} was updated.`, next: "/admin/employees" } }
+}
+
+/** Gives a registered office employee a login. Admin only; the temporary password is shown once. */
+export async function addEmployeeLogin(
+  _prev: ActionResult<AddedLogin> | null,
+  formData: FormData
+): Promise<ActionResult<AddedLogin>> {
+  await requireRole(rolesFor("employees.office.manage"))
+  const values = { username: String(formData.get("username") ?? ""), role: String(formData.get("role") ?? "") }
+
+  const parsed = addLoginSchema.safeParse({ employeeId: formData.get("employeeId"), ...values })
+  if (!parsed.success) {
+    return { ok: false, error: "Check the fields below.", fieldErrors: z.flattenError(parsed.error).fieldErrors, values }
+  }
+  const input = parsed.data
+
+  // The employee must exist, be an active office employee and have no login yet (RLS applies: Admin only).
+  const supabase = await createClient()
+  const { data: employee, error: findError } = await supabase
+    .from("employees")
+    .select("id, is_active, profile:profiles!profiles_employee_id_fkey(id)")
+    .eq("id", input.employeeId)
+    .eq("employee_type", "office")
+    .is("deleted_at", null)
+    .maybeSingle()
+  if (findError || !employee) return { ok: false, error: "Employee not found.", values }
+  if (!employee.is_active) return { ok: false, error: "Switch the employee on before giving them a login.", values }
+  const existing = Array.isArray(employee.profile) ? employee.profile[0] : employee.profile
+  if (existing) return { ok: false, error: "This employee already has a login. Manage it under Users & roles.", values }
+
+  const temporaryPassword = generateTemporaryPassword()
+  const created = await createAuthLogin(input.username, temporaryPassword)
+  if (!created.ok) {
+    return created.taken
+      ? { ok: false, error: "Check the fields below.", fieldErrors: { username: ["That username is already taken."] }, values }
+      : { ok: false, error: "The login could not be created. Try again.", values }
+  }
+
+  const { error } = await supabase.from("profiles").insert({
+    id: created.userId,
+    employee_id: input.employeeId,
+    username: input.username,
+    role: input.role,
+    must_change_password: true,
+  })
+  if (error) {
+    // Nothing was saved in the database; do not leave a login behind.
+    await deleteAuthLogin(created.userId)
+    return dbProblem(error, values)
+  }
+
+  revalidatePath("/admin/employees")
+  revalidatePath("/admin/users")
+  return { ok: true, data: { username: input.username, temporaryPassword } }
 }

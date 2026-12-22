@@ -5,7 +5,7 @@ import { z } from "zod"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
-import { EditEmployeeForm } from "@/features/employees/components/employee-form"
+import { EditEmployeeForm, EmployeeLoginSection } from "@/features/employees/components/employee-form"
 import { getOfficeEmployee } from "@/features/employees/employees.queries"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
@@ -22,7 +22,10 @@ async function EditContent({ params }: PageProps<"/admin/employees/[id]/edit">) 
     <>
       <PageBreadcrumb items={[{ label: "Employees", href: "/admin/employees" }, { label: `${employee.firstName} ${employee.lastName}` }]} />
       <PageHeader title={`${employee.firstName} ${employee.lastName}`} description="Edit the employee's details." />
-      <EditEmployeeForm employee={employee} />
+      <div className="max-w-2xl space-y-6">
+        <EditEmployeeForm employee={employee} />
+        <EmployeeLoginSection employee={employee} />
+      </div>
     </>
   )
 }

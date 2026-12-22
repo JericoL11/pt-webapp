@@ -73,7 +73,7 @@ paths:
 
 - `app_role`: `admin`, `manager`, `service_admin`, `staff`, stored on `profiles.role`; `public.auth_role()` returns
   the caller's role, or null when the profile is inactive.
-- Admin passes every policy. Only Admin creates logins and edits roles. Admin and Service Admin manage field
+- Admin passes every policy. Only Admin creates logins and edits roles. A login is made when an office employee is registered, or later from the employee's edit page ("Login" section, `addEmployeeLogin`) if they were registered without one. Admin and Service Admin manage field
   employees (mechanics, helpers) and the customer VIP flag. Staff never see reports or margins.
 - `employees.account_type` is `user` (a real person) or `system` (a login for running the app, such as the Admin or a test account;
   office employees only). A system account is never scheduled: the trigger `b_guard_task_employee` refuses a task for one, and

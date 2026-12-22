@@ -230,3 +230,37 @@ export async function countPendingTasks(repairOrderId: string): Promise<number> 
   if (error) throw new Error(`Could not load the tasks: ${error.message}`)
   return count ?? 0
 }
+
+export type AvailablePerson = { id: string; employeeNo: string; name: string; position: string }
+export type Availability = { date: string; available: AvailablePerson[]; busy: (AvailablePerson & { tasks: number })[] }
+
+const POSITION_LABELS: Record<string, string> = { mechanic: "Mechanic", senior_mechanic: "Senior mechanic", helper: "Helper" }
+
+/**
+ * Who is open for scheduling on a day: every active mechanic and helper (real people, never system accounts) with no task that day
+ * is available; the others are listed with how many tasks they already have (cancelled tasks do not count). Back office only,
+ * because Staff cannot see other people's tasks, so they could not know who is busy.
+ */
+export async function getAvailability(date: string): Promise<Availability> {
+  await requireRole(rolesFor("scheduler.assign"))
+  const supabase = await createClient()
+  const [people, tasks] = await Promise.all([
+    supabase
+      .from("employees").select("id, employee_no, first_name, last_name, field_position")
+      .eq("employee_type", "field").eq("account_type", "user").eq("is_active", true).is("deleted_at", null)
+      .order("employee_no").limit(MAX_EMPLOYEES),
+    readPages(() => supabase.from("schedule_tasks").select("*").eq("task_date", date).neq("status", "cancelled").is("deleted_at", null).order("id")),
+  ])
+  if (people.error) throw new Error(`Could not load who is available: ${people.error.message}`)
+
+  const count = new Map<string, number>()
+  for (const t of tasks) count.set(t.employee_id, (count.get(t.employee_id) ?? 0) + 1)
+  const all = people.data.map((e) => ({
+    id: e.id, employeeNo: e.employee_no, name: fullName(e), position: POSITION_LABELS[e.field_position ?? ""] ?? "Mechanic",
+  }))
+  return {
+    date,
+    available: all.filter((e) => !count.has(e.id)),
+    busy: all.filter((e) => count.has(e.id)).map((e) => ({ ...e, tasks: count.get(e.id)! })),
+  }
+}
