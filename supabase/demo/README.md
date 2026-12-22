@@ -3,6 +3,10 @@
 Fake customers, mechanics, repair orders, payments, expenses and tasks, so the Reports page, its charts and the Excel exports have
 something to show. **Not a migration** and never run automatically. Every demo row is tagged and can be removed with one command.
 
+**Use it on the local Docker database. Never on a live database** (one with real users or the client's real data): it would show up
+in their reports, totals, lists and the scheduler, and while it runs it briefly blocks writes to those tables. The cloud project is
+fine only while it is still a development database with no real data, and then only after a backup.
+
 | File | What it does |
 |---|---|
 | `seed-demo-data.sql` | Adds the demo data. If it is already there it changes nothing. |
@@ -19,7 +23,7 @@ npx supabase db query -f supabase/demo/demo-data-status.sql
 npx supabase db query -f supabase/demo/remove-demo-data.sql
 ```
 
-Cloud project: take a backup first (see `.claude/rules/supabase.md`), then add `--remote --yes` to each command.
+Cloud project (only while it is a development database): take a backup first (see `.claude/rules/supabase.md`), then add `--remote --yes` to each command. Remove the demo data before the client's real data goes in.
 
 ## What it adds (dates are relative to the day you run it)
 
