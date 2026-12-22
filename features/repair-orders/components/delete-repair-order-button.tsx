@@ -40,7 +40,7 @@ export function DeleteRepairOrderButton({ id, roNo }: { id: string; roNo: string
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {roNo}?</AlertDialogTitle>
           <AlertDialogDescription>
-            It disappears from the Repair orders list. Its payments and the history stay in the records, and its pending scheduled tasks are cancelled. To keep it on file instead, cancel it.
+            It disappears from the Repair orders list. Its payments and the history stay in the records, and its expenses and scheduled tasks are removed too. To keep it on file instead, cancel it.
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}

@@ -122,9 +122,11 @@ select lives_ok($$ select public.transition_status('repair_order', 'b8000000-000
 select throws_ok($$ update public.payments set deleted_at = now() where id = 'b9000000-0000-0000-0000-000000000001' $$,
   '23514', null, 'a payment on a completed order cannot be deleted');
 
-select lives_ok($$ select public.transition_status('repair_order', 'b8000000-0000-0000-0000-000000000004', 'pending') $$, 'a Manager reopens the order');
-select lives_ok($$ update public.payments set deleted_at = now() where id = 'b9000000-0000-0000-0000-000000000001' $$,
-  'after reopening, the payment can be deleted again');
+select throws_ok($$ select public.transition_status('repair_order', 'b8000000-0000-0000-0000-000000000004', 'pending') $$,
+  '23514', 'A completed or cancelled repair order cannot be reopened', 'a Manager cannot reopen a completed order');
+select is((select status::text from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000004'), 'completed', 'it stays completed');
+select throws_ok($$ update public.payments set deleted_at = now() where id = 'b9000000-0000-0000-0000-000000000001' $$,
+  '23514', null, 'so its payment stays locked for good');
 select ro_tests.act_as('b5000000-0000-0000-0000-000000000001');
 
 -- 7. The sequence is not readable by users

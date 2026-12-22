@@ -63,8 +63,8 @@ select throws_ok($$ select public.transition_status('repair_order', 'db000000-00
 select lives_ok($$ select public.transition_status('schedule_task', 'dc000000-0000-0000-0000-000000000002', 'cancelled', 'No longer needed') $$, 'the Manager cancels the other task');
 select lives_ok($$ select public.transition_status('repair_order', 'db000000-0000-0000-0000-000000000002', 'completed') $$, 'every task settled: order 2 can be completed');
 
--- 3. Reopening an order does not touch its tasks
-select lives_ok($$ select public.transition_status('repair_order', 'db000000-0000-0000-0000-000000000002', 'pending') $$, 'order 2 is reopened');
+-- 3. A completed order cannot be reopened, so its tasks stay as they are
+select throws_ok($$ select public.transition_status('repair_order', 'db000000-0000-0000-0000-000000000002', 'pending') $$, '23514', null, 'order 2 cannot be reopened');
 select is((select status::text from public.schedule_tasks where id = 'dc000000-0000-0000-0000-000000000003'), 'completed', 'its completed task stays completed');
 select is((select status::text from public.schedule_tasks where id = 'dc000000-0000-0000-0000-000000000002'), 'cancelled', 'and its cancelled task stays cancelled');
 

@@ -16,10 +16,18 @@ type Person = { id: string; employeeNo: string; name: string }
 type Range = { from: string; to: string }
 
 /** The same colors as `StatusBadge` (design tokens, never a hex here), so a task reads the same on the calendar and in a list. */
-const STATUS_COLORS: Record<TaskRow["status"], { backgroundColor: string; color: string }> = {
+// The look of a task by status: the design system's own status tokens, never a hex, the same colors as `StatusBadge`. Because the
+// calendar draws events through `renderEvent` below, the library paints no background of its own, so the renderer applies this style.
+// The same colors go to the library as Tailwind classes (it reads them as class names) for the ghost shown while a task is dragged.
+const STATUS_STYLE: Record<TaskRow["status"], { backgroundColor: string; color: string }> = {
   pending: { backgroundColor: "var(--status-pending)", color: "var(--status-pending-foreground)" },
   completed: { backgroundColor: "var(--status-completed)", color: "var(--status-completed-foreground)" },
   cancelled: { backgroundColor: "var(--status-cancelled)", color: "var(--status-cancelled-foreground)" },
+}
+const STATUS_COLORS: Record<TaskRow["status"], { backgroundColor: string; color: string }> = {
+  pending: { backgroundColor: "bg-[var(--status-pending)]", color: "text-[var(--status-pending-foreground)]" },
+  completed: { backgroundColor: "bg-[var(--status-completed)]", color: "text-[var(--status-completed-foreground)]" },
+  cancelled: { backgroundColor: "bg-[var(--status-cancelled)]", color: "text-[var(--status-cancelled-foreground)]" },
 }
 
 /** What a task is for, from whether it belongs to a repair order. Each kind has its own icon and color, the same in every view. */
@@ -51,7 +59,7 @@ function toEvent(t: TaskRow, who: string): CalendarEvent {
   const end = timed ? dayjs(`${t.taskDate}T${hhmm(t.endTime ?? t.startTime!)}`).add(t.endTime ? 0 : 1, "hour") : start
   return {
     id: t.id, title: `${who}: ${t.title}`, start, end, allDay: !timed,
-    data: { kind: (t.repairOrderId ? "repair_order" : "other") satisfies Kind },
+    data: { kind: (t.repairOrderId ? "repair_order" : "other") satisfies Kind, status: t.status },
     ...STATUS_COLORS[t.status],
     // Only a pending task can be moved: the database refuses anything else.
     editable: t.status === "pending",
@@ -242,12 +250,16 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
             onEventUpdate={onEventUpdate}
             onCellClick={onCellClick}
             renderEventForm={(props) => <OpenAddWindow {...props} go={() => router.push(addHref(initialDate))} />}
-            renderEvent={(event) => (
-              <span className="flex min-w-0 items-center gap-1">
-                <KindIcon kind={event.data?.kind === "repair_order" ? "repair_order" : "other"} />
-                <span className="truncate">{event.title}</span>
-              </span>
-            )}
+            renderEvent={(event) => {
+              const status = (event.data?.status as TaskRow["status"] | undefined) ?? "pending"
+              return (
+                <span className="flex h-full w-full min-w-0 items-center gap-1 rounded-sm px-1" style={STATUS_STYLE[status]} data-status={status}>
+                  <KindIcon kind={event.data?.kind === "repair_order" ? "repair_order" : "other"} />
+                  {/* A cancelled task is also struck through, so the status never depends on color alone. */}
+                  <span className={status === "cancelled" ? "truncate line-through" : "truncate"}>{event.title}</span>
+                </span>
+              )
+            }}
             hideExportButton
             eventAllow={(_drop, dragged) => dragged.editable !== false}
           />

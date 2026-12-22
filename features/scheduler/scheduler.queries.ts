@@ -264,3 +264,14 @@ export async function getAvailability(date: string): Promise<Availability> {
     busy: all.filter((e) => count.has(e.id)).map((e) => ({ ...e, tasks: count.get(e.id)! })),
   }
 }
+
+/**
+ * The people who already have a task on a day (cancelled tasks do not count), for the Add task window: only the others are offered.
+ * Back office only, like the availability panel.
+ */
+export async function getBusyEmployeeIds(date: string): Promise<string[]> {
+  await requireRole(rolesFor("scheduler.assign"))
+  const supabase = await createClient()
+  const tasks = await readPages(() => supabase.from("schedule_tasks").select("*").eq("task_date", date).neq("status", "cancelled").is("deleted_at", null).order("id"))
+  return [...new Set(tasks.map((t) => t.employee_id))]
+}

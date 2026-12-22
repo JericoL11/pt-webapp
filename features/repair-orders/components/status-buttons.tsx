@@ -9,9 +9,9 @@ import { changeRepairOrderStatus } from "@/features/repair-orders/repair-orders.
 import { formatMoney } from "@/lib/format"
 
 const BODIES: WorkflowBodies = {
-  completed: "The order is locked: its details and payments can no longer be changed. A Manager can reopen it if something needs fixing.",
-  cancelled: "The order stays on file but is locked, no more payments can be added, and its pending scheduled tasks are cancelled too. A Manager can reopen it, but its tasks stay cancelled.",
-  pending: "The order goes back to pending, so its details can be edited again.",
+  completed: "The order is locked for good: its details and payments can no longer be changed, and it cannot be reopened.",
+  cancelled: "The order stays on file but is locked for good: no more payments can be added, its pending scheduled tasks are cancelled too, and it cannot be reopened.",
+  pending: "A completed or cancelled order cannot be reopened.",
 }
 
 /**
@@ -38,7 +38,7 @@ export function StatusButtons({
 
   return (
     <WorkflowButtons
-      id={id} label={roNo} noun="order" status={status} canComplete={canComplete} canCancel={canCancel} bodies={BODIES}
+      id={id} label={roNo} noun="order" status={status} canComplete={canComplete} canCancel={canCancel} canReopen={false} bodies={BODIES}
       changeStatus={(to, reason) => changeRepairOrderStatus(id, to, reason)}
       completeBlocked={reason ? (
         <IconTooltip label={`First ${reason}`}>

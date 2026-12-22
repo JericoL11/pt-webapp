@@ -141,7 +141,7 @@ export async function updateRepairOrder(_prev: ActionResult<Saved> | null, formD
   // The database only lets a pending order be edited, so a completed or cancelled one returns no row here.
   const { data, error } = await supabase.from("repair_orders").update(row).eq("id", id.data).is("deleted_at", null).select("id, ro_no")
   if (error) return dbProblem(error, "repair order", values)
-  if (!data?.length) return { ok: false, error: "This repair order can no longer be edited. Reopen it first.", values }
+  if (!data?.length) return { ok: false, error: "This repair order is completed or cancelled, so it can no longer be edited.", values }
   const roNo = data[0].ro_no
 
   revalidatePath("/repair-orders")
@@ -167,18 +167,21 @@ export async function deleteRepairOrder(rawId: string): Promise<ActionResult<Sav
   if (!data?.length) return { ok: false, error: "Only a pending repair order can be deleted." }
 
   revalidatePath("/repair-orders")
-  // Cancelling or deleting an order cancels its pending tasks, so the Scheduler changes too.
+  // Cancelling or deleting an order cancels its pending tasks, so the Scheduler changes too; deleting also removes its expenses.
   revalidatePath("/scheduler", "layout")
+  revalidatePath("/expenses")
   return { ok: true, data: { message: "The repair order was deleted.", next: "/repair-orders" } }
 }
 
-/** Complete, cancel (with a reason) or reopen, always through the database's workflow function. */
+/** Complete or cancel (with a reason), always through the database's workflow function. A finished order is never reopened. */
 export async function changeRepairOrderStatus(
   rawId: string,
   to: "completed" | "cancelled" | "pending",
   reason?: string
 ): Promise<ActionResult<Saved>> {
   await requireRole(rolesFor(to === "completed" ? "repairOrders.complete" : "repairOrders.cancel"))
+  // A finished order stays finished (the database refuses it too).
+  if (to === "pending") return { ok: false, error: "A completed or cancelled repair order cannot be reopened." }
 
   const id = z.uuid().safeParse(rawId)
   if (!id.success) return { ok: false, error: "Repair order not found." }
@@ -207,7 +210,7 @@ export async function changeRepairOrderStatus(
   // Cancelling or deleting an order cancels its pending tasks, so the Scheduler changes too.
   revalidatePath("/scheduler", "layout")
   revalidatePath(`/repair-orders/${id.data}`)
-  const message = to === "completed" ? "The repair order was completed." : to === "cancelled" ? "The repair order was cancelled." : "The repair order was reopened."
+  const message = to === "completed" ? "The repair order was completed." : "The repair order was cancelled."
   return { ok: true, data: { message } }
 }
 
@@ -257,7 +260,7 @@ export async function deletePayment(rawId: string): Promise<ActionResult<Saved>>
     .is("deleted_at", null)
     .select("repair_order_id")
   if (error) {
-    if (error.code === "23514") return { ok: false, error: "Payments cannot be deleted after the repair order is completed. Reopen it first." }
+    if (error.code === "23514") return { ok: false, error: "Payments cannot be deleted after the repair order is completed." }
     return dbProblem(error, "payment", {})
   }
   if (!data?.length) return { ok: false, error: "Payment not found, or its repair order is cancelled." }

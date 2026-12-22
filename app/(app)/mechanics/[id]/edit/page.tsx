@@ -7,17 +7,19 @@ import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { RecordTabs } from "@/components/layout/record-tabs"
 import { RecordHistory } from "@/features/audit/record-history"
+import { EmployeeLoginSection } from "@/features/employees/components/employee-form"
 import { DeleteMechanicButton } from "@/features/mechanics/components/delete-mechanic-button"
 import { MechanicForm } from "@/features/mechanics/components/mechanic-form"
+import { suggestedUsernameFor } from "@/features/employees/employees.queries"
 import { getMechanic } from "@/features/mechanics/mechanics.queries"
-import { rolesFor } from "@/lib/dal/permissions"
+import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { oneOf } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Edit mechanic" }
 
 async function EditMechanicContent({ params, searchParams }: PageProps<"/mechanics/[id]/edit">) {
-  await requireRole(rolesFor("mechanics.manage"))
+  const user = await requireRole(rolesFor("mechanics.manage"))
   const id = z.uuid().safeParse((await params).id)
   if (!id.success) notFound()
   const mechanic = await getMechanic(id.data)
@@ -46,7 +48,10 @@ async function EditMechanicContent({ params, searchParams }: PageProps<"/mechani
           <RecordHistory tableName="employees" recordId={mechanic.id} />
         </Suspense>
       ) : (
-        <MechanicForm mechanic={mechanic} />
+        <div className="max-w-2xl space-y-6">
+          <MechanicForm mechanic={mechanic} />
+          {can(user.role, "employees.office.manage") ? <EmployeeLoginSection employee={{ ...mechanic, suggestedUsername: mechanic.username ? "" : await suggestedUsernameFor(mechanic.firstName, mechanic.employeeNo) }} roles={["staff"]} /> : null}
+        </div>
       )}
     </>
   )

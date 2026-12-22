@@ -6,6 +6,7 @@ import type { ActionResult, Saved } from "@/lib/action-result"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
+import { setAuthBanned } from "@/features/users/user-admin"
 import { createMechanicSchema, updateMechanicSchema } from "./mechanics.schema"
 
 const TEXT_FIELDS = ["firstName", "lastName", "position", "phone", "email", "hireDate", "dailyRate"] as const
@@ -27,6 +28,17 @@ function dbProblem(error: DbError, values: Record<string, string>): ActionResult
   if (error.code === "42501") return { ok: false, error: "You are not allowed to do this.", values }
   console.error(`Mechanic save failed: ${error.code ?? "unknown"}.`)
   return { ok: false, error: "The mechanic could not be saved. Try again.", values }
+}
+
+/** Someone who is switched off or deleted cannot keep a working login. */
+async function switchOffLogin(supabase: Awaited<ReturnType<typeof createClient>>, employeeId: string) {
+  const { data: disabled } = await supabase
+    .from("profiles")
+    .update({ is_active: false })
+    .eq("employee_id", employeeId)
+    .eq("is_active", true)
+    .select("id")
+  for (const profile of disabled ?? []) await setAuthBanned(profile.id, true)
 }
 
 function invalid(error: z.ZodError, values: Record<string, string>): ActionResult<never> {
@@ -89,8 +101,10 @@ export async function updateMechanic(_prev: ActionResult<Saved> | null, formData
     .select("id")
   if (error) return dbProblem(error, values)
   if (!data?.length) return { ok: false, error: "Mechanic not found.", values }
+  if (!input.isActive) await switchOffLogin(supabase, id.data)
 
   revalidatePath("/mechanics")
+  revalidatePath("/admin/users")
   return { ok: true, data: { message: `${input.firstName} ${input.lastName} was updated.`, next: "/mechanics" } }
 }
 
@@ -111,7 +125,9 @@ export async function deleteMechanic(rawId: string): Promise<ActionResult<Saved>
     .select("id")
   if (error) return dbProblem(error, {})
   if (!data?.length) return { ok: false, error: "Mechanic not found." }
+  await switchOffLogin(supabase, id.data)
 
   revalidatePath("/mechanics")
+  revalidatePath("/admin/users")
   return { ok: true, data: { message: "The mechanic was deleted.", next: "/mechanics" } }
 }

@@ -6,7 +6,7 @@ import type { ActionResult, Saved } from "@/lib/action-result"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
-import { getAvailability, getCalendarTasks, type Availability, type TaskRow } from "./scheduler.queries"
+import { getAvailability, getBusyEmployeeIds, getCalendarTasks, type Availability, type TaskRow } from "./scheduler.queries"
 import { cancelReasonSchema, createTaskSchema, orderOf, updateTaskSchema } from "./scheduler.schema"
 import { timeLabel } from "./week"
 
@@ -229,4 +229,11 @@ export async function loadAvailability(date: string): Promise<{ ok: true; availa
   await requireRole(rolesFor("scheduler.assign"))
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false }
   return { ok: true, availability: await getAvailability(date) }
+}
+
+/** Who already has a task on a day, so the Add task window offers only the people who are free. A read the browser calls, so it checks the role itself. */
+export async function loadBusyEmployees(date: string): Promise<{ ok: true; ids: string[] } | { ok: false }> {
+  await requireRole(rolesFor("scheduler.assign"))
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false }
+  return { ok: true, ids: await getBusyEmployeeIds(date) }
 }

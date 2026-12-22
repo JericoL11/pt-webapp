@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch"
 import { addEmployeeLogin, registerEmployee, updateEmployee } from "@/features/employees/employees.actions"
 import type { EmployeeDetails } from "@/features/employees/employees.queries"
 import { ROLE_HELP, ROLE_LABELS, ROLE_VALUES } from "@/lib/auth/roles"
+import { suggestUsername } from "@/lib/auth/username"
 
 type Errors = Record<string, string[]> | undefined
 type Values = Record<string, string> | undefined
@@ -60,12 +61,17 @@ function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) 
 
 /* ------------------------------------------------------------------ register */
 
-function RegisterEmployeeFormInner({ onAnother }: { onAnother: () => void }) {
+function RegisterEmployeeFormInner({ onAnother, nextNumber }: { onAnother: () => void; nextNumber: number }) {
   const [state, action, pending] = useActionState(registerEmployee, null)
   useSuccessToast(state, (done) => ({ message: `${done.fullName} was registered as ${done.employeeNo}.` }))
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const values = state && !state.ok ? state.values : undefined
   const [createLogin, setCreateLogin] = useState(true)
+  // The username starts as the first name plus the number the employee will most likely get, and follows the first name until it is edited by hand.
+  const [firstName, setFirstName] = useState("")
+  const [typedUsername, setTypedUsername] = useState<string | null>(null)
+  const suggested = suggestUsername(firstName || "name", String(nextNumber))
+  const username = typedUsername ?? values?.username ?? suggested
 
   if (state?.ok) {
     const done = state.data
@@ -76,7 +82,7 @@ function RegisterEmployeeFormInner({ onAnother }: { onAnother: () => void }) {
             {done.fullName} is registered as {done.employeeNo}.
           </p>
           <p className="text-muted-foreground">
-            {done.username ? "A login was created." : "No login was created. They cannot sign in."}
+            {done.username ? "A login was created." : done.loginProblem ?? "No login was created. They cannot sign in."}
           </p>
         </div>
         {done.username && done.temporaryPassword ? (
@@ -91,7 +97,10 @@ function RegisterEmployeeFormInner({ onAnother }: { onAnother: () => void }) {
   }
 
   return (
-    <form action={action} className="max-w-2xl space-y-6" noValidate>
+    <form
+      action={action} className="max-w-2xl space-y-6" noValidate
+      onChange={(event) => { const field = event.target as unknown as HTMLInputElement; if (field.name === "firstName") setFirstName(field.value) }}
+    >
       <SectionCard title="Employee" icon={UserRound}>
         <EmployeeFields errors={errors} values={values} />
       </SectionCard>
@@ -113,10 +122,16 @@ function RegisterEmployeeFormInner({ onAnother }: { onAnother: () => void }) {
         {createLogin ? (
           <FieldGroup>
             <div className="grid gap-5 sm:grid-cols-2">
-              <FieldText
-                name="username" label="Username" errors={errors} defaultValue={values?.username ?? ""} required
-                description="3 to 30 letters, numbers, dots, dashes or underscores. It cannot be changed later."
-              />
+              <div className="space-y-2">
+                <label htmlFor="username" className="flex w-fit gap-2 text-sm leading-snug font-semibold text-primary">Username<span className="text-destructive"> *</span></label>
+                <input
+                  id="username" name="username" value={username} onChange={(event) => setTypedUsername(event.target.value)}
+                  aria-invalid={Boolean(errors?.username)} autoComplete="off" spellCheck={false}
+                  className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
+                />
+                <p className="text-sm text-muted-foreground">Suggested from the first name and employee number. You can change it. It cannot be changed later.</p>
+                {errors?.username ? <p role="alert" className="text-sm text-destructive">{errors.username[0]}</p> : null}
+              </div>
               <Field data-invalid={Boolean(errors?.role)}>
                 <FieldLabel htmlFor="role">Role<span className="text-destructive"> *</span></FieldLabel>
                 <SelectField
@@ -151,9 +166,9 @@ function RegisterEmployeeFormInner({ onAnother }: { onAnother: () => void }) {
 }
 
 /** Registration: employee details + optional login in one form. Remounts to start a new one. */
-export function RegisterEmployeeForm() {
+export function RegisterEmployeeForm({ nextNumber }: { nextNumber: number }) {
   const [formKey, setFormKey] = useState(0)
-  return <RegisterEmployeeFormInner key={formKey} onAnother={() => setFormKey((k) => k + 1)} />
+  return <RegisterEmployeeFormInner key={formKey} nextNumber={nextNumber + formKey} onAnother={() => setFormKey((k) => k + 1)} />
 }
 
 /* ---------------------------------------------------------------------- edit */
@@ -207,22 +222,30 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
 /* --------------------------------------------------------------- add a login */
 
 /** Username and role for a new login, shared by the edit page and the Login requests window. */
-export function LoginFields({ errors, values, idPrefix }: { errors: Errors; values: Values; idPrefix: string }) {
+export function LoginFields({ errors, values, idPrefix, suggestedUsername, roles = ROLE_VALUES, askEmail = false }: { errors: Errors; values: Values; idPrefix: string; suggestedUsername: string; roles?: readonly (typeof ROLE_VALUES)[number][]; askEmail?: boolean }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <FieldText
-        name="username" label="Username" errors={errors} defaultValue={values?.username ?? ""} required
-        description="3 to 30 letters, numbers, dots, dashes or underscores. It cannot be changed later."
+        name="username" label="Username" errors={errors} defaultValue={values?.username ?? suggestedUsername} required
+        description="Suggested from the first name and employee number. You can change it. It cannot be changed later."
       />
       <Field data-invalid={Boolean(errors?.role)}>
         <FieldLabel htmlFor={`${idPrefix}Role`}>Role<span className="text-destructive"> *</span></FieldLabel>
         <SelectField
-          id={`${idPrefix}Role`} name="role" defaultValue={values?.role ?? ""} invalid={Boolean(errors?.role)}
+          id={`${idPrefix}Role`} name="role" defaultValue={values?.role ?? (roles.length === 1 ? roles[0] : "")} invalid={Boolean(errors?.role)}
           placeholder="Choose a role"
-          options={ROLE_VALUES.map((role) => ({ value: role, label: ROLE_LABELS[role], description: ROLE_HELP[role] }))}
+          options={roles.map((role) => ({ value: role, label: ROLE_LABELS[role], description: ROLE_HELP[role] }))}
         />
         <FieldError errors={errors?.role?.map((message) => ({ message }))} />
       </Field>
+      {askEmail ? (
+        <div className="sm:col-span-2">
+          <FieldText
+            name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={values?.email ?? ""}
+            description="This employee has no email yet. Add one so a password reset link can reach them. Optional."
+          />
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -231,7 +254,9 @@ export function LoginFields({ errors, values, idPrefix }: { errors: Errors; valu
  * The Login section of the edit page. It is its own form (the edit form has its own Save) and it
  * keeps showing the one-time password after the page refreshes, even though the employee now has a login.
  */
-export function EmployeeLoginSection({ employee }: { employee: EmployeeDetails }) {
+export type LoginTarget = { id: string; firstName: string; lastName: string; isActive: boolean; username: string | null; email: string; suggestedUsername: string }
+
+export function EmployeeLoginSection({ employee, roles }: { employee: LoginTarget; roles?: readonly (typeof ROLE_VALUES)[number][] }) {
   const [state, action, pending] = useActionState(addEmployeeLogin, null)
   useSuccessToast(state, () => ({ message: `A login was created for ${employee.firstName} ${employee.lastName}.` }))
   const errors = state && !state.ok ? state.fieldErrors : undefined
@@ -270,7 +295,7 @@ export function EmployeeLoginSection({ employee }: { employee: EmployeeDetails }
         </p>
         {employee.isActive ? (
           <FieldGroup>
-            <LoginFields errors={errors} values={values} idPrefix="login" />
+            <LoginFields errors={errors} values={values} idPrefix="login" suggestedUsername={employee.suggestedUsername} roles={roles} askEmail={!employee.email.trim()} />
             <p className="text-sm text-muted-foreground">
               A temporary password is generated and shown once. The employee must choose their own when they first sign in.
             </p>

@@ -13,7 +13,8 @@ export function LoginRequestsTable({ rows, hrefFor }: { rows: LoginRequestRow[];
           <TableRow>
             <TableHead>No.</TableHead>
             <TableHead>Name</TableHead>
-            <TableHead className="hidden md:table-cell">Job title</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead className="hidden md:table-cell">Job title or position</TableHead>
             <TableHead className="hidden lg:table-cell">Email</TableHead>
             <TableHead className="w-36"><span className="sr-only">Add login</span></TableHead>
           </TableRow>
@@ -27,6 +28,7 @@ export function LoginRequestsTable({ rows, hrefFor }: { rows: LoginRequestRow[];
                 {e.accountType === "system" ? <span className="block text-xs font-normal text-muted-foreground">System account</span> : null}
                 {e.jobTitle ? <span className="block text-xs font-normal text-muted-foreground md:hidden">{e.jobTitle}</span> : null}
               </TableCell>
+              <TableCell>{e.type === "field" ? "Field" : "Office"}</TableCell>
               <TableCell className="hidden md:table-cell">{e.jobTitle ?? "—"}</TableCell>
               <TableCell className="hidden lg:table-cell">{e.email ?? <span className="text-muted-foreground">none</span>}</TableCell>
               <TableCell className="text-right">

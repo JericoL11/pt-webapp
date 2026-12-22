@@ -46,7 +46,7 @@ export function EmployeesTable({ rows }: { rows: EmployeeRow[] }) {
                     </span>
                   </div>
                 ) : (
-                  <span className="text-muted-foreground">{e.type === "field" ? "Does not sign in" : "No login"}</span>
+                  <span className="text-muted-foreground">No login</span>
                 )}
               </TableCell>
               <TableCell>

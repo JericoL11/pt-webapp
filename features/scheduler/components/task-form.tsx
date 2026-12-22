@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState, useState } from "react"
+import { useActionState, useEffect, useState } from "react"
 import { DateField } from "@/components/layout/date-field"
 import { FieldText, FieldTextarea } from "@/components/layout/field-text"
 import { MultiSelectField } from "@/components/layout/multi-select-field"
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
-import { createTasks, updateTask } from "@/features/scheduler/scheduler.actions"
+import { createTasks, loadBusyEmployees, updateTask } from "@/features/scheduler/scheduler.actions"
 import type { FormOptions, TaskDetails } from "@/features/scheduler/scheduler.queries"
 import { TIME_OPTIONS } from "@/features/scheduler/scheduler.schema"
 import type { ActionResult, Saved } from "@/lib/action-result"
@@ -61,7 +61,23 @@ export function TaskForm({
   )
   const kindKey = useResultKey(state)
   const picked = typed?.employeeIds ? typed.employeeIds.split(",").filter(Boolean) : defaults.employeeId ? [defaults.employeeId] : []
-  const people = options.employees.map((e) => ({ value: e.id, label: e.name, description: e.detail }))
+
+  // Adding: only the people who are free on the chosen date are offered (editing keeps the whole list, since the task already has its person).
+  const [date, setDate] = useState(v.taskDate)
+  const [busy, setBusy] = useState<{ date: string; ids: Set<string> } | null>(null)
+  useEffect(() => {
+    if (task || !date) return
+    let stale = false
+    void loadBusyEmployees(date).then((r) => {
+      if (!stale && r.ok) setBusy({ date, ids: new Set(r.ids) })
+    })
+    return () => { stale = true }
+  }, [date, task])
+  const checking = !task && Boolean(date) && busy?.date !== date
+  const hidden = !task && busy?.date === date ? busy.ids : null
+  const everyone = options.employees.map((e) => ({ value: e.id, label: e.name, description: e.detail }))
+  const people = hidden ? everyone.filter((p) => !hidden.has(p.value)) : everyone
+  const hiddenCount = everyone.length - people.length
 
   return (
     <form action={action} className="space-y-5" noValidate>
@@ -69,7 +85,7 @@ export function TaskForm({
       <FieldGroup>
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <DateField name="taskDate" label="Date" errors={errors} defaultValue={v.taskDate} required />
+            <DateField name="taskDate" label="Date" errors={errors} defaultValue={v.taskDate} required onValueChange={setDate} />
           </div>
           <Field data-invalid={Boolean(errors?.startTime)}>
             <FieldLabel htmlFor="startTime">Start time</FieldLabel>
@@ -97,7 +113,11 @@ export function TaskForm({
               <MultiSelectField
                 name="employeeIds" label="Employees" errors={errors} defaultValue={picked}
                 placeholder="Choose who does this task" emptyText="No employee matches." options={people}
-                description="Search by name or number. Choose more than one to give each of them the same task."
+                description={
+                  checking ? "Checking who is free on this day…"
+                  : hiddenCount > 0 ? `Only people who are free on this day are listed (${hiddenCount} already ${hiddenCount === 1 ? "has" : "have"} a task). Search by name or number; choose more than one to give each the same task.`
+                  : "Search by name or number. Choose more than one to give each of them the same task."
+                }
               />
             )}
           </div>

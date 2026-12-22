@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import type { ActionResult, Saved } from "@/lib/action-result"
-import { generateTemporaryPassword } from "@/lib/auth/temporary-password"
 import { rolesFor, type AppRole } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
-import { createAuthLogin, deleteAuthLogin, setAuthBanned } from "@/features/users/user-admin"
+import { setAuthBanned } from "@/features/users/user-admin"
+import { giveEmployeeLogin, usernameTaken } from "./employee-login"
 import {
   addLoginSchema,
   registerEmployeeSchema,
@@ -34,11 +34,14 @@ function dbProblem(error: DbError, values: Record<string, string>): ActionResult
   if (error.code === "23505" && error.message.includes("employees_email_key")) {
     return { ok: false, error: "Check the fields below.", fieldErrors: { email: ["Another employee already uses this email."] }, values }
   }
+  if (error.code === "42501") {
+    return { ok: false, error: "You are not allowed to do this.", values }
+  }
   if (error.code === "23505" && error.message.includes("profiles_username")) {
     return { ok: false, error: "Check the fields below.", fieldErrors: { username: ["That username is already taken."] }, values }
   }
-  if (error.code === "42501") {
-    return { ok: false, error: "You are not allowed to do this.", values }
+  if (error.code === "23514" && error.message.includes("Staff role")) {
+    return { ok: false, error: "Check the fields below.", fieldErrors: { role: ["A mechanic or helper signs in as Staff."] }, values }
   }
   if (error.code === "23514" && error.message.includes("pending tasks")) {
     return { ok: false, error: "Check the fields below.", fieldErrors: { accountType: ["This employee has pending tasks. Complete, cancel or reassign them first."] }, values }
@@ -72,23 +75,13 @@ export async function registerEmployee(
   }
   const input = parsed.data
 
-  // 1. The Auth login first (the profile row points at it). A temporary password is
-  //    generated here and shown to the Admin once; the user must change it at first sign-in.
-  let userId: string | null = null
-  let temporaryPassword: string | null = null
-  if (input.createLogin) {
-    temporaryPassword = generateTemporaryPassword()
-    const created = await createAuthLogin(input.username, temporaryPassword)
-    if (!created.ok) {
-      return created.taken
-        ? { ok: false, error: "Check the fields below.", fieldErrors: { username: ["That username is already taken."] }, values }
-        : { ok: false, error: "The login could not be created. Try again.", values }
-    }
-    userId = created.userId
+  const supabase = await createClient()
+  // A taken username stops everything before anything is saved.
+  if (input.createLogin && (await usernameTaken(supabase, input.username))) {
+    return { ok: false, error: "Check the fields below.", fieldErrors: { username: ["That username is already taken."] }, values }
   }
 
-  // 2. Employee + profile in one database transaction, as the signed-in Admin (RLS applies).
-  const supabase = await createClient()
+  // 1. The employee, as the signed-in Admin (RLS applies).
   const { data, error } = await supabase.rpc("register_office_employee", {
     p_first_name: input.firstName,
     p_last_name: input.lastName,
@@ -97,16 +90,24 @@ export async function registerEmployee(
     p_email: input.email ?? undefined,
     p_hire_date: input.hireDate ?? undefined,
     p_daily_rate: input.dailyRate ?? undefined,
-    p_user_id: userId ?? undefined,
-    p_username: input.createLogin ? input.username : undefined,
-    p_role: input.createLogin ? (input.role as AppRole) : undefined,
-    p_must_change_password: true,
   })
   const row = data?.[0]
   if (error || !row) {
-    // Nothing was saved in the database; do not leave a login behind.
-    if (userId) await deleteAuthLogin(userId)
     return error ? dbProblem(error, values) : { ok: false, error: "The employee could not be saved. Try again.", values }
+  }
+
+  // 2. The login, if asked for: the chosen username (suggested as felix212), a temporary password shown once.
+  let username: string | null = null
+  let temporaryPassword: string | null = null
+  let loginProblem: string | undefined
+  if (input.createLogin) {
+    const login = await giveEmployeeLogin(supabase, row.out_employee_id, input.username, input.role as AppRole)
+    if (login.ok) {
+      username = login.username
+      temporaryPassword = login.temporaryPassword
+    } else {
+      loginProblem = `${row.out_employee_no} was registered, but the login could not be created. Add it later under Login requests.`
+    }
   }
 
   // The registration function makes every employee a user; a system account is set right after.
@@ -127,8 +128,9 @@ export async function registerEmployee(
       employeeId: row.out_employee_id,
       employeeNo: row.out_employee_no,
       fullName: `${input.firstName} ${input.lastName}`,
-      username: input.createLogin ? input.username : null,
+      username,
       temporaryPassword,
+      ...(loginProblem ? { loginProblem } : {}),
     },
   }
 }
@@ -199,13 +201,13 @@ export async function updateEmployee(
   return { ok: true, data: { message: `${input.firstName} ${input.lastName} was updated.`, next: "/admin/employees" } }
 }
 
-/** Gives a registered office employee a login. Admin only; the temporary password is shown once. */
+/** Gives a registered employee (office, or a mechanic or helper) a login. Admin only; the temporary password is shown once. */
 export async function addEmployeeLogin(
   _prev: ActionResult<AddedLogin> | null,
   formData: FormData
 ): Promise<ActionResult<AddedLogin>> {
   await requireRole(rolesFor("employees.office.manage"))
-  const values = { username: String(formData.get("username") ?? ""), role: String(formData.get("role") ?? "") }
+  const values = { username: String(formData.get("username") ?? ""), role: String(formData.get("role") ?? ""), email: String(formData.get("email") ?? "") }
 
   const parsed = addLoginSchema.safeParse({ employeeId: formData.get("employeeId"), ...values })
   if (!parsed.success) {
@@ -213,43 +215,36 @@ export async function addEmployeeLogin(
   }
   const input = parsed.data
 
-  // The employee must exist, be an active office employee and have no login yet (RLS applies: Admin only).
+  // The employee must exist, be active and have no login yet (RLS applies: Admin only).
   const supabase = await createClient()
   const { data: employee, error: findError } = await supabase
     .from("employees")
-    .select("id, is_active, profile:profiles!profiles_employee_id_fkey(id)")
+    .select("id, email, is_active, employee_type, profile:profiles!profiles_employee_id_fkey(id)")
     .eq("id", input.employeeId)
-    .eq("employee_type", "office")
     .is("deleted_at", null)
     .maybeSingle()
   if (findError || !employee) return { ok: false, error: "Employee not found.", values }
   if (!employee.is_active) return { ok: false, error: "Switch the employee on before giving them a login.", values }
+  if (employee.employee_type === "field" && input.role !== "staff") {
+    return { ok: false, error: "Check the fields below.", fieldErrors: { role: ["A mechanic or helper signs in as Staff."] }, values }
+  }
   const existing = Array.isArray(employee.profile) ? employee.profile[0] : employee.profile
   if (existing) return { ok: false, error: "This employee already has a login. Manage it under Users & roles.", values }
 
-  const temporaryPassword = generateTemporaryPassword()
-  const created = await createAuthLogin(input.username, temporaryPassword)
-  if (!created.ok) {
-    return created.taken
-      ? { ok: false, error: "Check the fields below.", fieldErrors: { username: ["That username is already taken."] }, values }
-      : { ok: false, error: "The login could not be created. Try again.", values }
+  // No email on record yet: keep the one typed here (a password reset link is sent to it). It is saved first, so a taken email stops everything.
+  if (input.email && !employee.email?.trim()) {
+    const saved = await supabase.from("employees").update({ email: input.email }).eq("id", employee.id).select("id")
+    if (saved.error) return dbProblem(saved.error, values)
   }
 
-  const { error } = await supabase.from("profiles").insert({
-    id: created.userId,
-    employee_id: input.employeeId,
-    username: input.username,
-    role: input.role,
-    must_change_password: true,
-  })
-  if (error) {
-    // Nothing was saved in the database; do not leave a login behind.
-    await deleteAuthLogin(created.userId)
-    return dbProblem(error, values)
+  const login = await giveEmployeeLogin(supabase, employee.id, input.username, input.role)
+  if (!login.ok) {
+    if (login.taken) return { ok: false, error: "Check the fields below.", fieldErrors: { username: ["That username is already taken."] }, values }
+    return login.dbError ? dbProblem(login.dbError, values) : { ok: false, error: login.error, values }
   }
 
   revalidatePath("/admin/employees")
   revalidatePath("/admin/users")
   revalidatePath("/admin/login-requests")
-  return { ok: true, data: { username: input.username, temporaryPassword } }
+  return { ok: true, data: { username: login.username, temporaryPassword: login.temporaryPassword } }
 }

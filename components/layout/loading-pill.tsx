@@ -10,7 +10,7 @@ export function LoadingPill() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed top-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm text-foreground shadow-md md:left-[calc(50%+8rem)]"
+      className="pointer-events-none fixed top-20 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm text-foreground shadow-md md:left-[calc(50%+8rem)]"
     >
       <Spinner className="size-5 text-primary" />
       Loading…

@@ -77,7 +77,7 @@ Admin-only pages: `/admin/employees/new` (employee registration + login), `/admi
 Mechanics page `/mechanics`: add / edit by Admin and Service Admin; Manager and Staff view only.
 
 ## Workflow
-pending → completed | cancelled; completed/cancelled → pending (reopen). Cancel and reopen are for Admin, Manager
+pending → completed | cancelled; for expenses and tasks completed/cancelled → pending (reopen). A completed or cancelled repair order is final and cannot be reopened. Cancel and reopen are for Admin, Manager
 and Service Admin, and a cancel needs a reason. Applies to repair orders, expenses and schedule tasks.
 
 ## Local vs cloud database

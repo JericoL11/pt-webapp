@@ -51,12 +51,16 @@ export type RegisteredEmployee = {
   username: string | null
   /** Shown once to the Admin, never stored. Null when no login was created. */
   temporaryPassword: string | null
+  /** Set when the employee was saved but the login could not be created. */
+  loginProblem?: string
 }
 
 /** Adding a login to an employee who was registered without one. */
 export const addLoginSchema = z.object({
   employeeId: z.uuid(),
   username: z.string().trim().regex(USERNAME_PATTERN, "Use 3 to 30 letters, numbers, dots, dashes or underscores."),
+  /** Only sent when the employee has no email yet: saved on the employee so a password reset link can reach them. */
+  email: optionalEmail,
   role: z.enum(ROLE_VALUES, { error: "Choose a role." }),
 })
 

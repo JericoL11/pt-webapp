@@ -4,6 +4,7 @@ import { rolesFor, type AppRole } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
 import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
 import { POSITION_LABELS, type FieldPosition } from "@/features/mechanics/mechanics.schema"
+import { freeUsername } from "./employee-login"
 
 // The shop has tens of employees, not hundreds: read once, then filter and cut to the requested size.
 const MAX_ROWS = LIST_MAX_ROWS
@@ -132,22 +133,24 @@ export type LoginRequestRow = {
   id: string
   employeeNo: string
   fullName: string
+  type: "office" | "field"
+  /** Job title for office staff, position for mechanics and helpers. */
   jobTitle: string | null
   email: string | null
   accountType: "user" | "system"
 }
 
-/** Active office employees who have no login yet (the Admin's to-do list). */
-export async function listEmployeesWithoutLogin(filters: { q?: string; limit?: number }) {
+/** Active employees, office and field, who have no login yet (the Admin's to-do list). */
+export async function listEmployeesWithoutLogin(filters: { q?: string; type?: "office" | "field"; limit?: number }) {
   await requireRole(rolesFor("employees.office.manage"))
   const supabase = await createClient()
 
   const { data, error } = await supabase
     .from("employees")
-    .select("id, employee_no, first_name, last_name, job_title, email, account_type, profile:profiles!profiles_employee_id_fkey(id)")
-    .eq("employee_type", "office")
+    .select("id, employee_no, employee_type, field_position, first_name, last_name, job_title, email, account_type, profile:profiles!profiles_employee_id_fkey(id)")
     .eq("is_active", true)
     .is("deleted_at", null)
+    .order("employee_type", { ascending: false })
     .order("employee_no")
     .limit(MAX_ROWS)
   if (error) throw new Error(`Could not load employees: ${error.message}`)
@@ -158,14 +161,54 @@ export async function listEmployeesWithoutLogin(filters: { q?: string; limit?: n
       id: e.id,
       employeeNo: e.employee_no,
       fullName: `${e.first_name} ${e.last_name}`.trim(),
-      jobTitle: e.job_title,
+      type: e.employee_type,
+      jobTitle: e.employee_type === "field" && e.field_position ? POSITION_LABELS[e.field_position as FieldPosition] : e.job_title,
       email: e.email,
       accountType: e.account_type,
     }))
 
+  if (filters.type) rows = rows.filter((r) => r.type === filters.type)
   const q = filters.q?.trim().toLowerCase()
   if (q) rows = rows.filter((r) => [r.employeeNo, r.fullName, r.jobTitle, r.email].some((v) => v?.toLowerCase().includes(q)))
 
   const total = rows.length
   return { rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
+}
+
+/** The few facts the Add login window needs about any employee, office or field. Null when it does not exist. */
+export async function getEmployeeForLogin(id: string) {
+  await requireRole(rolesFor("employees.office.manage"))
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("employees")
+    .select("id, employee_no, employee_type, first_name, last_name, email")
+    .eq("id", id)
+    .is("deleted_at", null)
+    .maybeSingle()
+  if (error) throw new Error(`Could not load the employee: ${error.message}`)
+  return data
+    ? {
+        id: data.id, employeeNo: data.employee_no, type: data.employee_type, fullName: `${data.first_name} ${data.last_name}`.trim(),
+        email: data.email ?? "", suggestedUsername: await freeUsername(supabase, data.first_name, data.employee_no),
+      }
+    : null
+}
+
+/** The username to prefill in the Add login form for an existing employee (first name + employee number, free). Admin only. */
+export async function suggestedUsernameFor(firstName: string, employeeNo: string) {
+  await requireRole(rolesFor("employees.office.manage"))
+  return freeUsername(await createClient(), firstName, employeeNo)
+}
+
+/** The number the next office employee will most likely get (the highest EMP number so far plus one), for the username suggestion on the registration form. */
+export async function nextOfficeNumber() {
+  await requireRole(rolesFor("employees.office.manage"))
+  const { data } = await (await createClient())
+    .from("employees")
+    .select("employee_no")
+    .eq("employee_type", "office")
+    .order("employee_no", { ascending: false })
+    .limit(1)
+  const last = Number((data?.[0]?.employee_no ?? "").replace(/\D/g, ""))
+  return (Number.isFinite(last) ? last : 0) + 1
 }

@@ -186,7 +186,7 @@ select throws_ok($$ select public.transition_status('repair_order', 'cb000000-00
 select lives_ok($$ select public.transition_status('expense', 'c8000000-0000-0000-0000-000000000010', 'completed') $$, 'the Manager completes the expense');
 select lives_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000001', 'completed') $$,
   'now the order can be completed (the expense is settled)');
-select lives_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000001', 'pending') $$, 'reopening is not affected');
+select throws_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000001', 'pending') $$, '23514', null, 'a completed order cannot be reopened');
 
 -- a cancelled expense is settled too
 select throws_ok($$ select public.transition_status('repair_order', 'cb000000-0000-0000-0000-000000000002', 'completed') $$, '23514', null, 'the second order is blocked by its pending expense');

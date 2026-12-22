@@ -213,8 +213,8 @@ select lives_ok($$ update public.profiles set role = 'service_admin' where id = 
 select tests.as_system();
 update public.profiles set role = 'staff' where id = tests.id('staff');
 
-select throws_ok($$ insert into public.profiles (id, employee_id, username, role) values (tests.id('staff'), tests.id('mech1'), 'mel', 'staff') $$,
-  '23514', null, 'a field employee cannot have a login');
+select throws_ok($$ insert into public.profiles (id, employee_id, username, role) values (tests.id('staff'), tests.id('mech1'), 'mel', 'manager') $$,
+  '23514', null, 'a field employee login can only have the Staff role');
 select throws_ok($$ update public.profiles set username = 'renamed' where id = tests.id('staff') $$,
   '23514', null, 'a username cannot be changed');
 
@@ -454,8 +454,8 @@ select throws_ok($$ insert into public.payments (repair_order_id, amount) values
   '42501', null, 'a cancelled order takes no payments');
 select is(tests.rows_affected($$ update public.repair_orders set remarks = 'x' where id = 'eeeeeeee-0000-0000-0000-000000000002' $$),
   0::bigint, 'a cancelled order is read-only');
-select lives_ok($$ select public.transition_status('repair_order', 'eeeeeeee-0000-0000-0000-000000000002', 'pending') $$,
-  'manager can reopen it');
+select throws_ok($$ select public.transition_status('repair_order', 'eeeeeeee-0000-0000-0000-000000000002', 'pending') $$,
+  '23514', null, 'a cancelled order cannot be reopened, not even by a manager');
 select throws_ok($$ select public.transition_status('widget', tests.id('ro1'), 'completed') $$,
   '22023', null, 'an unknown entity is refused');
 select throws_ok($$ select public.transition_status('repair_order', '00000000-0000-0000-0000-000000000000', 'completed') $$,
@@ -467,7 +467,7 @@ select tests.as_system();
 alter table public.repair_orders disable trigger b_guard_complete_paid;
 
 select tests.act_as('staff');
-select throws_ok($$ select public.transition_status('repair_order', 'eeeeeeee-0000-0000-0000-000000000002', 'cancelled', 'because') $$,
+select throws_ok($$ select public.transition_status('repair_order', tests.id('ro1'), 'cancelled', 'because') $$,
   '42501', null, 'staff cannot cancel');
 select lives_ok($$ select public.transition_status('repair_order', tests.id('ro1'), 'completed') $$,
   'staff can complete a repair order');
@@ -478,11 +478,8 @@ select throws_ok($$ select public.transition_status('repair_order', tests.id('ro
 select tests.as_system();
 
 select tests.act_as('sa');
-select lives_ok($$ select public.transition_status('repair_order', tests.id('ro1'), 'pending', 'Wrong labor charge') $$,
-  'service admin can reopen');
-select tests.as_system();
-select tests.act_as('staff');
-select lives_ok($$ select public.transition_status('repair_order', tests.id('ro1'), 'completed') $$, 'completed again');
+select throws_ok($$ select public.transition_status('repair_order', tests.id('ro1'), 'pending', 'Wrong labor charge') $$,
+  '23514', null, 'not even a service admin can reopen a completed order');
 select tests.as_system();
 
 -- ===========================================================================
@@ -532,7 +529,7 @@ select is((select count(*) from public.audit_logs), (select n from _log_count),
 
 select is(
   (select count(*) from public.audit_logs where table_name = 'repair_orders' and record_id = tests.id('ro1') and action = 'status_change'),
-  3::bigint, 'each status move is logged as status_change (complete, reopen, complete again)');
+  1::bigint, 'the status move is logged as status_change (complete)');
 
 select is(
   (select remarks from public.audit_logs
@@ -626,7 +623,8 @@ select is((select non_warranty_jobs from public.v_warranty_summary where month =
   'the warranty report splits the jobs');
 select tests.as_system();
 
--- cancelled orders drop out of every report
+-- cancelled orders drop out of every report (the no-reopen rule is switched off here only to move a completed order to cancelled)
+alter table public.repair_orders disable trigger b_guard_no_reopen;
 select tests.act_as('manager');
 select lives_ok($$ select public.transition_status('repair_order', tests.id('ro1'), 'pending', 'reopen to cancel') $$, 'reopen the completed order');
 select lives_ok($$ select public.transition_status('repair_order', tests.id('ro1'), 'cancelled', 'test') $$, 'then cancel it');

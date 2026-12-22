@@ -89,7 +89,7 @@ function WorkflowAction({
  * replaces the Complete button when something must happen first (for example a repair order's balance).
  */
 export function WorkflowButtons({
-  id, label, noun, status, canComplete, canCancel, bodies, changeStatus, completeBlocked,
+  id, label, noun, status, canComplete, canCancel, canReopen = true, bodies, changeStatus, completeBlocked,
 }: {
   id: string
   /** How the record is named in the confirmation, e.g. "RO-0001" or "this expense". */
@@ -99,6 +99,8 @@ export function WorkflowButtons({
   status: WorkflowTarget
   canComplete: boolean
   canCancel: boolean
+  /** False where a finished record is final (a repair order): no Reopen button. */
+  canReopen?: boolean
   bodies: WorkflowBodies
   changeStatus: ChangeStatus
   completeBlocked?: ReactNode
@@ -111,5 +113,5 @@ export function WorkflowButtons({
       </>
     )
   }
-  return canCancel ? <WorkflowAction id={id} label={label} noun={noun} to="pending" bodies={bodies} changeStatus={changeStatus} /> : null
+  return canCancel && canReopen ? <WorkflowAction id={id} label={label} noun={noun} to="pending" bodies={bodies} changeStatus={changeStatus} /> : null
 }

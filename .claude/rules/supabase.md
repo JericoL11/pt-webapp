@@ -73,7 +73,7 @@ paths:
 
 - `app_role`: `admin`, `manager`, `service_admin`, `staff`, stored on `profiles.role`; `public.auth_role()` returns
   the caller's role, or null when the profile is inactive.
-- Admin passes every policy. Only Admin creates logins and edits roles. A login is made when an office employee is registered, or later from the employee's edit page ("Login" section, `addEmployeeLogin`) if they were registered without one. Admin and Service Admin manage field
+- Admin passes every policy. Only Admin creates logins and edits roles. A login is made when an office employee is registered, or later (employee edit page, mechanic edit page, or the Login requests page) with `addEmployeeLogin`. The username is prefilled from the first name and employee number (felix212) and can be edited. A mechanic or helper can have a login too, always with the Staff role (`guard_profiles`). Admin and Service Admin manage field
   employees (mechanics, helpers) and the customer VIP flag. Staff never see reports or margins.
 - `employees.account_type` is `user` (a real person) or `system` (a login for running the app, such as the Admin or a test account;
   office employees only). A system account is never scheduled: the trigger `b_guard_task_employee` refuses a task for one, and
@@ -89,7 +89,7 @@ paths:
   (completed or cancelled ones are settled). The trigger `b_guard_complete_paid` enforces it for everyone, Staff included, and
   counts every expense of the order, not only the ones the caller can see. The same trigger also refuses completion while the order has a
   pending scheduled task (completed or cancelled ones are settled). Cancelling an order, or deleting a pending one, cancels its pending
-  tasks (trigger `y_cancel_tasks`, History reason "Repair order RO-… was cancelled"); reopening an order leaves its tasks alone.
+  tasks (trigger `y_cancel_tasks`, History reason "Repair order RO-… was cancelled"). A completed or cancelled repair order can never be reopened (trigger `b_guard_no_reopen`, for everyone including Admin; the Reopen button is not shown and the action refuses). Expenses and scheduled tasks can still be reopened. Deleting an order also soft-deletes all of its expenses and all of its scheduled tasks, whatever their status (trigger `y_remove_children`); cancelling it does not touch the expenses and only cancels the pending tasks.
 - `audit_logs` is append-only and written only by the `log_audit()` trigger. No module inserts into it. The History
   tab reads it through `features/audit/audit.queries.ts`.
 
