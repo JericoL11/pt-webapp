@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { CalendarDays, Pencil } from "lucide-react"
+import { CalendarDays, ClipboardCheck, Pencil } from "lucide-react"
 import { z } from "zod"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
@@ -13,9 +13,9 @@ import { StatusBadge } from "@/components/layout/status-badge"
 import { UrlDialog } from "@/components/layout/url-dialog"
 import { Button } from "@/components/ui/button"
 import { RecordHistory } from "@/features/audit/record-history"
-import { DeleteTaskButton } from "@/features/scheduler/components/delete-task-button"
 import { TaskForm } from "@/features/scheduler/components/task-form"
-import { TaskStatusButtons } from "@/features/scheduler/components/task-status-buttons"
+import { ServiceNoteEditor } from "@/features/scheduler/components/service-note-editor"
+import { TaskStatusButtons, TaskStatusMenu } from "@/features/scheduler/components/task-status-buttons"
 import { getFormOptions, getTask } from "@/features/scheduler/scheduler.queries"
 import { timeRange } from "@/features/scheduler/week"
 import { can, rolesFor } from "@/lib/dal/permissions"
@@ -46,15 +46,26 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
   const pending = task.status === "pending"
   const canAssign = can(user.role, "scheduler.assign")
   // The way back, and where Delete lands: the Scheduler (the calendar for back office, the person's week for Staff).
-  const back = canAssign ? "/scheduler" : `/scheduler?week=${task.taskDate}`
+  // Opened from a repair order's Scheduled tasks (?from=<repair order id>): the way back, and where Delete lands, is that order.
+  const from = firstParam(sp.from)
+  const cameFromOrder = Boolean(from && task.repairOrderId && from === task.repairOrderId && task.roNo && canAssign)
+  const back = cameFromOrder ? `/repair-orders/${from}` : canAssign ? "/scheduler" : `/scheduler?week=${task.taskDate}`
   const base = `/scheduler/${task.id}`
+  const fromParam = cameFromOrder ? from : undefined
+  const here = listHref(base, { from: fromParam })
   const canEdit = pending && canAssign
+  // A task of a completed or cancelled repair order is final: it cannot be reopened.
+  const isLocked = task.roStatus === "completed" || task.roStatus === "cancelled"
   const editOpen = canEdit && tab !== "history" && firstParam(sp.edit) === "1"
   const options = editOpen ? await getFormOptions(task.repairOrderId) : null
 
   return (
     <>
-      <PageBreadcrumb items={[{ label: "Scheduler", href: back }, { label: task.title }]} />
+      <PageBreadcrumb
+        items={cameFromOrder
+          ? [{ label: "Repair orders", href: "/repair-orders" }, { label: task.roNo ?? "Repair order", href: back }, { label: task.title }]
+          : [{ label: "Scheduler", href: back }, { label: task.title }]}
+      />
       <PageHeader
         title={task.title}
         description={`${formatDate(task.taskDate)} · ${task.employeeName}`}
@@ -62,11 +73,17 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
           <>
             {canEdit ? (
               <Button asChild variant="outline">
-                <Link href={listHref(base, { edit: "1" })} scroll={false}><Pencil /> Edit</Link>
+                <Link href={listHref(base, { edit: "1", from: fromParam })} scroll={false}><Pencil /> Edit</Link>
               </Button>
             ) : null}
-            <TaskStatusButtons id={task.id} status={task.status} canComplete={can(user.role, "scheduler.view")} canCancel={can(user.role, "scheduler.cancel")} needsNote={task.needsNote} />
-            {canEdit ? <DeleteTaskButton id={task.id} nextHref={back} /> : null}
+            {canAssign ? (
+              <TaskStatusMenu
+                id={task.id} status={task.status} canComplete={can(user.role, "scheduler.view")} canCancel={can(user.role, "scheduler.cancel")}
+                needsNote={task.needsNote} canDelete={canEdit} deleteNext={back} canReopen={!isLocked}
+              />
+            ) : (
+              <TaskStatusButtons id={task.id} status={task.status} canComplete={can(user.role, "scheduler.view")} canCancel={can(user.role, "scheduler.cancel")} needsNote={task.needsNote} canReopen={!isLocked} />
+            )}
           </>
         }
       />
@@ -75,8 +92,8 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
       </div>
       <RecordTabs
         tabs={[
-          { label: "Details", href: base, active: tab !== "history" },
-          { label: "History", href: listHref(base, { tab: "history" }), active: tab === "history" },
+          { label: "Details", href: here, active: tab !== "history" },
+          { label: "History", href: listHref(base, { tab: "history", from: fromParam }), active: tab === "history" },
         ]}
       />
       {tab === "history" ? (
@@ -84,31 +101,49 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
           <RecordHistory tableName="schedule_tasks" recordId={task.id} />
         </Suspense>
       ) : (
+        <div className="space-y-6">
         <SectionCard title="Task" icon={CalendarDays}>
           <dl className="grid gap-4 sm:grid-cols-2">
             <Detail label="Date">{formatDate(task.taskDate)}</Detail>
             <Detail label="Time">{timeRange(task.startTime, task.endTime)}</Detail>
             <Detail label="Employee">{task.employeeName}{task.employeeNo ? ` · ${task.employeeNo}` : ""}</Detail>
-            <Detail label="Repair order">
-              {task.roNo && task.repairOrderId && canAssign ? (
-                <>
-                  <Link href={`/repair-orders/${task.repairOrderId}`} className="font-mono text-xs underline-offset-4 hover:underline">{task.roNo}</Link>
-                  {task.customerName ? ` · ${task.customerName}` : ""}
-                </>
-              ) : (task.roNo ?? "")}
-            </Detail>
+            {task.repairOrderId && task.roNo ? (
+              <Detail label="Source">
+                Repair order{" "}
+                {canAssign ? (
+                  <Link href={`/repair-orders/${task.repairOrderId}`} className="font-mono text-xs font-medium text-primary underline underline-offset-4 hover:text-primary/80">{task.roNo}</Link>
+                ) : (
+                  <span className="font-mono text-xs">{task.roNo}</span>
+                )}
+                {task.customerName && canAssign ? ` · ${task.customerName}` : ""}
+              </Detail>
+            ) : null}
             <Detail label="Where">{task.location}</Detail>
             <Detail label="Notes">{task.notes}</Detail>
-            {task.serviceNote ? <Detail label="Service note" className="sm:col-span-2">{task.serviceNote}</Detail> : null}
           </dl>
         </SectionCard>
+        {task.needsNote || task.serviceNote ? (
+          <SectionCard title="Report summary" icon={ClipboardCheck}>
+            {task.status === "completed" ? (
+              <ServiceNoteEditor
+                id={task.id} note={task.serviceNote} required={task.needsNote} heading={`Service note · ${task.employeeName}`}
+                canEdit={canAssign || task.employeeId === user.employeeId}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {task.status === "cancelled" ? "The task was cancelled, so there is no report." : "The mechanic's report appears here once the task is completed."}
+              </p>
+            )}
+          </SectionCard>
+        ) : null}
+        </div>
       )}
 
       {canEdit ? (
-        <UrlDialog open={editOpen} closeHref={base} title="Edit task" description="Change the task. Your changes are recorded in the History.">
+        <UrlDialog open={editOpen} closeHref={here} title="Edit task" description="Change the task. Your changes are recorded in the History.">
           {editOpen && options ? (
             <TaskForm
-              task={task} options={options} defaults={{ date: task.taskDate }} nextHref={base} cancelHref={base}
+              task={task} options={options} defaults={{ date: task.taskDate }} nextHref={here} cancelHref={here}
             />
           ) : null}
         </UrlDialog>

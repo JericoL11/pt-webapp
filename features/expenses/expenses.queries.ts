@@ -101,11 +101,15 @@ export type AttachmentRow = {
 
 export type ExpenseDetails = {
   id: string
+  /** The status of the repair order it belongs to (null for overhead): a finished order locks its expenses, so they cannot be reopened. */
+  roStatus: Workflow | null
   expenseDate: string
   category: ExpenseCategory
   description: string | null
   amount: number
   status: Workflow
+  /** The optional note written when it was completed. */
+  summaryNote: string | null
   repairOrderId: string | null
   roNo: string | null
   customerName: string | null
@@ -120,7 +124,7 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
 
   const { data: e, error } = await supabase
     .from("expenses")
-    .select("id, expense_date, category, description, amount, status, repair_order_id, created_by")
+    .select("id, expense_date, category, description, amount, status, summary_note, repair_order_id, created_by")
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle()
@@ -129,7 +133,7 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
 
   const [order, creator, files] = await Promise.all([
     e.repair_order_id
-      ? supabase.from("repair_orders").select("ro_no, customer_id").eq("id", e.repair_order_id).maybeSingle()
+      ? supabase.from("repair_orders").select("ro_no, customer_id, status").eq("id", e.repair_order_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     e.created_by ? supabase.from("v_user_names").select("full_name").eq("id", e.created_by).maybeSingle() : Promise.resolve({ data: null, error: null }),
     supabase
@@ -155,11 +159,13 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
 
   return {
     id: e.id,
+    roStatus: order.data?.status ?? null,
     expenseDate: e.expense_date,
     category: e.category,
     description: e.description,
     amount: e.amount,
     status: e.status,
+    summaryNote: e.summary_note,
     repairOrderId: e.repair_order_id,
     roNo: order.data?.ro_no ?? null,
     customerName: customer.data?.name ?? null,
@@ -202,7 +208,7 @@ export async function getFormOptions(): Promise<FormOptions> {
 export type PendingExpenses = { count: number; total: number }
 
 export type RepairOrderExpenses = {
-  rows: { id: string; expenseDate: string; category: ExpenseCategory; description: string | null; amount: number; status: Workflow }[]
+  rows: { id: string; expenseDate: string; category: ExpenseCategory; description: string | null; amount: number; status: Workflow; summaryNote: string | null }[]
   /** Completed expenses only: the ones that count toward profit. */
   completedTotal: number
   /** Expenses still waiting to be completed: they are not in the profit yet. */
@@ -218,7 +224,7 @@ export async function listExpensesForRepairOrder(repairOrderId: string): Promise
   const [expenses, totals] = await Promise.all([
     supabase
       .from("expenses")
-      .select("id, expense_date, category, description, amount, status")
+      .select("id, expense_date, category, description, amount, status, summary_note")
       .eq("repair_order_id", repairOrderId)
       .is("deleted_at", null)
       .order("expense_date", { ascending: false })
@@ -231,7 +237,7 @@ export async function listExpensesForRepairOrder(repairOrderId: string): Promise
 
   const completedTotal = data.reduce((sum, e) => sum + (e.status === "completed" ? e.amount : 0), 0)
   return {
-    rows: data.map((e) => ({ id: e.id, expenseDate: e.expense_date, category: e.category, description: e.description, amount: e.amount, status: e.status })),
+    rows: data.map((e) => ({ id: e.id, expenseDate: e.expense_date, category: e.category, description: e.description, amount: e.amount, status: e.status, summaryNote: e.summary_note })),
     completedTotal: Math.round(completedTotal * 100) / 100,
     pending: summarizePending(data),
     profit: totals.data?.profit ?? null,

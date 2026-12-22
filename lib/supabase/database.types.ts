@@ -385,6 +385,7 @@ export type Database = {
           id: string
           repair_order_id: string | null
           status: Database["public"]["Enums"]["workflow_status"]
+          summary_note: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -400,6 +401,7 @@ export type Database = {
           id?: string
           repair_order_id?: string | null
           status?: Database["public"]["Enums"]["workflow_status"]
+          summary_note?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -414,6 +416,7 @@ export type Database = {
           id?: string
           repair_order_id?: string | null
           status?: Database["public"]["Enums"]["workflow_status"]
+          summary_note?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1380,6 +1383,14 @@ export type Database = {
           p_remarks?: string
           p_to: Database["public"]["Enums"]["workflow_status"]
         }
+        Returns: undefined
+      }
+      update_expense_summary_note: {
+        Args: { p_id: string; p_note: string }
+        Returns: undefined
+      }
+      update_task_service_note: {
+        Args: { p_id: string; p_note: string }
         Returns: undefined
       }
     }

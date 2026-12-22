@@ -2,18 +2,20 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { deleteRepairOrder } from "@/features/repair-orders/repair-orders.actions"
 
-/** Soft delete of a pending repair order, with a confirmation. Called directly: the page no longer has the record afterwards. */
-export function DeleteRepairOrderButton({ id, roNo }: { id: string; roNo: string }) {
+/**
+ * Soft delete of a pending repair order, with a confirmation. Opened from the Workflow dropdown (`open` / `onOpenChange`). Called
+ * directly: the page no longer has the record afterwards.
+ */
+export function DeleteRepairOrderDialog({ id, roNo, open, onOpenChange }: { id: string; roNo: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -32,10 +34,7 @@ export function DeleteRepairOrderButton({ id, roNo }: { id: string; roNo: string
   }
 
   return (
-    <AlertDialog onOpenChange={() => setError(null)}>
-      <AlertDialogTrigger asChild>
-        <Button type="button" variant="outline" className="text-destructive"><Trash2 /> Delete</Button>
-      </AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={(next) => { onOpenChange(next); setError(null) }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {roNo}?</AlertDialogTitle>

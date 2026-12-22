@@ -5,7 +5,8 @@ The full developer blueprint, with diagrams, the full schema, the permissions ta
 Database schema, Excel reports, Conventions and Build plan. This file only records the key decisions.
 
 ## Stack
-Next.js 16 (App Router, `cacheComponents` on) · Supabase (Postgres, Auth, RLS) · shadcn/ui + Tailwind v4 · Zod.
+Next.js 16 (App Router, `cacheComponents` on) · Supabase (Postgres, Auth, RLS) · shadcn/ui + Tailwind v4 · Zod ·
+TanStack Table for tables · Chart.js (`react-chartjs-2`) for charts.
 
 ## Architecture: feature modules + server-only Data Access Layer
 Not the full .NET Repository pattern. Each module:
@@ -58,10 +59,14 @@ Design rules: `.claude/skills/excel-reports/SKILL.md`. Reference look (fake data
 |---|---|
 | admin | Everything. Only Admin registers office employees, creates logins (Admin, Manager, Service Admin, Staff) and manages users & roles |
 | manager | Full operations + reports; no user accounts, no mechanics |
-| service_admin | Add / edit mechanics and helpers (field employees, no login); sets customer VIP; full workshop operations + reports |
+| service_admin | Add / edit mechanics and helpers (field employees; they may get a Staff-only login); sets customer VIP; full workshop operations + reports |
 | staff | Data entry, own schedule; no reports |
 
-Admin-only pages: `/admin/employees/new` (employee registration + login), `/admin/employees`, `/admin/users`.
+Admin-only pages: `/admin/employees/new` (employee registration + login), `/admin/employees` (office staff and mechanics
+in one list, Type filter), `/admin/users`, `/admin/login-requests` (active employees without a login, each with Add login).
+A login can be added later from an employee's edit page. Mechanics and helpers get a Staff login only; the username is
+suggested from first name + number (e.g. `felix212`) and can be changed before saving. Forms no longer ask for hire date
+or daily rate.
 
 ## Logins and user settings
 - Sign in with a **username** + password. `profiles.username` is unique (case-insensitive) and cannot be changed.
@@ -79,6 +84,23 @@ Mechanics page `/mechanics`: add / edit by Admin and Service Admin; Manager and 
 ## Workflow
 pending → completed | cancelled; for expenses and tasks completed/cancelled → pending (reopen). A completed or cancelled repair order is final and cannot be reopened. Cancel and reopen are for Admin, Manager
 and Service Admin, and a cancel needs a reason. Applies to repair orders, expenses and schedule tasks.
+
+- A repair order cannot be completed while it has a pending task. Cancelling it cancels its pending tasks; deleting it
+  soft-deletes its expenses and tasks.
+- A task or expense of a finished (completed or cancelled) repair order cannot be reopened, by anyone
+  (`b_guard_reopen_finished_order`). Tasks and expenses without an order can still be reopened.
+- A mechanic's or helper's task needs a **service note** to be completed (`schedule_tasks.service_note`); office staff
+  may add one. It can be corrected after completion with `update_task_service_note()`. The completed tasks' notes form
+  the order's **mechanics' report** (clipboard icon on the Repair orders list, "Report summary" on a task's page).
+- An expense can carry an optional **summary note** given with Complete (`expenses.summary_note`), corrected with
+  `update_expense_summary_note()` (back office only).
+- On a repair order, Complete and Cancel live in one **Workflow** dropdown (header and each task row), with Delete inside it.
+
+## Scheduler
+`/scheduler` is a calendar (day, week, month, year; `@ilamy/calendar`); there is no board. Staff see only their own
+"My tasks today". A task is for a repair order (mechanics and helpers only) or a simple schedule or appointment (anyone
+free that day). Overlaps only warn. The Add repair order page shows the free mechanics and can schedule ticked ones.
+`employees.account_type` = `user` | `system`; system accounts are never scheduled.
 
 ## Local vs cloud database
 Two databases, two jobs:

@@ -132,6 +132,13 @@ export async function changeExpenseStatus(
       return { ok: false, error: message, fieldErrors: { reason: [message] } }
     }
     remarks = parsed.data
+  } else if (to === "completed") {
+    // The optional summary note written in the Complete window.
+    const note = (reason ?? "").trim()
+    if (note.length > 1000) {
+      return { ok: false, error: "The summary note is too long (1,000 characters at most).", fieldErrors: { reason: ["The summary note is too long."] } }
+    }
+    remarks = note || undefined
   }
 
   const supabase = await createClient()
@@ -139,6 +146,7 @@ export async function changeExpenseStatus(
   if (error) {
     if (error.code === "42501") return { ok: false, error: "Your role cannot make this change." }
     if (error.code === "P0002") return { ok: false, error: "Expense not found." }
+    if (error.code === "23514" && error.message.includes("cannot be reopened")) return { ok: false, error: "This expense belongs to a completed or cancelled repair order, so it cannot be reopened." }
     if (error.code === "23514") return { ok: false, error: "This expense is already in that state. Refresh the page." }
     console.error(`expense status change failed: ${error.code ?? "unknown"}.`)
     return { ok: false, error: "The status could not be changed. Try again." }
@@ -146,8 +154,36 @@ export async function changeExpenseStatus(
 
   revalidatePath("/expenses")
   revalidatePath(`/expenses/${id.data}`)
+  revalidatePath("/repair-orders", "layout")
   const message = to === "completed" ? "The expense was completed." : to === "cancelled" ? "The expense was cancelled." : "The expense was reopened."
   return { ok: true, data: { message } }
+}
+
+/**
+ * Write, correct or clear the summary note of a completed expense (back office). A completed expense is locked, so the database
+ * has a function that changes only this column; it checks again and keeps the History of every version.
+ */
+export async function updateExpenseSummary(rawId: string, rawNote: string): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("expenses.complete"))
+  const id = z.uuid().safeParse(rawId)
+  if (!id.success) return { ok: false, error: "Expense not found." }
+  const note = (rawNote ?? "").trim()
+  if (note.length > 1000) return { ok: false, error: "The summary note is too long (1,000 characters at most).", fieldErrors: { note: ["The summary note is too long."] } }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("update_expense_summary_note", { p_id: id.data, p_note: note })
+  if (error) {
+    if (error.code === "42501") return { ok: false, error: "Your role cannot make this change." }
+    if (error.code === "P0002") return { ok: false, error: "Expense not found." }
+    if (error.code === "23514") return { ok: false, error: "Only a completed expense has a summary note. Refresh the page." }
+    console.error(`expense summary update failed: ${error.code ?? "unknown"}.`)
+    return { ok: false, error: "The summary note could not be saved. Try again." }
+  }
+
+  revalidatePath("/expenses")
+  revalidatePath(`/expenses/${id.data}`)
+  revalidatePath("/repair-orders", "layout")
+  return { ok: true, data: { message: "The summary note was updated." } }
 }
 
 // ---------------------------------------------------------------------------------------------

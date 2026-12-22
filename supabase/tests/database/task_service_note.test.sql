@@ -85,5 +85,28 @@ select sn_tests.act_as('e5000000-0000-0000-0000-000000000002');
 select lives_ok($$ select public.transition_status('schedule_task', 'e7000000-0000-0000-0000-000000000004', 'completed') $$, 'an office task needs no note');
 select is((select service_note from public.schedule_tasks where id = 'e7000000-0000-0000-0000-000000000004'), null, 'and has none');
 
+
+-- 8. A completed task's note can be corrected (back office, or the person it belongs to), and the History keeps both versions
+select sn_tests.as_system();
+select sn_tests.act_as('e5000000-0000-0000-0000-000000000001');
+select lives_ok($$ select public.update_task_service_note('e7000000-0000-0000-0000-000000000001', '  Checked again and changed the filter too.  ') $$, 'the Service Admin corrects a mechanic''s note');
+select is((select service_note from public.schedule_tasks where id = 'e7000000-0000-0000-0000-000000000001'), 'Checked again and changed the filter too.', 'the new note is saved, trimmed');
+select throws_ok($$ select public.update_task_service_note('e7000000-0000-0000-0000-000000000001', '   ') $$,
+  '23514', 'A service note is required to complete a mechanic''s task', 'a mechanic''s note cannot be blanked');
+select throws_ok($$ select public.update_task_service_note('e7000000-0000-0000-0000-000000000003', 'x') $$,
+  '23514', 'Only a completed task has a service note', 'a pending task has no note to edit');
+select throws_ok($$ select public.update_task_service_note('e7000000-0000-0000-0000-000000000002', 'x') $$,
+  '23514', 'Only a completed task has a service note', 'nor a cancelled one');
+select sn_tests.as_system();
+select is((select count(*) from public.audit_logs where table_name = 'schedule_tasks' and record_id = 'e7000000-0000-0000-0000-000000000001' and 'service_note' = any(changed_fields)),
+  3::bigint, 'the History has every version of the note (completed, completed again, corrected)');
+select sn_tests.act_as('e5000000-0000-0000-0000-000000000002');
+select lives_ok($$ select public.update_task_service_note('e7000000-0000-0000-0000-000000000004', 'Delivered on time.') $$, 'staff correct the note of their own task');
+select throws_ok($$ select public.update_task_service_note('e7000000-0000-0000-0000-000000000001', 'sneaky') $$,
+  '42501', 'Your role cannot make this change', 'staff cannot edit the note of someone else''s task');
+select sn_tests.as_system();
+select throws_ok($$ select public.update_task_service_note('e7000000-0000-0000-0000-000000000001', 'no login') $$,
+  '42501', 'Not allowed', 'nobody signed in: refused');
+
 select * from finish();
 rollback;

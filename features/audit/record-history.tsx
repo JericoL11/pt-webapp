@@ -2,6 +2,9 @@ import { ActivityTimeline } from "@/features/audit/activity-timeline"
 import { getRecordHistory } from "@/features/audit/audit.queries"
 import { Card, CardContent } from "@/components/ui/card"
 
+/** Text shown elsewhere on the record's page, so the History does not repeat it: a task's service note (the Report summary). */
+const NOT_REPEATED = ["service_note", "summary_note"]
+
 const WHEN = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" })
 
 /**
@@ -35,7 +38,7 @@ export async function RecordHistory({
       </Card>
       <Card>
         <CardContent>
-          <ActivityTimeline entries={entries} tableLabels={childLabels} />
+          <ActivityTimeline entries={entries} tableLabels={childLabels} hideFields={NOT_REPEATED} />
         </CardContent>
       </Card>
     </div>

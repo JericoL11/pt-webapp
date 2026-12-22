@@ -19,7 +19,6 @@ import { getFormOptions as getExpenseFormOptions, getPendingExpenses } from "@/f
 import { RepairOrderTasks } from "@/features/scheduler/components/repair-order-tasks"
 import { TaskForm } from "@/features/scheduler/components/task-form"
 import { countPendingTasks, getFormOptions as getTaskFormOptions } from "@/features/scheduler/scheduler.queries"
-import { DeleteRepairOrderButton } from "@/features/repair-orders/components/delete-repair-order-button"
 import { PaymentForm } from "@/features/repair-orders/components/payment-form"
 import { PaymentsTable } from "@/features/repair-orders/components/payments-table"
 import { StatusButtons } from "@/features/repair-orders/components/status-buttons"
@@ -92,9 +91,8 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
             <StatusButtons
               id={order.id} roNo={order.roNo} status={order.status}
               balance={order.totalQuotation > 0 ? order.balance : 0} pendingExpenses={pendingExpenses} pendingTasks={pendingTasks}
-              canComplete={can(user.role, "repairOrders.complete")} canCancel={can(user.role, "repairOrders.cancel")}
+              canComplete={can(user.role, "repairOrders.complete")} canCancel={can(user.role, "repairOrders.cancel")} canDelete={canDelete}
             />
-            {canDelete ? <DeleteRepairOrderButton id={order.id} roNo={order.roNo} /> : null}
           </>
         }
       />
@@ -159,7 +157,10 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
 
           {can(user.role, "repairOrders.costs") ? (
             <Suspense fallback={<PageSkeleton />}>
-              <RepairOrderExpenses repairOrderId={order.id} addHref={canAddExpense ? `${base}?expense=new` : null} />
+              <RepairOrderExpenses
+                repairOrderId={order.id} addHref={canAddExpense ? `${base}?expense=new` : null}
+                canComplete={can(user.role, "expenses.complete")} canCancel={can(user.role, "expenses.cancel")} canDelete={can(user.role, "expenses.edit")} orderOpen={pending}
+              />
             </Suspense>
           ) : null}
 

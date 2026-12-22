@@ -4,6 +4,8 @@ import { SectionCard } from "@/components/layout/section-card"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { ExpenseReportButton } from "@/features/expenses/components/expense-report-button"
+import { ExpenseStatusMenu } from "@/features/expenses/components/expense-status-buttons"
 import { listExpensesForRepairOrder } from "@/features/expenses/expenses.queries"
 import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
 import { formatDate, formatMoney } from "@/lib/format"
@@ -12,7 +14,7 @@ import { formatDate, formatMoney } from "@/lib/format"
  * The expenses of one repair order, with the profit. Back office only: expenses and profit are costs, so the page does not
  * render this for Staff. Only completed expenses count toward profit.
  */
-export async function RepairOrderExpenses({ repairOrderId, addHref }: { repairOrderId: string; /** Where "Add expense" goes (the repair order's own address with `?expense=new`, which opens a window), or null when the person may not add. */ addHref: string | null }) {
+export async function RepairOrderExpenses({ repairOrderId, addHref, canComplete, canCancel, canDelete, orderOpen }: { repairOrderId: string; /** False once the order is completed or cancelled: its expenses are final and cannot be reopened. */ orderOpen: boolean; /** What the person may do from a row's Action menu (back office; the database checks again). */ canComplete: boolean; canCancel: boolean; canDelete: boolean; /** Where "Add expense" goes (the repair order's own address with `?expense=new`, which opens a window), or null when the person may not add. */ addHref: string | null }) {
   const { rows, completedTotal, profit, pending } = await listExpensesForRepairOrder(repairOrderId)
 
   return (
@@ -37,6 +39,7 @@ export async function RepairOrderExpenses({ repairOrderId, addHref }: { repairOr
                 <TableHead>Expense</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="w-24 text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -48,6 +51,12 @@ export async function RepairOrderExpenses({ repairOrderId, addHref }: { repairOr
                   </TableCell>
                   <TableCell><StatusBadge status={e.status} /></TableCell>
                   <TableCell className="text-right tabular-nums">{formatMoney(e.amount)}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <ExpenseReportButton id={e.id} status={e.status} title={CATEGORY_LABELS[e.category]} date={formatDate(e.expenseDate)} note={e.summaryNote} canEdit={canComplete} />
+                      <ExpenseStatusMenu id={e.id} status={e.status} canComplete={canComplete} canCancel={canCancel} canReopen={orderOpen} canDelete={canDelete} deleteNext={`/repair-orders/${repairOrderId}`} compact />
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

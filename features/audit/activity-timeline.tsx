@@ -29,12 +29,18 @@ const HIDDEN_ON_CREATE = new Set([
   "expense_id", "storage_path",
 ])
 
-function Changes({ entry }: { entry: AuditEntry }) {
+function Changes({ entry, hideFields }: { entry: AuditEntry; hideFields: Set<string> }) {
   if (entry.action === "update" || entry.action === "status_change") {
-    if (entry.changedFields.length === 0) return null
+    const shown = entry.changedFields.filter((f) => !hideFields.has(f))
+    // A field kept out of this list (it is shown elsewhere) still gets a line saying it changed, without its text.
+    const hidden = entry.changedFields.filter((f) => hideFields.has(f))
+    if (shown.length === 0 && hidden.length === 0) return null
     return (
       <ul className="mt-1 space-y-0.5 text-sm">
-        {entry.changedFields.map((field) => (
+        {hidden.map((field) => (
+          <li key={field} className="text-muted-foreground"><span className="font-medium text-foreground">{fieldLabel(field)}</span> was updated</li>
+        ))}
+        {shown.map((field) => (
           <li key={field} className="text-muted-foreground">
             <span className="font-medium text-foreground">{fieldLabel(field)}</span>:{" "}
             {show(entry.oldData?.[field])} <span aria-hidden>→</span><span className="sr-only">changed to</span>{" "}
@@ -46,7 +52,7 @@ function Changes({ entry }: { entry: AuditEntry }) {
   }
   const source = entry.action === "create" ? entry.newData : entry.oldData
   if (!source) return null
-  const fields = Object.entries(source).filter(([key, value]) => !HIDDEN_ON_CREATE.has(key) && value !== null && value !== "")
+  const fields = Object.entries(source).filter(([key, value]) => !HIDDEN_ON_CREATE.has(key) && !hideFields.has(key) && value !== null && value !== "")
   if (fields.length === 0) return null
   return (
     <details className="mt-1 text-sm">
@@ -68,12 +74,15 @@ function Changes({ entry }: { entry: AuditEntry }) {
  * History tab on details pages. Pass showRecord to name the table and record on each line.
  */
 export function ActivityTimeline({
-  entries, showRecord = false, tableLabels,
+  entries, showRecord = false, tableLabels, hideFields,
 }: {
   entries: AuditEntry[]; showRecord?: boolean
+  /** Columns whose text is not repeated here because the page shows it elsewhere (a task's service note): the line says it changed, nothing more. */
+  hideFields?: string[]
   /** Friendly names for child records in a History tab, e.g. { vehicles: "Vehicle" }: such a line gets a small tag. */
   tableLabels?: Record<string, string>
 }) {
+  const hidden = new Set(hideFields ?? [])
   if (entries.length === 0) {
     return <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">No changes recorded.</p>
   }
@@ -97,7 +106,7 @@ export function ActivityTimeline({
               </p>
               <p className="text-xs text-muted-foreground">{WHEN.format(new Date(entry.at))}</p>
               {entry.remarks ? <p className="mt-1 text-sm italic">“{entry.remarks}”</p> : null}
-              <Changes entry={entry} />
+              <Changes entry={entry} hideFields={hidden} />
             </div>
           </li>
         )

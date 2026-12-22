@@ -24,7 +24,7 @@ export function ExpensesTable({ rows, showEnteredBy }: { rows: ExpenseRow[]; sho
             {showEnteredBy ? <TableHead className="hidden lg:table-cell">Entered by</TableHead> : null}
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Amount</TableHead>
-            <TableHead className="w-12"><span className="sr-only">Open</span></TableHead>
+            <TableHead className="text-right">Action</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -44,7 +44,7 @@ export function ExpensesTable({ rows, showEnteredBy }: { rows: ExpenseRow[]; sho
               {showEnteredBy ? <TableCell className="hidden lg:table-cell">{r.enteredBy ?? "—"}</TableCell> : null}
               <TableCell><StatusBadge status={r.status} /></TableCell>
               <TableCell className="text-right tabular-nums">{formatMoney(r.amount)}</TableCell>
-              <TableCell>
+              <TableCell className="text-right">
                 <IconTooltip label="Open">
                   <Button asChild variant="ghost" size="icon-sm" aria-label={`Open ${CATEGORY_LABELS[r.category]} expense`}>
                     <Link href={`/expenses/${r.id}`}><ChevronRight /></Link>

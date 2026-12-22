@@ -4,6 +4,7 @@ import { SectionCard } from "@/components/layout/section-card"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { TaskReportButton } from "@/features/scheduler/components/task-report-button"
 import { TaskStatusMenu } from "@/features/scheduler/components/task-status-buttons"
 import { listTasksForRepairOrder } from "@/features/scheduler/scheduler.queries"
 import { timeRange } from "@/features/scheduler/week"
@@ -13,6 +14,8 @@ import { formatDate } from "@/lib/format"
 export async function RepairOrderTasks({ repairOrderId, addHref, orderPending, canCancel }: { repairOrderId: string; /** May the person cancel or complete the order's tasks from here (back office). */ canCancel: boolean; /** True while the order is pending: a pending task then stops it from being completed, and the section says so. */ orderPending: boolean; /** The repair order's own address with `?task=new` (opens a window), or null when the person may not add. */ addHref: string | null }) {
   const rows = await listTasksForRepairOrder(repairOrderId)
   const open = rows.filter((t) => t.status === "pending").length
+  // Tasks can be reopened only while the order is open (pending).
+  const orderOpen = orderPending
 
   return (
     <SectionCard
@@ -36,21 +39,26 @@ export async function RepairOrderTasks({ repairOrderId, addHref, orderPending, c
                 <TableHead>Task</TableHead>
                 <TableHead>Employee</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Workflow</TableHead>
+                <TableHead className="w-24 text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((t) => (
                 <TableRow key={t.id}>
                   <TableCell>
-                    <Link href={`/scheduler/${t.id}`} className="font-medium underline-offset-4 hover:underline">{t.title}</Link>
+                    <Link href={`/scheduler/${t.id}?from=${repairOrderId}`} className="font-medium underline-offset-4 hover:underline">{t.title}</Link>
                     <div className="text-xs text-muted-foreground">{formatDate(t.taskDate)} · {timeRange(t.startTime, t.endTime)}</div>
-                    {t.serviceNote ? <div className="mt-1 whitespace-pre-line text-xs"><span className="font-semibold text-primary">Service note: </span>{t.serviceNote}</div> : null}
                   </TableCell>
                   <TableCell className="text-sm">{t.employeeName}</TableCell>
                   <TableCell><StatusBadge status={t.status} /></TableCell>
-                  <TableCell className="text-right">
-                    {t.status === "pending" ? <TaskStatusMenu id={t.id} status={t.status} canComplete canCancel={canCancel} needsNote={t.needsNote} /> : null}
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-1">
+                      <TaskReportButton
+                        id={t.id} status={t.status} title={t.title} date={formatDate(t.taskDate)} employeeName={t.employeeName}
+                        note={t.serviceNote} required={t.needsNote} canEdit
+                      />
+                      <TaskStatusMenu id={t.id} status={t.status} canComplete canCancel={canCancel} needsNote={t.needsNote} canReopen={orderOpen} canDelete deleteNext={`/repair-orders/${repairOrderId}`} compact />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

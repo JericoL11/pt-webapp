@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { Paperclip, Pencil, Receipt } from "lucide-react"
+import { ClipboardCheck, Paperclip, Pencil, Receipt } from "lucide-react"
 import { z } from "zod"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
@@ -12,9 +12,9 @@ import { SectionCard } from "@/components/layout/section-card"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { Button } from "@/components/ui/button"
 import { RecordHistory } from "@/features/audit/record-history"
-import { DeleteExpenseButton } from "@/features/expenses/components/delete-expense-button"
 import { ExpenseAttachments } from "@/features/expenses/components/expense-attachments"
-import { ExpenseStatusButtons } from "@/features/expenses/components/expense-status-buttons"
+import { ExpenseStatusMenu } from "@/features/expenses/components/expense-status-buttons"
+import { SummaryNoteEditor } from "@/features/expenses/components/summary-note-editor"
 import { getExpense } from "@/features/expenses/expenses.queries"
 import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
 import { can, rolesFor } from "@/lib/dal/permissions"
@@ -79,11 +79,12 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
                 <Link href={`${base}/edit${fromQuery}`}><Pencil /> Edit</Link>
               </Button>
             ) : null}
-            <ExpenseStatusButtons
+            <ExpenseStatusMenu
               id={expense.id} status={expense.status}
               canComplete={can(user.role, "expenses.complete")} canCancel={can(user.role, "expenses.cancel")}
+              canDelete={canEdit} deleteNext={cameFromOrder ? backHref : undefined}
+              canReopen={expense.roStatus !== "completed" && expense.roStatus !== "cancelled"}
             />
-            {canEdit ? <DeleteExpenseButton id={expense.id} nextHref={cameFromOrder ? backHref : undefined} /> : null}
           </>
         }
       />
@@ -119,6 +120,18 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
               <Detail label="Entered by">{expense.enteredBy}</Detail>
             </dl>
           </SectionCard>
+
+          {expense.status === "completed" || expense.summaryNote ? (
+            <SectionCard title="Report summary" icon={ClipboardCheck}>
+              {expense.status === "completed" ? (
+                <SummaryNoteEditor id={expense.id} note={expense.summaryNote} canEdit={can(user.role, "expenses.complete")} />
+              ) : expense.status === "cancelled" ? (
+                <p className="text-sm text-muted-foreground">The expense was cancelled, so there is no summary.</p>
+              ) : (
+                <p className="text-sm text-muted-foreground">The summary appears here once the expense is completed.</p>
+              )}
+            </SectionCard>
+          ) : null}
 
           <SectionCard title={`Receipts and files (${expense.attachments.length})`} icon={Paperclip}>
             <ExpenseAttachments

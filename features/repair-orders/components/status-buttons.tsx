@@ -1,6 +1,8 @@
 "use client"
 
+import { useState } from "react"
 import { WorkflowMenu, type WorkflowBodies } from "@/components/layout/workflow-buttons"
+import { DeleteRepairOrderDialog } from "@/features/repair-orders/components/delete-repair-order-dialog"
 import type { PendingExpenses } from "@/features/expenses/expenses.queries"
 import { changeRepairOrderStatus } from "@/features/repair-orders/repair-orders.actions"
 import { formatMoney } from "@/lib/format"
@@ -17,9 +19,11 @@ const BODIES: WorkflowBodies = {
  * office is told how many are pending; for Staff the database answers if one is.
  */
 export function StatusButtons({
-  id, roNo, status, canComplete, canCancel, balance, pendingExpenses, pendingTasks,
+  id, roNo, status, canComplete, canCancel, canDelete, balance, pendingExpenses, pendingTasks,
 }: {
   id: string; roNo: string; status: "pending" | "completed" | "cancelled"; canComplete: boolean; canCancel: boolean
+  /** Adds Delete to the dropdown (a pending order, for roles that may delete). */
+  canDelete?: boolean
   /** What is still unpaid. An order can only be completed once this is zero. */
   balance: number
   /** Back office only: the expenses of this order that are not completed or cancelled yet. */
@@ -32,12 +36,17 @@ export function StatusButtons({
   if (pendingExpenses && pendingExpenses.count > 0) waiting.push(`complete or cancel the ${pendingExpenses.count} pending ${pendingExpenses.count === 1 ? "expense" : "expenses"}`)
   if (pendingTasks && pendingTasks > 0) waiting.push(`complete or cancel the ${pendingTasks} pending ${pendingTasks === 1 ? "task" : "tasks"}`)
   const reason = waiting.join(" and ")
+  const [deleting, setDeleting] = useState(false)
 
   return (
+    <>
     <WorkflowMenu
       id={id} label={roNo} noun="order" status={status} canComplete={canComplete} canCancel={canCancel} canReopen={false} bodies={BODIES}
       changeStatus={(to, reason) => changeRepairOrderStatus(id, to, reason)}
       completeBlockedReason={reason || undefined}
+      onDelete={canDelete && status === "pending" ? () => setDeleting(true) : undefined}
     />
+    {canDelete ? <DeleteRepairOrderDialog id={id} roNo={roNo} open={deleting} onOpenChange={setDeleting} /> : null}
+    </>
   )
 }

@@ -188,6 +188,7 @@ export async function changeTaskStatus(rawId: string, to: "completed" | "cancell
   if (error) {
     if (error.code === "42501") return { ok: false, error: "Your role cannot make this change." }
     if (error.code === "P0002") return { ok: false, error: "Task not found." }
+    if (error.code === "23514" && error.message.includes("cannot be reopened")) return { ok: false, error: "This task belongs to a completed or cancelled repair order, so it cannot be reopened." }
     if (error.code === "23514" && error.message.includes("service note")) return { ok: false, error: "Write a service note to complete a mechanic's task.", fieldErrors: { reason: ["Write a service note."] } }
     if (error.code === "23514") return { ok: false, error: "This task is already in that state. Refresh the page." }
     console.error(`task status change failed: ${error.code ?? "unknown"}.`)
@@ -198,6 +199,34 @@ export async function changeTaskStatus(rawId: string, to: "completed" | "cancell
   revalidatePath(`/scheduler/${id.data}`)
   const message = to === "completed" ? "The task was completed." : to === "cancelled" ? "The task was cancelled." : "The task was reopened."
   return { ok: true, data: { message } }
+}
+
+/**
+ * Correct the service note of a completed task (the report summary). Back office, or the person the task is assigned to; the database
+ * checks again, keeps the History of every version and refuses a blank note on a mechanic's or helper's task.
+ */
+export async function updateServiceNote(rawId: string, rawNote: string): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("scheduler.view"))
+  const id = z.uuid().safeParse(rawId)
+  if (!id.success) return { ok: false, error: "Task not found." }
+  const note = (rawNote ?? "").trim()
+  if (note.length > 1000) return { ok: false, error: "The service note is too long (1,000 characters at most).", fieldErrors: { note: ["The service note is too long."] } }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("update_task_service_note", { p_id: id.data, p_note: note })
+  if (error) {
+    if (error.code === "42501") return { ok: false, error: "Your role cannot make this change." }
+    if (error.code === "P0002") return { ok: false, error: "Task not found." }
+    if (error.code === "23514" && error.message.includes("service note is required")) return { ok: false, error: "Write a service note.", fieldErrors: { note: ["Write a service note."] } }
+    if (error.code === "23514") return { ok: false, error: "Only a completed task has a service note. Refresh the page." }
+    console.error(`service note update failed: ${error.code ?? "unknown"}.`)
+    return { ok: false, error: "The service note could not be saved. Try again." }
+  }
+
+  revalidatePath("/scheduler")
+  revalidatePath(`/scheduler/${id.data}`)
+  revalidatePath("/repair-orders", "layout")
+  return { ok: true, data: { message: "The service note was updated." } }
 }
 
 const rescheduleSchema = z.object({

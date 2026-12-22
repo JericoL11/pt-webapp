@@ -2,18 +2,20 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { deleteExpense } from "@/features/expenses/expenses.actions"
 
-/** Soft delete of a pending expense, with a confirmation. Called directly: the page no longer has the record afterwards. */
-export function DeleteExpenseButton({ id, nextHref }: { id: string; /** Where to go afterwards; the Expenses list when omitted. A repair order's page when the person came from there. */ nextHref?: string }) {
+/**
+ * Soft delete of a pending expense, with a confirmation. Opened from the Workflow dropdown (`open` / `onOpenChange`). Called directly:
+ * the page no longer has the record afterwards.
+ */
+export function DeleteExpenseDialog({ id, nextHref, open, onOpenChange }: { id: string; /** Where to go afterwards; the Expenses list when omitted. A repair order's page when the person came from there. */ nextHref?: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -33,10 +35,7 @@ export function DeleteExpenseButton({ id, nextHref }: { id: string; /** Where to
   }
 
   return (
-    <AlertDialog onOpenChange={() => setError(null)}>
-      <AlertDialogTrigger asChild>
-        <Button type="button" variant="outline" className="text-destructive"><Trash2 /> Delete</Button>
-      </AlertDialogTrigger>
+    <AlertDialog open={open} onOpenChange={(next) => { onOpenChange(next); setError(null) }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this expense?</AlertDialogTitle>

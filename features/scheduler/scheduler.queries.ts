@@ -129,6 +129,8 @@ export async function getMyWeek(filters: { week: string; status?: Workflow }) {
 }
 
 export type TaskDetails = TaskRow & {
+  /** The status of the repair order it belongs to (null for a simple schedule): a finished order locks its tasks, so they cannot be reopened. */
+  roStatus: Workflow | null
   notes: string | null
   customerName: string | null
   employeeNo: string | null
@@ -146,10 +148,10 @@ export async function getTask(id: string): Promise<TaskDetails | null> {
   const [[row], employee, order] = await Promise.all([
     toRows([data]),
     supabase.from("employees").select("employee_no").eq("id", data.employee_id).maybeSingle(),
-    data.repair_order_id ? supabase.from("repair_orders").select("customer_id").eq("id", data.repair_order_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    data.repair_order_id ? supabase.from("repair_orders").select("customer_id, status").eq("id", data.repair_order_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ])
   const customer = order.data ? await supabase.from("customers").select("name").eq("id", order.data.customer_id).maybeSingle() : { data: null }
-  return { ...row, notes: data.notes, customerName: customer.data?.name ?? null, employeeNo: employee.data?.employee_no ?? null, createdAt: data.created_at }
+  return { ...row, roStatus: order.data?.status ?? null, notes: data.notes, customerName: customer.data?.name ?? null, employeeNo: employee.data?.employee_no ?? null, createdAt: data.created_at }
 }
 
 export type FormOptions = {
