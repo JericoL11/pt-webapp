@@ -64,7 +64,7 @@ Design rules: `.claude/skills/excel-reports/SKILL.md`. Reference look (fake data
 ## Branches and environments
 - `main` is live: the cloud database and the live app. `dev` is development. Every feature branch starts from `dev` and is merged into
   `dev`; `dev` is merged into `main` only when the user says it is good (a release). Nothing goes straight into `main`.
-- Development runs against the local Docker database (`npx supabase start`): `npm run dev` reads `.env.development.local`. The cloud
+- Development runs against the local Docker database (`npx supabase start`): `npm run dev` follows the git branch: `dev` and feature branches use Docker (`.env.docker.local`), `main` uses the cloud (`.env.local`). The cloud
   project receives migrations only at a release, after a backup. Demo data for looking at Reports: `supabase/demo/`.
 
 ## Roles

@@ -1,6 +1,6 @@
 // Creates the first Admin login. Run once, after `npx supabase db push`:
 //   npm run create-admin          (cloud project, reads .env.local)
-//   ADMIN_PASSWORD=… npm run create-admin:local   (local Docker stack, reads .env.development.local)
+//   ADMIN_PASSWORD=… npm run create-admin:local   (local Docker stack, reads .env.docker.local)
 // Reads from .env.local: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY,
 // ADMIN_USERNAME (default "Admin") and ADMIN_PASSWORD.
 // Remove ADMIN_PASSWORD from .env.local afterwards and change the password in the app.

@@ -8,9 +8,21 @@
   database, see `supabase.md`). When `dev` is good, the user decides to release it to `main`.
 - **One branch per feature** (one build step): `feature/<kebab-name>`, e.g. `feature/project-setup`,
   `feature/database-schema`, `feature/mechanics`. **Branch from an up-to-date `dev`** and merge back into `dev`, never into `main`.
-- **Release** (only when the user says so): back up the cloud database, push the pending migrations to the cloud
-  (`supabase.md`), then `git switch main && git merge --ff-only dev && git push origin main`. If `main` cannot fast-forward,
-  stop and tell the user: something reached `main` that is not in `dev`.
+- **Release** (only when the user says "release dev"). A git merge never uploads migrations, so a release is two parts, **database first,
+  then code**, because new code on `main` would ask the live app for tables or columns the cloud does not have yet:
+  1. **Find the pending migrations**: compare `dev` with `main` and ask the cloud which migrations it has applied
+     (`npx supabase db push --remote --dry-run`); the cloud is the source of truth. Tell the user the list, or that there are none.
+  2. **Check each one**: it has its tested `supabase/rollbacks/<version>_<name>.down.sql` and the database tests pass
+     (`npx supabase db reset` then `npx supabase test db`). If something is missing, stop and tell the user.
+  3. **Back up the cloud** (schema and data, `supabase.md`), then show the dry-run list.
+  4. **Ask for the user's go-ahead before the real push** (it changes the live database) unless they already said to go ahead; stop on
+     anything unexpected in the dry run. Then `npx supabase db push --remote --yes`, regenerate the types from the cloud and make sure
+     they match the committed ones (fix that first if not).
+  5. **Then the code**: `git switch main && git merge --ff-only dev && git push origin main`. If `main` cannot fast-forward, stop and
+     tell the user: something reached `main` that is not in `dev`. If a migration failed on the cloud, stop before the merge (the live app
+     keeps its old code) and undo it with its rollback file and the backup.
+  6. **Report** what is live and what was not checked in the cloud app. A release with no pending migrations is just step 5.
+  Never merge `dev` into `main` by hand while a migration is pending.
 - A hotfix for a live problem is still a branch from `main`, merged into `main` and then into `dev` right away, and only when the user asks.
 - **Commit subject**: `<Feature name>: <what changed>`, sentence case, no trailing period.
   Example: `Stored procedures: comments use the renamed procedure names`, `Mechanics: add list and form pages`.
