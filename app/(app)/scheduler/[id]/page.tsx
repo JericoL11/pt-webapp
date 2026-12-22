@@ -25,9 +25,9 @@ import { firstParam, listHref, oneOf } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Task" }
 
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+function Detail({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div>
+    <div className={className}>
       <dt className="text-sm font-semibold text-primary">{label}</dt>
       <dd className="text-sm whitespace-pre-line">{children || "—"}</dd>
     </div>
@@ -65,7 +65,7 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
                 <Link href={listHref(base, { edit: "1" })} scroll={false}><Pencil /> Edit</Link>
               </Button>
             ) : null}
-            <TaskStatusButtons id={task.id} status={task.status} canComplete={can(user.role, "scheduler.view")} canCancel={can(user.role, "scheduler.cancel")} />
+            <TaskStatusButtons id={task.id} status={task.status} canComplete={can(user.role, "scheduler.view")} canCancel={can(user.role, "scheduler.cancel")} needsNote={task.needsNote} />
             {canEdit ? <DeleteTaskButton id={task.id} nextHref={back} /> : null}
           </>
         }
@@ -99,6 +99,7 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
             </Detail>
             <Detail label="Where">{task.location}</Detail>
             <Detail label="Notes">{task.notes}</Detail>
+            {task.serviceNote ? <Detail label="Service note" className="sm:col-span-2">{task.serviceNote}</Detail> : null}
           </dl>
         </SectionCard>
       )}

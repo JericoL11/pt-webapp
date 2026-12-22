@@ -427,7 +427,7 @@ select tests.as_system();
 
 select tests.act_as('staff');
 select is((select count(*) from public.schedule_tasks), 1::bigint, 'staff see only their own tasks');
-select throws_ok($$ select public.transition_status('schedule_task', '77777777-0000-0000-0000-000000000002', 'completed') $$,
+select throws_ok($$ select public.transition_status('schedule_task', '77777777-0000-0000-0000-000000000002', 'completed', 'Done') $$,
   '42501', null, 'staff cannot complete someone else''s task');
 select throws_ok($$ select public.transition_status('schedule_task', '77777777-0000-0000-0000-000000000001', 'cancelled', 'no') $$,
   '42501', null, 'staff cannot cancel their own task');

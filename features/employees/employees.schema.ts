@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { USERNAME_PATTERN } from "@/lib/auth/username"
 import { ROLE_VALUES } from "@/lib/auth/roles"
-import { optionalDate, optionalEmail, optionalMoney, optionalText, text } from "@/lib/zod-fields"
+import { optionalEmail, optionalText, text } from "@/lib/zod-fields"
 
 const employeeFields = {
   firstName: text(80).min(1, "Enter the first name."),
@@ -9,8 +9,6 @@ const employeeFields = {
   jobTitle: optionalText(120),
   phone: optionalText(40),
   email: optionalEmail,
-  hireDate: optionalDate,
-  dailyRate: optionalMoney,
   /** A real person, or a system account (a login for running the app, never scheduled). */
   accountType: z.enum(["user", "system"]),
 }

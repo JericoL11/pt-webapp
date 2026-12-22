@@ -4,12 +4,13 @@ import { SectionCard } from "@/components/layout/section-card"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { TaskStatusMenu } from "@/features/scheduler/components/task-status-buttons"
 import { listTasksForRepairOrder } from "@/features/scheduler/scheduler.queries"
 import { timeRange } from "@/features/scheduler/week"
 import { formatDate } from "@/lib/format"
 
 /** The scheduled tasks of one repair order. Back office only: Staff see their own tasks on the Scheduler page. */
-export async function RepairOrderTasks({ repairOrderId, addHref, orderPending }: { repairOrderId: string; /** True while the order is pending: a pending task then stops it from being completed, and the section says so. */ orderPending: boolean; /** The repair order's own address with `?task=new` (opens a window), or null when the person may not add. */ addHref: string | null }) {
+export async function RepairOrderTasks({ repairOrderId, addHref, orderPending, canCancel }: { repairOrderId: string; /** May the person cancel or complete the order's tasks from here (back office). */ canCancel: boolean; /** True while the order is pending: a pending task then stops it from being completed, and the section says so. */ orderPending: boolean; /** The repair order's own address with `?task=new` (opens a window), or null when the person may not add. */ addHref: string | null }) {
   const rows = await listTasksForRepairOrder(repairOrderId)
   const open = rows.filter((t) => t.status === "pending").length
 
@@ -35,6 +36,7 @@ export async function RepairOrderTasks({ repairOrderId, addHref, orderPending }:
                 <TableHead>Task</TableHead>
                 <TableHead>Employee</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="text-right">Workflow</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -43,9 +45,13 @@ export async function RepairOrderTasks({ repairOrderId, addHref, orderPending }:
                   <TableCell>
                     <Link href={`/scheduler/${t.id}`} className="font-medium underline-offset-4 hover:underline">{t.title}</Link>
                     <div className="text-xs text-muted-foreground">{formatDate(t.taskDate)} · {timeRange(t.startTime, t.endTime)}</div>
+                    {t.serviceNote ? <div className="mt-1 whitespace-pre-line text-xs"><span className="font-semibold text-primary">Service note: </span>{t.serviceNote}</div> : null}
                   </TableCell>
                   <TableCell className="text-sm">{t.employeeName}</TableCell>
                   <TableCell><StatusBadge status={t.status} /></TableCell>
+                  <TableCell className="text-right">
+                    {t.status === "pending" ? <TaskStatusMenu id={t.id} status={t.status} canComplete canCancel={canCancel} needsNote={t.needsNote} /> : null}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

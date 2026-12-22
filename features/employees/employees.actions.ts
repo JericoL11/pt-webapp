@@ -16,7 +16,7 @@ import {
   type RegisteredEmployee,
 } from "./employees.schema"
 
-const TEXT_FIELDS = ["firstName", "lastName", "jobTitle", "phone", "email", "hireDate", "dailyRate", "accountType", "username", "role"] as const
+const TEXT_FIELDS = ["firstName", "lastName", "jobTitle", "phone", "email", "accountType", "username", "role"] as const
 
 /** What the user typed, to refill the form after an error. Never includes passwords. */
 function typedValues(formData: FormData): Record<string, string> {
@@ -63,8 +63,6 @@ export async function registerEmployee(
     jobTitle: values.jobTitle,
     phone: values.phone,
     email: values.email,
-    hireDate: values.hireDate,
-    dailyRate: values.dailyRate,
     accountType: values.accountType,
     createLogin: values.createLogin === "on",
     username: values.username,
@@ -88,8 +86,6 @@ export async function registerEmployee(
     p_job_title: input.jobTitle ?? undefined,
     p_phone: input.phone ?? undefined,
     p_email: input.email ?? undefined,
-    p_hire_date: input.hireDate ?? undefined,
-    p_daily_rate: input.dailyRate ?? undefined,
   })
   const row = data?.[0]
   if (error || !row) {
@@ -151,8 +147,6 @@ export async function updateEmployee(
     jobTitle: values.jobTitle,
     phone: values.phone,
     email: values.email,
-    hireDate: values.hireDate,
-    dailyRate: values.dailyRate,
     accountType: values.accountType,
     isActive: values.isActive === "on",
   })
@@ -173,8 +167,6 @@ export async function updateEmployee(
       job_title: input.jobTitle,
       phone: input.phone,
       email: input.email,
-      hire_date: input.hireDate,
-      daily_rate: input.dailyRate,
       account_type: input.accountType,
       is_active: input.isActive,
     })

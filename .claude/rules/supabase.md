@@ -90,6 +90,8 @@ paths:
   counts every expense of the order, not only the ones the caller can see. The same trigger also refuses completion while the order has a
   pending scheduled task (completed or cancelled ones are settled). Cancelling an order, or deleting a pending one, cancels its pending
   tasks (trigger `y_cancel_tasks`, History reason "Repair order RO-… was cancelled"). A completed or cancelled repair order can never be reopened (trigger `b_guard_no_reopen`, for everyone including Admin; the Reopen button is not shown and the action refuses). Expenses and scheduled tasks can still be reopened. Deleting an order also soft-deletes all of its expenses and all of its scheduled tasks, whatever their status (trigger `y_remove_children`); cancelling it does not touch the expenses and only cancels the pending tasks.
+- Completing a scheduled task of a mechanic or helper needs a service note: `transition_status()` saves the note given with Complete in `schedule_tasks.service_note` and the trigger `b_guard_service_note` refuses a blank one for field employees (office staff may add one). A reopened task keeps its note; the History shows it.
+- Hire date and daily rate are left to a later HR module: the mechanic and employee forms do not ask for them and the update actions do not touch those columns (existing values stay).
 - `audit_logs` is append-only and written only by the `log_audit()` trigger. No module inserts into it. The History
   tab reads it through `features/audit/audit.queries.ts`.
 

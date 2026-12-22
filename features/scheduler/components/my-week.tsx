@@ -25,7 +25,7 @@ export function MyWeek({ days, tasks, today }: { days: string[]; tasks: TaskRow[
               {todays.map((t) => (
                 <li key={t.id} className="flex flex-col gap-2 sm:flex-row sm:items-start">
                   <div className="flex-1"><TaskCard task={t} /></div>
-                  <div className="flex gap-2"><TaskStatusButtons id={t.id} status={t.status} canComplete canCancel={false} /></div>
+                  <div className="flex gap-2"><TaskStatusButtons id={t.id} status={t.status} canComplete canCancel={false} needsNote={t.needsNote} /></div>
                 </li>
               ))}
             </ul>

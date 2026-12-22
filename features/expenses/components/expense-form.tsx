@@ -15,6 +15,7 @@ import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
+import { OrderMechanics } from "@/features/scheduler/components/order-mechanics"
 import { saveExpenseFiles, useExpenseFiles } from "@/features/expenses/components/use-expense-files"
 import { createExpense, updateExpense } from "@/features/expenses/expenses.actions"
 import type { ExpenseDetails, FormOptions } from "@/features/expenses/expenses.queries"
@@ -77,6 +78,9 @@ export function ExpenseForm({
     description: expense?.description ?? "",
   }
   const [repairOrderId, setRepairOrderId] = useState(typed?.repairOrderId ?? expense?.repairOrderId ?? defaultRepairOrderId ?? "")
+  // Kept in state so the "What is it?" box can appear. The dropdown reports an empty value when React resets the form after a refused save; the category is required and cannot be cleared by hand, so an empty report is ignored.
+  const [category, setCategory] = useState(v.category)
+  const isOther = category === "other"
 
   return (
     <form action={action} className="max-w-2xl space-y-6" noValidate>
@@ -89,11 +93,20 @@ export function ExpenseForm({
             <Field data-invalid={Boolean(errors?.category)}>
               <FieldLabel htmlFor="category">Category<span className="text-destructive"> *</span></FieldLabel>
               <SelectField
-                id="category" name="category" defaultValue={v.category} placeholder="Choose the category" invalid={Boolean(errors?.category)}
+                id="category" name="category" value={category} onValueChange={(c) => { if (c) setCategory(c) }} placeholder="Choose the category" invalid={Boolean(errors?.category)}
                 options={EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
               />
               <FieldError errors={errors?.category?.map((message) => ({ message }))} />
             </Field>
+            {isOther ? (
+              // The category is the catch-all, so ask what it is. It is saved as the description and shows under "Other" in the lists.
+              <div className="sm:col-span-2">
+                <FieldText
+                  name="description" label="What is it?" errors={errors} defaultValue={v.description} required
+                  description="Because the category is Other, say what this expense is, for example “Electricity” or “Office supplies”."
+                />
+              </div>
+            ) : null}
             <FieldText name="amount" label="Amount (₱)" inputMode="decimal" errors={errors} defaultValue={v.amount} required />
             {lockRepairOrder ? (
               <Field>
@@ -118,9 +131,16 @@ export function ExpenseForm({
                 <FieldError errors={errors?.repairOrderId?.map((message) => ({ message }))} />
               </Field>
             )}
-            <div className="sm:col-span-2">
-              <FieldTextarea name="description" label="Description" errors={errors} defaultValue={v.description} rows={2} />
-            </div>
+            {repairOrderId ? (
+              <div className="sm:col-span-2">
+                <OrderMechanics repairOrderId={repairOrderId} />
+              </div>
+            ) : null}
+            {isOther ? null : (
+              <div className="sm:col-span-2">
+                <FieldTextarea name="description" label="Description" errors={errors} defaultValue={v.description} rows={2} />
+              </div>
+            )}
           </div>
         </FieldGroup>
       </SectionCard>

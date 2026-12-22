@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server"
 import { setAuthBanned } from "@/features/users/user-admin"
 import { createMechanicSchema, updateMechanicSchema } from "./mechanics.schema"
 
-const TEXT_FIELDS = ["firstName", "lastName", "position", "phone", "email", "hireDate", "dailyRate"] as const
+const TEXT_FIELDS = ["firstName", "lastName", "position", "phone", "email"] as const
 
 /** What the user typed, to refill the form after an error. */
 function typedValues(formData: FormData): Record<string, string> {
@@ -62,8 +62,6 @@ export async function createMechanic(_prev: ActionResult<Saved> | null, formData
     field_position: input.position,
     phone: input.phone,
     email: input.email,
-    hire_date: input.hireDate,
-    daily_rate: input.dailyRate,
   })
   if (error) return dbProblem(error, values)
 
@@ -91,8 +89,6 @@ export async function updateMechanic(_prev: ActionResult<Saved> | null, formData
       field_position: input.position,
       phone: input.phone,
       email: input.email,
-      hire_date: input.hireDate,
-      daily_rate: input.dailyRate,
       is_active: input.isActive,
     })
     .eq("id", id.data)

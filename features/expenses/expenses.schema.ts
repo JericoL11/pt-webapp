@@ -29,6 +29,9 @@ export const expenseSchema = z.object({
     .refine((v) => MONEY_PATTERN.test(v) && Number(v) > 0 && Number(v) <= MAX_AMOUNT, "Enter an amount above zero, in numbers only.")
     .transform((v) => Math.round(Number(v) * 100) / 100),
   description: optionalText(300),
+}).superRefine((data, ctx) => {
+  // "Other" is a catch-all, so the person must say what the expense is (it shows under the category in every list).
+  if (data.category === "other" && !data.description) ctx.addIssue({ code: "custom", path: ["description"], message: "Say what this expense is." })
 })
 export type ExpenseInput = z.infer<typeof expenseSchema>
 

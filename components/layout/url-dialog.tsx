@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useTransition, type ReactNode } from "react"
+import { useState, useTransition, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { LoadingPill } from "@/components/layout/loading-pill"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -18,6 +18,10 @@ export function UrlDialog({
 }) {
   const router = useRouter()
   const [closing, startClosing] = useTransition()
+  // The page stops rendering the form the moment the address loses its `?…`, so keep the last content while the window fades out
+  // (otherwise it would collapse to its header band during the exit animation). Radix removes it when the animation ends.
+  const [last, setLast] = useState<ReactNode>(children)
+  if (open && children !== last) setLast(children)
   return (
     <>
     {/* In the body, above the window's dimmed backdrop: a fixed element inside the window would be positioned against the window itself. */}
@@ -29,7 +33,7 @@ export function UrlDialog({
           <DialogTitle className="text-base font-semibold text-sidebar-accent-foreground">{title}</DialogTitle>
           {description ? <DialogDescription className="text-sidebar-foreground/70">{description}</DialogDescription> : <DialogDescription className="sr-only">{title}</DialogDescription>}
         </DialogHeader>
-        {children}
+        {open ? children : last}
       </DialogContent>
     </Dialog>
     </>

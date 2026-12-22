@@ -41,7 +41,7 @@ insert into public.schedule_tasks (id, task_date, employee_id, repair_order_id, 
   ('ed000000-0000-0000-0000-000000000004', current_date, 'e6000000-0000-0000-0000-000000000002', null, 'Task for no order');
 select ex_tests.act_as('e5000000-0000-0000-0000-000000000001');
 select public.transition_status('expense', 'ec000000-0000-0000-0000-000000000002', 'completed');
-select public.transition_status('schedule_task', 'ed000000-0000-0000-0000-000000000002', 'completed');
+select public.transition_status('schedule_task', 'ed000000-0000-0000-0000-000000000002', 'completed', 'Done');
 
 -- Cancelling an order leaves its expenses alone
 select public.transition_status('repair_order', 'eb000000-0000-0000-0000-000000000002', 'cancelled', 'Customer changed their mind');

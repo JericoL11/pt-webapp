@@ -165,7 +165,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
 
           {can(user.role, "scheduler.assign") ? (
             <Suspense fallback={<PageSkeleton />}>
-              <RepairOrderTasks repairOrderId={order.id} addHref={canAddTask ? `${base}?task=new` : null} orderPending={pending} />
+              <RepairOrderTasks repairOrderId={order.id} canCancel={can(user.role, "scheduler.cancel")} addHref={canAddTask ? `${base}?task=new` : null} orderPending={pending} />
             </Suspense>
           ) : null}
         </div>

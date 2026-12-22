@@ -4,7 +4,6 @@ import { SectionCard } from "@/components/layout/section-card"
 import Link from "next/link"
 import { useActionState, useState } from "react"
 import { CircleCheck, KeyRound, UserPlus, UserRound } from "lucide-react"
-import { DateField } from "@/components/layout/date-field"
 import { FieldText } from "@/components/layout/field-text"
 import { SelectField } from "@/components/layout/select-field"
 import { useResultKey } from "@/components/layout/use-result-key"
@@ -32,15 +31,10 @@ function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) 
         <FieldText name="firstName" label="First name" errors={errors} defaultValue={v("firstName")} required />
         <FieldText name="lastName" label="Last name" errors={errors} defaultValue={v("lastName")} required />
         <FieldText name="jobTitle" label="Job title" errors={errors} defaultValue={v("jobTitle")} />
-        <DateField name="hireDate" label="Hire date" errors={errors} defaultValue={v("hireDate")} />
         <FieldText name="phone" label="Phone" type="tel" autoComplete="tel" errors={errors} defaultValue={v("phone")} />
         <FieldText
           name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={v("email")}
           description="Used to send the password reset link. Each email can belong to one employee."
-        />
-        <FieldText
-          name="dailyRate" label="Daily rate (PHP)" inputMode="decimal" errors={errors} defaultValue={v("dailyRate")}
-          description="Optional. Only Admin sees pay rates."
         />
         <Field data-invalid={Boolean(errors?.accountType)} className="sm:col-span-2">
           <FieldLabel htmlFor="accountType">Type</FieldLabel>
@@ -181,7 +175,7 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
   const typed = state && !state.ok ? state.values : undefined
   const values: Record<string, string> = typed ?? {
     firstName: employee.firstName, lastName: employee.lastName, jobTitle: employee.jobTitle,
-    hireDate: employee.hireDate, phone: employee.phone, email: employee.email, dailyRate: employee.dailyRate,
+    phone: employee.phone, email: employee.email,
     accountType: employee.accountType,
   }
   const isActive = typed ? typed.isActive === "on" : employee.isActive

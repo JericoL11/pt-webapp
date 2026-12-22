@@ -4,7 +4,6 @@ import { SectionCard } from "@/components/layout/section-card"
 import { CircleCheck, Wrench } from "lucide-react"
 import Link from "next/link"
 import { useActionState } from "react"
-import { DateField } from "@/components/layout/date-field"
 import { FieldText } from "@/components/layout/field-text"
 import { useResultKey } from "@/components/layout/use-result-key"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
@@ -31,8 +30,6 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
     position: mechanic?.position ?? "",
     phone: mechanic?.phone ?? "",
     email: mechanic?.email ?? "",
-    hireDate: mechanic?.hireDate ?? "",
-    dailyRate: mechanic?.dailyRate ?? "",
   }
   const isActive = typed ? typed.isActive === "on" : (mechanic?.isActive ?? true)
 
@@ -58,11 +55,6 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
             <FieldText
               name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={v.email}
               description="Optional. For contact only: mechanics do not sign in. Each email can belong to one employee."
-            />
-            <DateField name="hireDate" label="Hire date" errors={errors} defaultValue={v.hireDate} />
-            <FieldText
-              name="dailyRate" label="Daily rate (PHP)" inputMode="decimal" errors={errors} defaultValue={v.dailyRate}
-              description="Optional. Only Admin and Service Admin see pay rates."
             />
           </div>
         </FieldGroup>

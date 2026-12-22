@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import type { ActionResult, Saved } from "@/lib/action-result"
-import { rolesFor } from "@/lib/dal/permissions"
-import { requireRole } from "@/lib/dal/user"
+import { can, rolesFor } from "@/lib/dal/permissions"
+import { getCurrentUser, requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
-import { getAvailability, getBusyEmployeeIds, getCalendarTasks, type Availability, type TaskRow } from "./scheduler.queries"
+import { getAvailability, getBusyEmployeeIds, getCalendarTasks, getOrderMechanics, type OrderMechanic, type Availability, type TaskRow } from "./scheduler.queries"
 import { cancelReasonSchema, createTaskSchema, orderOf, updateTaskSchema } from "./scheduler.schema"
 import { timeLabel } from "./week"
 
@@ -66,6 +66,12 @@ async function overlapsWith(date: string, start: string | null, end: string | nu
   return (people ?? []).map((p) => `${p.first_name} ${p.last_name}`.trim())
 }
 
+/** A repair order task is for mechanics and helpers (field staff) only. Returns a message when one of the people is not, otherwise null. */
+async function notFieldStaff(supabase: Awaited<ReturnType<typeof createClient>>, employeeIds: string[]): Promise<string | null> {
+  const { data } = await supabase.from("employees").select("id, employee_type").in("id", employeeIds)
+  return (data ?? []).some((e) => e.employee_type !== "field") ? "A repair order task is for mechanics and helpers only." : null
+}
+
 const warning = (names: string[], start: string | null) =>
   names.length ? ` ${names.join(", ")} already ${names.length === 1 ? "has" : "have"} a task around ${timeLabel(start)}.` : ""
 
@@ -84,6 +90,10 @@ export async function createTasks(_prev: ActionResult<Saved> | null, formData: F
   const input = parsed.data
 
   const supabase = await createClient()
+  if (orderOf(input)) {
+    const problem = await notFieldStaff(supabase, input.employeeIds)
+    if (problem) return { ok: false, error: problem, fieldErrors: { employeeIds: [problem] }, values }
+  }
   const { data, error } = await supabase
     .from("schedule_tasks")
     .insert(input.employeeIds.map((employee_id) => ({
@@ -110,6 +120,10 @@ export async function updateTask(_prev: ActionResult<Saved> | null, formData: Fo
   const input = parsed.data
 
   const supabase = await createClient()
+  if (orderOf(input)) {
+    const problem = await notFieldStaff(supabase, [input.employeeId])
+    if (problem) return { ok: false, error: problem, fieldErrors: { employeeId: [problem] }, values }
+  }
   const { data, error } = await supabase
     .from("schedule_tasks")
     .update({
@@ -162,11 +176,19 @@ export async function changeTaskStatus(rawId: string, to: "completed" | "cancell
     remarks = parsed.data
   }
 
+  // Completing a mechanic's task needs a service note (the database checks it); the note travels as the remarks.
+  if (to === "completed") {
+    const note = (reason ?? "").trim()
+    if (note.length > 1000) return { ok: false, error: "The service note is too long (1,000 characters at most).", fieldErrors: { reason: ["The service note is too long."] } }
+    remarks = note || undefined
+  }
+
   const supabase = await createClient()
   const { error } = await supabase.rpc("transition_status", { p_entity: "schedule_task", p_id: id.data, p_to: to, p_remarks: remarks })
   if (error) {
     if (error.code === "42501") return { ok: false, error: "Your role cannot make this change." }
     if (error.code === "P0002") return { ok: false, error: "Task not found." }
+    if (error.code === "23514" && error.message.includes("service note")) return { ok: false, error: "Write a service note to complete a mechanic's task.", fieldErrors: { reason: ["Write a service note."] } }
     if (error.code === "23514") return { ok: false, error: "This task is already in that state. Refresh the page." }
     console.error(`task status change failed: ${error.code ?? "unknown"}.`)
     return { ok: false, error: "The status could not be changed. Try again." }
@@ -236,4 +258,15 @@ export async function loadBusyEmployees(date: string): Promise<{ ok: true; ids: 
   await requireRole(rolesFor("scheduler.assign"))
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false }
   return { ok: true, ids: await getBusyEmployeeIds(date) }
+}
+
+/**
+ * The mechanics and helpers on a repair order, for the expense form. A read the browser calls. Staff cannot see other people's tasks,
+ * so for them (and for anyone signed out) the answer is simply "not available" and the form shows nothing.
+ */
+export async function loadOrderMechanics(repairOrderId: string): Promise<{ ok: true; people: OrderMechanic[] } | { ok: false }> {
+  const user = await getCurrentUser()
+  if (!user || !can(user.role, "scheduler.assign")) return { ok: false }
+  if (!z.uuid().safeParse(repairOrderId).success) return { ok: false }
+  return { ok: true, people: await getOrderMechanics(repairOrderId) }
 }

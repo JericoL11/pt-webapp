@@ -24,6 +24,8 @@ const STATUS_STYLE: Record<TaskRow["status"], { backgroundColor: string; color: 
   completed: { backgroundColor: "var(--status-completed)", color: "var(--status-completed-foreground)" },
   cancelled: { backgroundColor: "var(--status-cancelled)", color: "var(--status-cancelled-foreground)" },
 }
+/** Which tasks matter most on the calendar: open and finished work first, cancelled last. */
+const STATUS_RANK: Record<TaskRow["status"], number> = { pending: 0, completed: 1, cancelled: 2 }
 const STATUS_COLORS: Record<TaskRow["status"], { backgroundColor: string; color: string }> = {
   pending: { backgroundColor: "bg-[var(--status-pending)]", color: "text-[var(--status-pending-foreground)]" },
   completed: { backgroundColor: "bg-[var(--status-completed)]", color: "text-[var(--status-completed-foreground)]" },
@@ -59,7 +61,7 @@ function toEvent(t: TaskRow, who: string): CalendarEvent {
   const end = timed ? dayjs(`${t.taskDate}T${hhmm(t.endTime ?? t.startTime!)}`).add(t.endTime ? 0 : 1, "hour") : start
   return {
     id: t.id, title: `${who}: ${t.title}`, start, end, allDay: !timed,
-    data: { kind: (t.repairOrderId ? "repair_order" : "other") satisfies Kind, status: t.status },
+    data: { kind: (t.repairOrderId ? "repair_order" : "other") satisfies Kind, status: t.status, who, what: t.title },
     ...STATUS_COLORS[t.status],
     // Only a pending task can be moved: the database refuses anything else.
     editable: t.status === "pending",
@@ -150,7 +152,12 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
 
   const addHref = (date: string) => listHref(basePath, { task: "new", date, for: employeeId || undefined })
   const firstNames = useMemo(() => new Map(people.map((p) => [p.id, p.name.split(" ")[0]])), [people])
-  const events = useMemo(() => tasks.map((t) => toEvent(t, firstNames.get(t.employeeId) ?? t.employeeName.split(" ")[0])), [tasks, firstNames])
+  // Pending and completed tasks come first and a cancelled one last, so on a busy day the cancelled ones are the first to fall under "+N more".
+  const events = useMemo(
+    () => [...tasks].sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status])
+      .map((t) => toEvent(t, firstNames.get(t.employeeId) ?? t.employeeName.split(" ")[0])),
+    [tasks, firstNames],
+  )
 
   const load = useCallback(async (range: Range, emp: string, pos: string) => {
     setBusy(true)
@@ -253,10 +260,13 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
             renderEvent={(event) => {
               const status = (event.data?.status as TaskRow["status"] | undefined) ?? "pending"
               return (
-                <span className="flex h-full w-full min-w-0 items-center gap-1 rounded-sm px-1" style={STATUS_STYLE[status]} data-status={status}>
+                <span className={`flex h-full w-full min-w-0 items-center gap-1 rounded-sm px-1 text-xs leading-tight ${status === "cancelled" ? "opacity-60" : ""}`} style={STATUS_STYLE[status]} data-status={status}>
                   <KindIcon kind={event.data?.kind === "repair_order" ? "repair_order" : "other"} />
-                  {/* A cancelled task is also struck through, so the status never depends on color alone. */}
-                  <span className={status === "cancelled" ? "truncate line-through" : "truncate"}>{event.title}</span>
+                  {/* Minimal: the person's first name in bold, the task after it in a lighter weight, on one line. A cancelled task is struck through, so the status never depends on color alone. */}
+                  <span className={status === "cancelled" ? "truncate line-through" : "truncate"}>
+                    <span className="font-semibold">{String(event.data?.who ?? "")}</span>
+                    <span className="opacity-80"> {String(event.data?.what ?? event.title)}</span>
+                  </span>
                 </span>
               )
             }}

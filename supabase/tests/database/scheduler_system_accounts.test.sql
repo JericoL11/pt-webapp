@@ -57,7 +57,7 @@ select sa_tests.as_system();
 select throws_ok($$ update public.employees set account_type = 'system' where id = 'e6000000-0000-0000-0000-000000000004' $$,
   '23514', 'This employee has pending tasks. Complete, cancel or reassign them first.', 'an employee with a pending task cannot become a system account');
 select sa_tests.act_as('e5000000-0000-0000-0000-000000000001');
-select lives_ok($$ select public.transition_status('schedule_task', 'ec000000-0000-0000-0000-000000000001', 'completed') $$, 'the task is completed');
+select lives_ok($$ select public.transition_status('schedule_task', 'ec000000-0000-0000-0000-000000000001', 'completed', 'Done') $$, 'the task is completed');
 select sa_tests.as_system();
 select lives_ok($$ update public.employees set account_type = 'system' where id = 'e6000000-0000-0000-0000-000000000004' $$, 'once settled, the switch is allowed');
 

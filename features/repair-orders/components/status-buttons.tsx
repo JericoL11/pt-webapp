@@ -1,9 +1,6 @@
 "use client"
 
-import { CheckCircle2 } from "lucide-react"
-import { IconTooltip } from "@/components/layout/icon-tooltip"
-import { WorkflowButtons, type WorkflowBodies } from "@/components/layout/workflow-buttons"
-import { Button } from "@/components/ui/button"
+import { WorkflowMenu, type WorkflowBodies } from "@/components/layout/workflow-buttons"
 import type { PendingExpenses } from "@/features/expenses/expenses.queries"
 import { changeRepairOrderStatus } from "@/features/repair-orders/repair-orders.actions"
 import { formatMoney } from "@/lib/format"
@@ -15,7 +12,7 @@ const BODIES: WorkflowBodies = {
 }
 
 /**
- * The workflow buttons of a repair order. Complete waits until the order is fully paid and every expense and every scheduled task of it is
+ * The workflow of a repair order, as one "Workflow" dropdown (Complete, Cancel). Complete waits until the order is fully paid and every expense and every scheduled task of it is
  * settled (completed or cancelled); the database checks all three too. Staff cannot see other people's expenses or tasks, so only back
  * office is told how many are pending; for Staff the database answers if one is.
  */
@@ -37,18 +34,10 @@ export function StatusButtons({
   const reason = waiting.join(" and ")
 
   return (
-    <WorkflowButtons
+    <WorkflowMenu
       id={id} label={roNo} noun="order" status={status} canComplete={canComplete} canCancel={canCancel} canReopen={false} bodies={BODIES}
       changeStatus={(to, reason) => changeRepairOrderStatus(id, to, reason)}
-      completeBlocked={reason ? (
-        <IconTooltip label={`First ${reason}`}>
-          <span tabIndex={0}>
-            <Button type="button" disabled aria-label={`Complete is not available: first ${reason}`}>
-              <CheckCircle2 /> Complete
-            </Button>
-          </span>
-        </IconTooltip>
-      ) : undefined}
+      completeBlockedReason={reason || undefined}
     />
   )
 }

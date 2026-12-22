@@ -915,6 +915,7 @@ export type Database = {
           location: string | null
           notes: string | null
           repair_order_id: string | null
+          service_note: string | null
           start_time: string | null
           status: Database["public"]["Enums"]["workflow_status"]
           task_date: string
@@ -933,6 +934,7 @@ export type Database = {
           location?: string | null
           notes?: string | null
           repair_order_id?: string | null
+          service_note?: string | null
           start_time?: string | null
           status?: Database["public"]["Enums"]["workflow_status"]
           task_date: string
@@ -950,6 +952,7 @@ export type Database = {
           location?: string | null
           notes?: string | null
           repair_order_id?: string | null
+          service_note?: string | null
           start_time?: string | null
           status?: Database["public"]["Enums"]["workflow_status"]
           task_date?: string

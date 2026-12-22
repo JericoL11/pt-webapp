@@ -58,7 +58,7 @@ select throws_ok($$ select public.transition_status('repair_order', 'db000000-00
   '23514', null, 'and not by a Manager either');
 
 -- 2. Completed or cancelled tasks are settled
-select lives_ok($$ select public.transition_status('schedule_task', 'dc000000-0000-0000-0000-000000000003', 'completed') $$, 'the Manager completes one task of order 2');
+select lives_ok($$ select public.transition_status('schedule_task', 'dc000000-0000-0000-0000-000000000003', 'completed', 'Done') $$, 'the Manager completes one task of order 2');
 select throws_ok($$ select public.transition_status('repair_order', 'db000000-0000-0000-0000-000000000002', 'completed') $$, '23514', null, 'one task done, one still pending: order 2 is blocked');
 select lives_ok($$ select public.transition_status('schedule_task', 'dc000000-0000-0000-0000-000000000002', 'cancelled', 'No longer needed') $$, 'the Manager cancels the other task');
 select lives_ok($$ select public.transition_status('repair_order', 'db000000-0000-0000-0000-000000000002', 'completed') $$, 'every task settled: order 2 can be completed');

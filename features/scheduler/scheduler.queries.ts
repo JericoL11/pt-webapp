@@ -29,6 +29,9 @@ export type TaskRow = {
   title: string
   location: string | null
   status: Workflow
+  /** True for a mechanic or helper: completing their task needs a service note. */
+  needsNote: boolean
+  serviceNote: string | null
 }
 
 /** A uuid that matches nobody, so an empty `in (...)` list returns no rows instead of an error. */
@@ -73,13 +76,14 @@ async function readPages(build: () => { range: (from: number, to: number) => Pro
 async function toRows(tasks: DbTask[], names?: Map<string, string>): Promise<TaskRow[]> {
   const supabase = await createClient()
   const roIds = [...new Set(tasks.map((t) => t.repair_order_id).filter((id): id is string => Boolean(id)))]
-  const employeeIds = [...new Set(tasks.map((t) => t.employee_id))].filter((id) => !names?.has(id))
+  const employeeIds = [...new Set(tasks.map((t) => t.employee_id))]
   const [orders, people] = await Promise.all([
     inChunks(roIds, (chunk) => supabase.from("repair_orders").select("id, ro_no").in("id", chunk)),
-    inChunks(employeeIds, (chunk) => supabase.from("employees").select("id, first_name, last_name").in("id", chunk)),
+    inChunks(employeeIds, (chunk) => supabase.from("employees").select("id, first_name, last_name, employee_type").in("id", chunk)),
   ])
   const roNo = new Map(orders.map((o) => [o.id, o.ro_no]))
-  const name = new Map([...(names ?? []), ...people.map((p) => [p.id, fullName(p)] as const)])
+  const name = new Map([...people.map((p) => [p.id, fullName(p)] as const), ...(names ?? [])])
+  const isField = new Map(people.map((p) => [p.id, p.employee_type === "field"]))
   return tasks.map((t) => ({
     id: t.id,
     taskDate: t.task_date,
@@ -92,6 +96,8 @@ async function toRows(tasks: DbTask[], names?: Map<string, string>): Promise<Tas
     title: t.title,
     location: t.location,
     status: t.status,
+    needsNote: isField.get(t.employee_id) ?? false,
+    serviceNote: t.service_note,
   }))
 }
 
@@ -147,7 +153,7 @@ export async function getTask(id: string): Promise<TaskDetails | null> {
 }
 
 export type FormOptions = {
-  employees: { id: string; employeeNo: string; name: string; detail: string }[]
+  employees: { id: string; employeeNo: string; name: string; detail: string; type: "office" | "field" }[]
   repairOrders: { id: string; roNo: string; customerName: string }[]
 }
 
@@ -176,7 +182,7 @@ export async function getFormOptions(keepRepairOrderId?: string | null): Promise
 
   const kind = (e: (typeof employees.data)[number]) => (e.employee_type === "office" ? "Office" : e.field_position === "helper" ? "Helper" : "Mechanic")
   return {
-    employees: employees.data.map((e) => ({ id: e.id, employeeNo: e.employee_no, name: fullName(e), detail: `${e.employee_no} · ${kind(e)}` })),
+    employees: employees.data.map((e) => ({ id: e.id, employeeNo: e.employee_no, name: fullName(e), detail: `${e.employee_no} · ${kind(e)}`, type: e.employee_type === "office" ? "office" as const : "field" as const })),
     repairOrders: open.map((o) => ({ id: o.id, roNo: o.ro_no, customerName: customerName.get(o.customer_id) ?? "—" })),
   }
 }
@@ -274,4 +280,28 @@ export async function getBusyEmployeeIds(date: string): Promise<string[]> {
   const supabase = await createClient()
   const tasks = await readPages(() => supabase.from("schedule_tasks").select("*").eq("task_date", date).neq("status", "cancelled").is("deleted_at", null).order("id"))
   return [...new Set(tasks.map((t) => t.employee_id))]
+}
+
+export type OrderMechanic = { id: string; employeeNo: string; name: string; position: string; tasks: number }
+
+/**
+ * The mechanics and helpers who have a task on a repair order (cancelled tasks do not count), with how many tasks each has.
+ * That is who "is assigned" to the order, since people are added to an order by scheduling a task on it. Back office only.
+ */
+export async function getOrderMechanics(repairOrderId: string): Promise<OrderMechanic[]> {
+  await requireRole(rolesFor("scheduler.assign"))
+  const supabase = await createClient()
+  const tasks = await readPages(() =>
+    supabase.from("schedule_tasks").select("*").eq("repair_order_id", repairOrderId).neq("status", "cancelled").is("deleted_at", null).order("id"))
+  if (tasks.length === 0) return []
+  const count = new Map<string, number>()
+  for (const t of tasks) count.set(t.employee_id, (count.get(t.employee_id) ?? 0) + 1)
+  const people = await inChunks([...count.keys()], (chunk) =>
+    supabase.from("employees").select("id, employee_no, first_name, last_name, employee_type, field_position").in("id", chunk))
+  return people
+    .map((e) => ({
+      id: e.id, employeeNo: e.employee_no, name: fullName(e), tasks: count.get(e.id) ?? 0,
+      position: e.employee_type === "office" ? "Office" : POSITION_LABELS[e.field_position ?? ""] ?? "Mechanic",
+    }))
+    .sort((a, b) => a.employeeNo.localeCompare(b.employeeNo))
 }
