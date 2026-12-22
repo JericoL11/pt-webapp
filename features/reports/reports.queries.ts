@@ -339,6 +339,8 @@ export type ReportRepairOrderRow = {
   amountPaid: number
   paymentStatus: PaymentStatus
   status: Workflow
+  /** The date of the latest payment, "2026-03-01"; null when nothing has been paid. */
+  lastPaymentDate: string | null
 }
 
 /** Every repair order dated in the period (any status), oldest first, with money from the totals view. */
@@ -361,12 +363,15 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
   const customerIds = [...new Set(orders.map((o) => o.customer_id))]
   const vehicleIds = [...new Set(orders.map((o) => o.vehicle_id).filter((v): v is string => v !== null))]
 
-  const [customers, vehicles, totals, tasks] = await Promise.all([
+  const [customers, vehicles, totals, tasks, payments] = await Promise.all([
     inChunks(customerIds, (c) => supabase.from("customers").select("id, name, is_vip").in("id", c)),
     inChunks(vehicleIds, (c) => supabase.from("vehicles").select("id, unit_type, plate_no, chassis_no, serial_no").in("id", c)),
     inChunks(ids, (c) => supabase.from("v_repair_order_totals").select("repair_order_id, actual_expense, amount_paid").in("repair_order_id", c)),
     inChunks(ids, (c) => supabase.from("schedule_tasks").select("repair_order_id, employee_id").eq("status", "completed").is("deleted_at", null).in("repair_order_id", c)),
+    inChunks(ids, (c) => supabase.from("payments").select("repair_order_id, paid_on").is("deleted_at", null).in("repair_order_id", c)),
   ])
+  const lastPaid = new Map<string, string>()
+  for (const p of payments) if (!lastPaid.get(p.repair_order_id) || p.paid_on > (lastPaid.get(p.repair_order_id) as string)) lastPaid.set(p.repair_order_id, p.paid_on)
   const employeeIds = [...new Set(tasks.map((t) => t.employee_id))]
   const employees = await inChunks(employeeIds, (c) => supabase.from("employees").select("id, first_name, last_name, employee_type").in("id", c))
   const personName = new Map(employees.filter((e) => e.employee_type === "field").map((e) => [e.id, `${e.first_name} ${e.last_name}`.trim()]))
@@ -399,6 +404,7 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
     amountPaid: num(total.get(o.id)?.amount_paid),
     paymentStatus: o.payment_status,
     status: o.status,
+    lastPaymentDate: lastPaid.get(o.id) ?? null,
   }))
 }
 

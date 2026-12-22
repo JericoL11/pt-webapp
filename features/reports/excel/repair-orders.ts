@@ -4,48 +4,55 @@ import type { ReportRepairOrderRow } from "../reports.queries"
 import { excelDate, type ExportContext } from "./shared"
 
 const STATUS_WORD = { pending: "Pending", completed: "Completed", cancelled: "Cancelled" } as const
-const PAYMENT_WORD = { paid: "Paid", partial: "Partial", unpaid: "Unpaid" } as const
 
-/** Repair orders: A4 landscape. Quotation, profit and balance are formulas; totals count completed orders only (SUMIFS on Status). */
+const quotationOf = (r: ReportRepairOrderRow) => r.laborCharge + r.mobilization + r.miscellaneous
+
+/** "CUSTOMER / PLATE" in one cell, the way the client's monthly sheets write it (the unit's plate, chassis or serial number, else its type). */
+function projectCustomer(r: ReportRepairOrderRow): string {
+  const unit = r.plateNo ?? r.unitType
+  return unit ? `${r.customerName} / ${unit}` : r.customerName
+}
+
+/**
+ * Repair orders: A4 landscape. The first twelve columns are the client's own monthly sheet (EXPENSES AND PROFIT REPORTS), in the
+ * same order and wording, so the two can be read side by side; STATUS and BALANCE come after them. Total quotation, profit and the
+ * totals are formulas; the totals count completed orders only (SUMIFS on STATUS).
+ */
 export function addRepairOrdersSheet(workbook: Workbook, rows: ReportRepairOrderRow[], ctx: ExportContext) {
   const columns: ReportColumn<ReportRepairOrderRow>[] = [
-    { key: "ro", header: "RO #", width: 11, kind: "text", value: (r) => r.roNo },
-    { key: "date", header: "Date", width: 13, kind: "date", value: (r) => excelDate(r.roDate) },
-    { key: "customer", header: "Customer", width: 28, kind: "text", wrap: true, value: (r) => (r.isVip ? `★ ${r.customerName}` : r.customerName) },
-    { key: "unit", header: "Unit", width: 16, kind: "text", value: (r) => r.unitType ?? "" },
-    { key: "plate", header: "Plate / C# / S#", width: 15, kind: "text", value: (r) => r.plateNo ?? "" },
-    { key: "mechanics", header: "Mechanics", width: 26, kind: "text", wrap: true, value: (r) => r.mechanics.join(", ") },
-    { key: "warranty", header: "Warranty", width: 11, kind: "chip", chips: ["Warranty"], value: (r) => (r.isWarranty ? "Warranty" : "") },
-    { key: "labor", header: "Labor", width: 14, kind: "money", value: (r) => r.laborCharge },
-    { key: "mobilization", header: "Mobilization", width: 14, kind: "money", value: (r) => r.mobilization },
-    { key: "misc", header: "Misc.", width: 14, kind: "money", value: (r) => r.miscellaneous },
+    { key: "ro", header: "RO#", width: 11, kind: "text", value: (r) => r.roNo },
+    { key: "date", header: "RO DATE", width: 13, kind: "date", value: (r) => excelDate(r.roDate) },
+    { key: "mechanic", header: "MECHANIC", width: 28, kind: "text", wrap: true, value: (r) => r.mechanics.join(", ") },
+    { key: "project", header: "PROJECTS/CUSTOMERS", width: 42, kind: "text", wrap: true, value: projectCustomer },
+    { key: "labor", header: "LABOR CHARGE", width: 15, kind: "money", value: (r) => r.laborCharge },
+    { key: "mobilization", header: "MOBILIZATION", width: 15, kind: "money", value: (r) => r.mobilization },
+    { key: "misc", header: "MISCELLANEOUS", width: 18, kind: "money", value: (r) => r.miscellaneous },
     {
-      key: "quotation", header: "Total quotation", width: 16, kind: "money",
-      value: (r, { row, col }) => ({ formula: `${col("labor")}${row}+${col("mobilization")}${row}+${col("misc")}${row}`, result: r.laborCharge + r.mobilization + r.miscellaneous }),
+      key: "quotation", header: "TOTAL QUOTATION", width: 16, kind: "money",
+      value: (r, { row, col }) => ({ formula: `${col("labor")}${row}+${col("mobilization")}${row}+${col("misc")}${row}`, result: quotationOf(r) }),
     },
-    { key: "overtime", header: "Overtime", width: 14, kind: "money", value: (r) => r.mechanicOvertime },
-    { key: "expense", header: "Actual expense", width: 15, kind: "money", value: (r) => r.actualExpense },
+    { key: "overtime", header: "MECHANIC OVERTIME", width: 16, kind: "money", value: (r) => r.mechanicOvertime },
+    { key: "expense", header: "ACTUAL EXPENSE", width: 16, kind: "money", value: (r) => r.actualExpense },
     {
-      key: "profit", header: "Profit", width: 15, kind: "money",
+      key: "profit", header: "PROFIT", width: 16, kind: "money",
       value: (r, { row, col }) => ({
         formula: `${col("quotation")}${row}-${col("overtime")}${row}-${col("expense")}${row}`,
-        result: r.laborCharge + r.mobilization + r.miscellaneous - r.mechanicOvertime - r.actualExpense,
+        result: quotationOf(r) - r.mechanicOvertime - r.actualExpense,
       }),
     },
-    { key: "paid", header: "Paid", width: 14, kind: "money", value: (r) => r.amountPaid },
+    // The client writes the date of payment here, or "Collectible" while a finished job is unpaid.
     {
-      key: "balance", header: "Balance", width: 14, kind: "money",
-      value: (r, { row, col }) => ({ formula: `${col("quotation")}${row}-${col("paid")}${row}`, result: r.laborCharge + r.mobilization + r.miscellaneous - r.amountPaid }),
+      key: "paymentDate", header: "PAYMENT DATE", width: 15, kind: "date",
+      value: (r) => (r.lastPaymentDate ? excelDate(r.lastPaymentDate) : r.status === "completed" && quotationOf(r) - r.amountPaid > 0 ? "Collectible" : ""),
     },
-    { key: "payment", header: "Payment", width: 11, kind: "chip", chips: ["Paid", "Partial", "Unpaid"], value: (r) => PAYMENT_WORD[r.paymentStatus] },
-    { key: "status", header: "Status", width: 12, kind: "chip", chips: ["Pending", "Completed", "Cancelled"], value: (r) => STATUS_WORD[r.status] },
+    { key: "status", header: "STATUS", width: 12, kind: "chip", chips: ["Pending", "Completed", "Cancelled"], value: (r) => STATUS_WORD[r.status] },
+    { key: "balance", header: "BALANCE", width: 15, kind: "money", value: (r) => quotationOf(r) - r.amountPaid },
   ]
   const completed = rows.filter((r) => r.status === "completed")
-  const quotationOf = (r: ReportRepairOrderRow) => r.laborCharge + r.mobilization + r.miscellaneous
   const totals: Record<string, (r: ReportRepairOrderRow) => number> = {
     labor: (r) => r.laborCharge, mobilization: (r) => r.mobilization, misc: (r) => r.miscellaneous, quotation: quotationOf,
     overtime: (r) => r.mechanicOvertime, expense: (r) => r.actualExpense, profit: (r) => quotationOf(r) - r.mechanicOvertime - r.actualExpense,
-    paid: (r) => r.amountPaid, balance: (r) => quotationOf(r) - r.amountPaid,
+    balance: (r) => quotationOf(r) - r.amountPaid,
   }
   const cells: Record<string, (ctx: { first: number; last: number; col: (k: string) => string }) => { formula: string; result: number }> = {}
   for (const [key, pick] of Object.entries(totals)) {
@@ -63,7 +70,9 @@ export function addRepairOrdersSheet(workbook: Workbook, rows: ReportRepairOrder
     orientation: "landscape",
     columns,
     rows,
-    totals: { label: "Total (completed)", cells },
-    notes: rows.some((r) => r.isVip) ? ["★ marks a VIP customer. Mechanics are the people who completed a task on the order."] : ["Mechanics are the people who completed a task on the order."],
+    totals: { label: "TOTAL (completed)", cells },
+    notes: [
+      "MECHANIC is the people who completed a task on the order. PAYMENT DATE is the latest payment; Collectible means a completed order that is not fully paid.",
+    ],
   })
 }

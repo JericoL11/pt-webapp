@@ -38,10 +38,12 @@ app/(app)/reports/export/[report]/route.ts   GET ?from=2026-01&to=2026-12 → .x
 
 ## Report catalogue (version 1)
 
+The client's own workbooks are in `data/client-source/` (git-ignored, real client data). Keep the first columns of Monthly P&L and Repair orders identical to theirs (names in capitals, same order); extra columns go after. Their "service under warranty / out of warranty" dealer reports (NO., DOC NO., RO NO., DATE, PROJECT/CUSTOMER NAME, REPORTED PROBLEM, SCOPE OF REPAIR, LABOR / OTHER CHARGES, STATUS or DATES OF PAYMENT) are not built yet.
+
 | Report (`[report]` slug) | Source view | Paper | Columns |
 |---|---|---|---|
-| Monthly P&L (`monthly-pnl`) | `v_monthly_pnl` | A4 portrait | Month · Total quotation · Mechanic overtime · Actual expense · Profit · Margin · Jobs |
-| Repair Orders (`repair-orders`) | `v_repair_order_totals` | A4 landscape | RO # · Date · Customer · Unit · Plate/C#/S# (plate, else chassis, else serial) · Mechanics (people who completed a task on the order) · Warranty · Labor · Mobilization · Misc. · Total quotation · Overtime · Actual expense · Profit · Paid · Balance · Payment · Status |
+| Monthly P&L (`monthly-pnl`) | `v_monthly_pnl` | A4 portrait | MONTH · TOTAL QUOTATION · ACTUAL EXPENSES · PROFIT (the client's SUMMARY sheet, same order and wording) · then MECHANIC OVERTIME · MARGIN · JOBS; below the table the shop overhead and the net profit |
+| Repair Orders (`repair-orders`) | `v_repair_order_totals` | A4 landscape | The client's monthly sheet (EXPENSES AND PROFIT REPORTS), same order and wording: RO# · RO DATE · MECHANIC (people who completed a task on the order) · PROJECTS/CUSTOMERS (`customer / plate`, else unit type) · LABOR CHARGE · MOBILIZATION · MISCELLANEOUS · TOTAL QUOTATION · MECHANIC OVERTIME · ACTUAL EXPENSE · PROFIT · PAYMENT DATE (latest payment, or Collectible while a completed order is not fully paid); then STATUS · BALANCE |
 | Collectibles (`collectibles`) | `v_collectibles` | A4 portrait | RO # · Customer · Order date · Total quotation · Paid · Balance · Days unpaid · Aging (as of the day the file is made, whatever the period) |
 | Expenses (`expenses`) | `expenses` | A4 portrait | Date · RO # · Category · Description · Amount · Status, plus a "By category" block |
 
