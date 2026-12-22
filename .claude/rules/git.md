@@ -18,6 +18,9 @@
   Mechanics, Customers and Fleet, Repair Orders, Expenses, Scheduler, Reports, Dashboard, Excel data import).
 - Commit or push only when the user asks. Merge a feature branch into `dev` when the user confirms the step is
   done (fast-forward when possible). Push `dev` when asked; push `main` only as part of a release.
+- **Delete a feature branch as soon as it is merged into `dev`**, locally (`git branch -d feature/<name>`, which refuses an unmerged
+  branch) and on GitHub if it was pushed (`git push origin --delete feature/<name>`). The repository keeps only `dev` and `main`.
+  Never use `-D` (force) to delete a branch.
 - Do not add a Co-Authored-By line (or any other attribution trailer) to commit messages: the owner asked for none.
 - Never commit: `.env.local` or any `.env*` except `.env.example`, anything under `data/` (real client data),
   `supabase/.temp/`, generated secrets or screenshots containing keys.
