@@ -127,3 +127,45 @@ export async function getOfficeEmployee(id: string): Promise<EmployeeDetails | n
     username: profile?.username ?? null,
   }
 }
+
+export type LoginRequestRow = {
+  id: string
+  employeeNo: string
+  fullName: string
+  jobTitle: string | null
+  email: string | null
+  accountType: "user" | "system"
+}
+
+/** Active office employees who have no login yet (the Admin's to-do list). */
+export async function listEmployeesWithoutLogin(filters: { q?: string; limit?: number }) {
+  await requireRole(rolesFor("employees.office.manage"))
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from("employees")
+    .select("id, employee_no, first_name, last_name, job_title, email, account_type, profile:profiles!profiles_employee_id_fkey(id)")
+    .eq("employee_type", "office")
+    .eq("is_active", true)
+    .is("deleted_at", null)
+    .order("employee_no")
+    .limit(MAX_ROWS)
+  if (error) throw new Error(`Could not load employees: ${error.message}`)
+
+  let rows: LoginRequestRow[] = data
+    .filter((e) => !one(e.profile as { id: string } | { id: string }[] | null))
+    .map((e) => ({
+      id: e.id,
+      employeeNo: e.employee_no,
+      fullName: `${e.first_name} ${e.last_name}`.trim(),
+      jobTitle: e.job_title,
+      email: e.email,
+      accountType: e.account_type,
+    }))
+
+  const q = filters.q?.trim().toLowerCase()
+  if (q) rows = rows.filter((r) => [r.employeeNo, r.fullName, r.jobTitle, r.email].some((v) => v?.toLowerCase().includes(q)))
+
+  const total = rows.length
+  return { rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
+}

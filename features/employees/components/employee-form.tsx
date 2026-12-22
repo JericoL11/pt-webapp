@@ -206,6 +206,27 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
 
 /* --------------------------------------------------------------- add a login */
 
+/** Username and role for a new login, shared by the edit page and the Login requests window. */
+export function LoginFields({ errors, values, idPrefix }: { errors: Errors; values: Values; idPrefix: string }) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <FieldText
+        name="username" label="Username" errors={errors} defaultValue={values?.username ?? ""} required
+        description="3 to 30 letters, numbers, dots, dashes or underscores. It cannot be changed later."
+      />
+      <Field data-invalid={Boolean(errors?.role)}>
+        <FieldLabel htmlFor={`${idPrefix}Role`}>Role<span className="text-destructive"> *</span></FieldLabel>
+        <SelectField
+          id={`${idPrefix}Role`} name="role" defaultValue={values?.role ?? ""} invalid={Boolean(errors?.role)}
+          placeholder="Choose a role"
+          options={ROLE_VALUES.map((role) => ({ value: role, label: ROLE_LABELS[role], description: ROLE_HELP[role] }))}
+        />
+        <FieldError errors={errors?.role?.map((message) => ({ message }))} />
+      </Field>
+    </div>
+  )
+}
+
 /**
  * The Login section of the edit page. It is its own form (the edit form has its own Save) and it
  * keeps showing the one-time password after the page refreshes, even though the employee now has a login.
@@ -249,21 +270,7 @@ export function EmployeeLoginSection({ employee }: { employee: EmployeeDetails }
         </p>
         {employee.isActive ? (
           <FieldGroup>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <FieldText
-                name="username" label="Username" errors={errors} defaultValue={values?.username ?? ""} required
-                description="3 to 30 letters, numbers, dots, dashes or underscores. It cannot be changed later."
-              />
-              <Field data-invalid={Boolean(errors?.role)}>
-                <FieldLabel htmlFor="loginRole">Role<span className="text-destructive"> *</span></FieldLabel>
-                <SelectField
-                  id="loginRole" name="role" defaultValue={values?.role ?? ""} invalid={Boolean(errors?.role)}
-                  placeholder="Choose a role"
-                  options={ROLE_VALUES.map((role) => ({ value: role, label: ROLE_LABELS[role], description: ROLE_HELP[role] }))}
-                />
-                <FieldError errors={errors?.role?.map((message) => ({ message }))} />
-              </Field>
-            </div>
+            <LoginFields errors={errors} values={values} idPrefix="login" />
             <p className="text-sm text-muted-foreground">
               A temporary password is generated and shown once. The employee must choose their own when they first sign in.
             </p>

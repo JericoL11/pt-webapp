@@ -3,6 +3,7 @@ import {
   CalendarDays,
   ClipboardList,
   History,
+  KeyRound,
   LayoutDashboard,
   Palette,
   type LucideIcon,
@@ -63,6 +64,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: ShieldCheck,
     items: [
       { title: "Employees", href: "/admin/employees", icon: UsersRound, permission: "employees.office.manage", ready: true },
+      { title: "Login requests", href: "/admin/login-requests", icon: KeyRound, permission: "employees.office.manage", ready: true },
       { title: "Users & roles", href: "/admin/users", icon: ShieldCheck, permission: "users.manage", ready: true },
       { title: "Transaction logs", href: "/admin/audit-logs", icon: History, permission: "auditLogs.view", ready: true },
       { title: "Design system", href: "/design-system", icon: Palette, permission: "designSystem.view", ready: true },

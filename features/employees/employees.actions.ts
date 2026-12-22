@@ -250,5 +250,6 @@ export async function addEmployeeLogin(
 
   revalidatePath("/admin/employees")
   revalidatePath("/admin/users")
+  revalidatePath("/admin/login-requests")
   return { ok: true, data: { username: input.username, temporaryPassword } }
 }

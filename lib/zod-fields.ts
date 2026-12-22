@@ -22,3 +22,11 @@ export const optionalMoney = z
   .trim()
   .refine((v) => v === "" || (MONEY_PATTERN.test(v) && Number.isFinite(Number(v))), "Enter an amount in numbers only, or leave it blank.")
   .transform((v) => (v === "" ? null : Number(v)))
+
+/** An optional email address: blank becomes null, otherwise a valid address in lower case. */
+export const optionalEmail = z
+  .string()
+  .trim()
+  .max(254, "Use at most 254 characters.")
+  .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address.")
+  .transform((v) => (v === "" ? null : v.toLowerCase()))

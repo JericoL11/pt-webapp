@@ -30,6 +30,7 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
     lastName: mechanic?.lastName ?? "",
     position: mechanic?.position ?? "",
     phone: mechanic?.phone ?? "",
+    email: mechanic?.email ?? "",
     hireDate: mechanic?.hireDate ?? "",
     dailyRate: mechanic?.dailyRate ?? "",
   }
@@ -54,6 +55,10 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
               <FieldError errors={errors?.position?.map((message) => ({ message }))} />
             </Field>
             <FieldText name="phone" label="Phone" type="tel" autoComplete="tel" errors={errors} defaultValue={v.phone} />
+            <FieldText
+              name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={v.email}
+              description="Optional. For contact only: mechanics do not sign in. Each email can belong to one employee."
+            />
             <DateField name="hireDate" label="Hire date" errors={errors} defaultValue={v.hireDate} />
             <FieldText
               name="dailyRate" label="Daily rate (PHP)" inputMode="decimal" errors={errors} defaultValue={v.dailyRate}

@@ -79,6 +79,7 @@ export type MechanicDetails = {
   lastName: string
   position: FieldPosition
   phone: string
+  email: string
   hireDate: string
   dailyRate: string
   isActive: boolean
@@ -91,7 +92,7 @@ export async function getMechanic(id: string): Promise<MechanicDetails | null> {
 
   const { data, error } = await supabase
     .from("employees")
-    .select("id, employee_no, first_name, last_name, field_position, phone, hire_date, daily_rate, is_active")
+    .select("id, employee_no, first_name, last_name, field_position, phone, email, hire_date, daily_rate, is_active")
     .eq("id", id)
     .eq("employee_type", "field")
     .is("deleted_at", null)
@@ -106,6 +107,7 @@ export async function getMechanic(id: string): Promise<MechanicDetails | null> {
     lastName: data.last_name,
     position: data.field_position as FieldPosition,
     phone: data.phone ?? "",
+    email: data.email ?? "",
     hireDate: data.hire_date ?? "",
     dailyRate: data.daily_rate === null ? "" : String(data.daily_rate),
     isActive: data.is_active,

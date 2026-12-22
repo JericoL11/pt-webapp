@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
 import { createMechanicSchema, updateMechanicSchema } from "./mechanics.schema"
 
-const TEXT_FIELDS = ["firstName", "lastName", "position", "phone", "hireDate", "dailyRate"] as const
+const TEXT_FIELDS = ["firstName", "lastName", "position", "phone", "email", "hireDate", "dailyRate"] as const
 
 /** What the user typed, to refill the form after an error. */
 function typedValues(formData: FormData): Record<string, string> {
@@ -21,6 +21,9 @@ function typedValues(formData: FormData): Record<string, string> {
 type DbError = { code?: string; message: string }
 
 function dbProblem(error: DbError, values: Record<string, string>): ActionResult<never> {
+  if (error.code === "23505" && error.message.includes("employees_email_key")) {
+    return { ok: false, error: "Check the fields below.", fieldErrors: { email: ["Another employee already uses this email."] }, values }
+  }
   if (error.code === "42501") return { ok: false, error: "You are not allowed to do this.", values }
   console.error(`Mechanic save failed: ${error.code ?? "unknown"}.`)
   return { ok: false, error: "The mechanic could not be saved. Try again.", values }
@@ -46,6 +49,7 @@ export async function createMechanic(_prev: ActionResult<Saved> | null, formData
     last_name: input.lastName,
     field_position: input.position,
     phone: input.phone,
+    email: input.email,
     hire_date: input.hireDate,
     daily_rate: input.dailyRate,
   })
@@ -74,6 +78,7 @@ export async function updateMechanic(_prev: ActionResult<Saved> | null, formData
       last_name: input.lastName,
       field_position: input.position,
       phone: input.phone,
+      email: input.email,
       hire_date: input.hireDate,
       daily_rate: input.dailyRate,
       is_active: input.isActive,

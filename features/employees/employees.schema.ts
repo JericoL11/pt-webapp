@@ -1,19 +1,14 @@
 import { z } from "zod"
 import { USERNAME_PATTERN } from "@/lib/auth/username"
 import { ROLE_VALUES } from "@/lib/auth/roles"
-import { optionalDate, optionalMoney, optionalText, text } from "@/lib/zod-fields"
+import { optionalDate, optionalEmail, optionalMoney, optionalText, text } from "@/lib/zod-fields"
 
 const employeeFields = {
   firstName: text(80).min(1, "Enter the first name."),
   lastName: text(80).min(1, "Enter the last name."),
   jobTitle: optionalText(120),
   phone: optionalText(40),
-  email: z
-    .string()
-    .trim()
-    .max(254, "Use at most 254 characters.")
-    .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address.")
-    .transform((v) => (v === "" ? null : v.toLowerCase())),
+  email: optionalEmail,
   hireDate: optionalDate,
   dailyRate: optionalMoney,
   /** A real person, or a system account (a login for running the app, never scheduled). */
