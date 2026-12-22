@@ -22,6 +22,9 @@ paths:
 
 ## Migrations (`supabase/migrations/*.sql`)
 
+- **Develop against the local Docker stack** (`npx supabase start`): `npm run dev` reads `.env.development.local`, which points at it, so
+  work and tests never touch the cloud. Apply a migration locally with `npx supabase db reset` (or `migration up`). The cloud project is the
+  live one (`main`): migrations reach it only at a release, never from a feature branch or from `dev` while it is still being tested.
 - Create with `npx supabase migration new <name>`; apply to the cloud project with `npx supabase db push` only after
   the user approves. Never edit a migration that has been pushed: write a new one.
 - **Backup and rollback for every cloud push** (from migration `20261221062335` on):

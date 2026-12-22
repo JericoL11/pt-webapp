@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "create-admin": "node --env-file=.env.local scripts/create-admin.mjs"
+    "create-admin": "node --env-file=.env.local scripts/create-admin.mjs",
+    "create-admin:local": "node --env-file=.env.development.local scripts/create-admin.mjs"
   },
   "dependencies": {
     "@ilamy/calendar": "^3.3.1",

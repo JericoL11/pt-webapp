@@ -61,6 +61,12 @@ workbook. Built with exceljs in `app/(app)/reports/export/[report]/route.ts` (40
 Design rules: `.claude/skills/excel-reports/SKILL.md`. Reference look (fake data):
 `docs/excel-report-design/report-template-sample.xlsx`.
 
+## Branches and environments
+- `main` is live: the cloud database and the live app. `dev` is development. Every feature branch starts from `dev` and is merged into
+  `dev`; `dev` is merged into `main` only when the user says it is good (a release). Nothing goes straight into `main`.
+- Development runs against the local Docker database (`npx supabase start`): `npm run dev` reads `.env.development.local`. The cloud
+  project receives migrations only at a release, after a backup. Demo data for looking at Reports: `supabase/demo/`.
+
 ## Roles
 | Role | Can do |
 |---|---|

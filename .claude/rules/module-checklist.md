@@ -2,7 +2,7 @@
 
 Build every module the same way. Mechanics (build step 4) is the reference module; copy its shape.
 
-1. **Branch**: `git switch main && git switch -c feature/<module>` (see `git.md`).
+1. **Branch**: `git switch dev && git switch -c feature/<module>` (see `git.md`; features go into `dev`, never straight into `main`).
 2. **Migration** (`npx supabase migration new <module>`): table + audit columns, RLS on, grants to
    `authenticated` (revoke defaults first), policies, `set_audit_columns` and `log_audit` triggers, indexes, and
    pgTAP checks in `supabase/tests/database/`. Then regenerate types.
@@ -20,7 +20,7 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
 9. **Permissions**: add the module's entries to the `can()` map in `lib/dal/permissions.ts`.
 10. **Verify**: `npm run lint` and `npm run build` pass; click through as each role (Admin, Manager, Service Admin,
     Staff); confirm RLS blocks what the UI hides; check the History tab shows create/update entries.
-11. **Commit** on the feature branch: `<Feature>: <what changed>`; merge to `main` when the step is done.
+11. **Commit** on the feature branch: `<Feature>: <what changed>`; merge into `dev` when the step is done (`dev` goes to `main` only when the user releases it).
 
 ## Shared building blocks (use these, do not rebuild them)
 
