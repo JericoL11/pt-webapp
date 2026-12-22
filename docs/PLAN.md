@@ -49,9 +49,11 @@ form, in the edit modal, or with the quick switch on the details page; enforced 
 Everyone else sees a ★ VIP badge and a VIP filter.
 
 ## Reports and Excel export
-Reports page (`/reports`; Admin, Manager and Service Admin only): pick a From and To month (default January to this month), then
-headline tiles (quotation, profit, shop overhead, net profit) and sections: Monthly profit and loss (Chart.js chart + table),
-Collectibles with aging (as of today), Per mechanic, Per customer (all time), Warranty, Expenses by category. Only completed repair
+Reports page (`/reports`; Admin, Manager and Service Admin only): a date-range picker (the `daterangepicker` package; whole months; default January to this month) with
+quick ranges (This month, Last 3 months, Last 12 months, This year, Last year); headline tiles (quotation, profit, shop overhead, net profit) with
+their change from the period just before. **Reports is a group in the sidebar that lists the reports; choosing one shows it on the page**, in two groups: **By period** (Profit and loss with a Chart.js chart + table, Repair orders (the client's monthly sheet), Mechanics,
+Warranty, Expenses by category), which show the date range and the tiles; and **Overall** (Collectibles with aging, as of today; Customers, all time),
+which do not, and say so in a one-line note. Only completed repair
 orders count, by the order's date. **Per mechanic** is built from completed scheduled tasks of mechanics and helpers on completed
 orders (view `v_mechanic_jobs`): an order counts for each person who completed a task on it and its quotation is shared equally
 between them (the old `repair_order_mechanics` list is no longer written by the app).
@@ -60,6 +62,23 @@ Excel: "Excel" in a section and "Download full report": Monthly P&L, Repair orde
 workbook. Built with exceljs in `app/(app)/reports/export/[report]/route.ts` (401 signed out, 403 for Staff and mechanics).
 Design rules: `.claude/skills/excel-reports/SKILL.md`. Reference look (fake data):
 `docs/excel-report-design/report-template-sample.xlsx`.
+
+## Dashboard
+The home page (`/`; all four office roles, a mechanic login goes to the Scheduler). Headline tiles, each a link to the page behind the number:
+Open repair orders (pending), Today's tasks (today in Manila, cancelled ones not counted), and, **back office only**, This month's profit
+(net profit: job profit minus shop overhead, the same figure as the Reports tile) and Collectibles (total balance of completed orders
+waiting for payment). Below: Today's schedule (first 8 tasks by time; Staff see only their own, "My tasks today") and Open repair orders
+(first 8, with "expenses pending" for back office); back office also gets Collectibles (the five longest-waiting balances) and Profit by
+month (last six months, Chart.js chart plus a table). Staff never get a money figure. No database change: it reads `schedule_tasks`,
+`repair_orders`, `v_monthly_pnl` and `v_collectibles`. Code: `features/dashboard/`.
+The header greets by the time of day and offers Add repair order, Add expense and Add task; back office also gets a Needs attention card (orders
+unpaid after 90 days, open orders with pending expenses, tasks still to do). Its links to Reports open the matching tab and period.
+
+## List pages: status cards
+Every list whose records have a status (Repair orders, Expenses, Mechanics, Customers (VIP or regular), Employees, Users) shows a row of cards
+above the table: "All" plus one card per status, each with its count, a light fill and a thin outline in the status color (the same colors as the status badges).
+The counts follow the search and the other filters, and a click on a card applies that status, so the cards replace the status dropdown.
+Code: `components/layout/status-cards.tsx`; each list query returns `counts`.
 
 ## Branches and environments
 - `main` is live: the cloud database and the live app. `dev` is development. Every feature branch starts from `dev` and is merged into
