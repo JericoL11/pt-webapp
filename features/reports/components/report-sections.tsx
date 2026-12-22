@@ -234,10 +234,10 @@ export async function MechanicsSection({ period }: { period: ReportPeriod }) {
   )
 }
 
-/** Revenue and profit per customer, biggest first (top 15). */
+/** Revenue and profit per customer, biggest first (top 20). */
 export async function CustomersSection() {
   const all = await getCustomerRevenue()
-  const rows = all.slice(0, 15)
+  const rows = all.slice(0, 20)
   return (
     <SectionCard title="Per customer" icon={Users}>
       {rows.length === 0 ? (

@@ -54,6 +54,8 @@ paths:
   (local Docker stack, `supabase start`) before asking to push.
 - Functions that must bypass RLS (`log_audit`, `transition_status`) are `security definer` with
   `set search_path = ''` and fully-qualified names.
+- Demo data for looking at Reports lives in `supabase/demo/` (seed, remove, status; see its README). It is not a migration. Every row has an
+  id starting `de000000-` and a visible tag, and `remove-demo-data.sql` deletes only those. Before seeding the cloud project, back it up first.
 - After schema changes: `npx supabase gen types typescript --remote > lib/supabase/database.types.ts` (use `--local`
   while testing before the push).
 
