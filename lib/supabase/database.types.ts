@@ -1173,6 +1173,7 @@ export type Database = {
           mechanic_name: string | null
           month: string | null
           revenue: number | null
+          tasks: number | null
         }
         ComputedFields: never
         Relationships: [

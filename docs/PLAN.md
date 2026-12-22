@@ -48,9 +48,16 @@ Status never appears on a form; it changes only through the workflow buttons.
 form, in the edit modal, or with the quick switch on the details page; enforced by the `guard_customer_vip` trigger.
 Everyone else sees a ★ VIP badge and a VIP filter.
 
-## Excel reports (printable)
-Reports → "Export to Excel": Monthly P&L, Repair Orders, Collectibles, Expenses, or all four in one workbook.
-Built with exceljs in `app/(app)/reports/export/[report]/route.ts`; Admin, Manager and Service Admin only.
+## Reports and Excel export
+Reports page (`/reports`; Admin, Manager and Service Admin only): pick a From and To month (default January to this month), then
+headline tiles (quotation, profit, shop overhead, net profit) and sections: Monthly profit and loss (Chart.js chart + table),
+Collectibles with aging (as of today), Per mechanic, Per customer (all time), Warranty, Expenses by category. Only completed repair
+orders count, by the order's date. **Per mechanic** is built from completed scheduled tasks of mechanics and helpers on completed
+orders (view `v_mechanic_jobs`): an order counts for each person who completed a task on it and its quotation is shared equally
+between them (the old `repair_order_mechanics` list is no longer written by the app).
+
+Excel: "Excel" in a section and "Download full report": Monthly P&L, Repair orders, Collectibles, Expenses, or all four in one
+workbook. Built with exceljs in `app/(app)/reports/export/[report]/route.ts` (401 signed out, 403 for Staff and mechanics).
 Design rules: `.claude/skills/excel-reports/SKILL.md`. Reference look (fake data):
 `docs/excel-report-design/report-template-sample.xlsx`.
 

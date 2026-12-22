@@ -19,17 +19,19 @@ lib/excel/
   report-sheet.ts     addReportSheet(wb, opts): title band, meta rows, table, totals, signatures, print setup
   download.ts         xlsxResponse(wb, filename): Response with the right headers
 features/reports/excel/
-  monthly-pnl.ts      one builder per report: (data) => void, adds its sheet(s) to a workbook
+  monthly-pnl.ts      one builder per report: (workbook, data, ctx) => void, adds its sheet to a workbook
   repair-orders.ts
   collectibles.ts
   expenses.ts
+  shared.ts           ExportContext, newWorkbook (fullCalcOnLoad), excelDate, generatedLine
+  build.ts            buildReportWorkbook(report, period, userName) + reportFilename()
 app/(app)/reports/export/[report]/route.ts   GET ?from=2026-01&to=2026-12 → .xlsx
 ```
 
 - Library: **exceljs** (styles, print setup, formulas). Not SheetJS community: it cannot write styles.
 - Builders get plain DTOs from `features/reports/reports.queries.ts`; they never query Supabase themselves.
-- The route handler calls `verifySession()` and `requireRole(['admin','manager','service_admin'])` first
-  (Staff cannot export reports, same as viewing them), validates the query string with Zod, then builds.
+- The route handler reads the session with `loadUser()` and answers 401 (signed out) or 403 (role not in
+  `rolesFor('reports.export')`: Staff and mechanics) before anything else, validates the query string (`resolvePeriod`), then builds.
 - Do **not** add `export const dynamic` to the route: it is unsupported with `cacheComponents`. Reading
   the session already makes the handler run at request time. Never cache an export with `use cache`.
 - Filename: `PT-Cebu_<Report>_<period>.xlsx`, e.g. `PT-Cebu_Monthly-PnL_2026-01_to_2026-12.xlsx`.
@@ -39,8 +41,8 @@ app/(app)/reports/export/[report]/route.ts   GET ?from=2026-01&to=2026-12 → .x
 | Report (`[report]` slug) | Source view | Paper | Columns |
 |---|---|---|---|
 | Monthly P&L (`monthly-pnl`) | `v_monthly_pnl` | A4 portrait | Month · Total quotation · Mechanic overtime · Actual expense · Profit · Margin · Jobs |
-| Repair Orders (`repair-orders`) | `v_repair_order_totals` | A4 landscape | RO # · Date · Customer · Unit · Plate/C#/S# · Mechanics · Warranty · Labor · Mobilization · Misc. · Total quotation · Overtime · Actual expense · Profit · Paid · Balance · Payment · Status |
-| Collectibles (`collectibles`) | `v_collectibles` | A4 portrait | RO # · Customer · Completed · Total quotation · Paid · Balance · Days unpaid · Aging |
+| Repair Orders (`repair-orders`) | `v_repair_order_totals` | A4 landscape | RO # · Date · Customer · Unit · Plate/C#/S# (plate, else chassis, else serial) · Mechanics (people who completed a task on the order) · Warranty · Labor · Mobilization · Misc. · Total quotation · Overtime · Actual expense · Profit · Paid · Balance · Payment · Status |
+| Collectibles (`collectibles`) | `v_collectibles` | A4 portrait | RO # · Customer · Order date · Total quotation · Paid · Balance · Days unpaid · Aging (as of the day the file is made, whatever the period) |
 | Expenses (`expenses`) | `expenses` | A4 portrait | Date · RO # · Category · Description · Amount · Status, plus a "By category" block |
 
 The workbook "Full report" (`all`) puts all four sheets in one file, in this order.
@@ -113,7 +115,7 @@ Status chips (fill / bold text), the same colors as the app's UI badges:
   correct a number on paper-review and the sheet still adds up. Raw inputs (charges, payments) are values.
 - Profit = total quotation − mechanic overtime − actual expense, the same rule as `v_repair_order_totals`.
 - Guard divisions: `=IF(B7=0,"",E7/B7)`.
-- Totals that must skip a status use `SUMIFS`, e.g. repair orders `=SUMIFS(K7:K12,$R$7:$R$12,"<>Cancelled")`,
+- Totals that must follow a status use `SUMIFS`, e.g. repair orders `=SUMIFS(K7:K12,$R$7:$R$12,"Completed")` (the sheet lists every status, the totals count completed orders, like the on-screen report),
   expenses `=SUMIFS(E7:E13,F7:F13,"Completed")` — the same rules the app's views apply.
 - Set `workbook.calcProperties.fullCalcOnLoad = true` so Excel computes every formula when the file opens.
 - Use only Excel 2007-era functions (SUM, SUMIFS, IF, INDEX/MATCH, DATE). No XLOOKUP, FILTER or LET.

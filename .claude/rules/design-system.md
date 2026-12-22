@@ -95,6 +95,8 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use *
 | Success toast + go next | `useSuccessToast` with the action's `Saved` result | `components/layout/use-success-toast.ts` |
 | One-time secret (temporary password) | `TemporaryPasswordBox` | `components/layout/temporary-password-box.tsx` |
 | Money and date text | `formatMoney`, `formatDate` | `lib/format.ts` |
+| A chart (bars or lines) for Reports and the Dashboard: Chart.js through `react-chartjs-2`, colors from the `--chart-1…5` tokens, money on the axis and in the tooltip, legend for two or more series, a fixed-height box. Pass `ariaLabel` and show the same numbers as a table under it | `ReportChart` | `components/layout/report-chart.tsx` |
+| The Reports page (`/reports`, back office only): a period filter (From month, To month; `?from=2026-01&to=2026-12`, default January to this month), then headline tiles and sections, each in its own `<Suspense>`: Monthly profit and loss (chart + table + totals), Collectibles (aging tiles + table, as of today), Per mechanic (from completed tasks), Per customer, Warranty, Expenses by category. An "Excel" button in a section's header and "Download full report" in the page header are plain links to `/reports/export/<report>?from=&to=` (a file, not a page change) | `ExcelButton` and the sections | `features/reports/components/report-sections.tsx` |
 | Form field validation pieces. Every phone box uses `optionalPhone` (a Philippine mobile: 11 digits starting with 09, spaces and dashes ignored, saved as digits) with `inputMode="numeric" maxDigits={11}` (the box keeps at most 11 digits) and the helper "11 digits starting with 09, like 09171234567.". Every email box uses `optionalEmail` (any valid email format, saved in lower case).  | `text`, `optionalText`, `optionalDate`, `optionalMoney`, `optionalPhone`, `optionalEmail` | `lib/zod-fields.ts` |
 
 ## 5. Patterns
@@ -135,9 +137,9 @@ from a record's own page is called directly from the confirm button (`startTrans
 `toast.success` and `router.push` in that handler: after it succeeds Next re-renders the page, which no longer has
 the record (a 404), so a toast driven by form state would never show. Copy `delete-mechanic-button.tsx`.
 
-**Charts** (Reports, Dashboard): Chart.js only, through `react-chartjs-2`. Not installed yet: the first chart adds
-`npm install chart.js react-chartjs-2` and one shared wrapper in `components/layout` (then list it in section 4), so every
-chart gets the same fonts, colors, tooltips and legend.
+**Charts** (Reports, Dashboard): Chart.js only, through `react-chartjs-2`, always via the one shared wrapper `ReportChart`
+(`components/layout/report-chart.tsx`: bars or lines, `labels` + `series` with a `ChartColor` token, `money`, `ariaLabel`), so
+every chart gets the same fonts, colors, tooltips and legend. Axes of counts show whole numbers only.
 - A chart is a Client Component (`'use client'`; Chart.js draws on a `<canvas>`). The page or query loads the data on the
   server and passes plain numbers as props; the chart never fetches. Register only the Chart.js parts it uses (tree-shaking).
 - Colors come from the tokens `--chart-1` … `--chart-5` (navy, amber, blue, green, grey), read with `getComputedStyle`,

@@ -56,7 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: ReceiptText,
     items: [
       { title: "Expenses", href: "/expenses", icon: ReceiptText, permission: "expenses.view", ready: true },
-      { title: "Reports", href: "/reports", icon: BarChart3, permission: "reports.view", ready: false },
+      { title: "Reports", href: "/reports", icon: BarChart3, permission: "reports.view", ready: true },
     ],
   },
   {

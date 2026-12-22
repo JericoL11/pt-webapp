@@ -616,8 +616,8 @@ select is((select count(*) from public.v_collectibles where repair_order_id = te
 select is((select balance from public.v_collectibles where repair_order_id = tests.id('ro1')), 1500.00::numeric, 'for the full balance');
 select is((select count(*) from public.v_collectibles where repair_order_id = 'eeeeeeee-0000-0000-0000-000000000002'), 0::bigint,
   'a pending order is not a collectible');
-select is((select jobs from public.v_mechanic_jobs where employee_id = tests.id('mech1')), 1::bigint, 'the mechanic report counts the job');
-select is((select revenue from public.v_mechanic_jobs where employee_id = tests.id('mech1')), 1500.00::numeric, 'and its revenue');
+select is((select count(*) from public.v_mechanic_jobs where employee_id = tests.id('mech1')), 0::bigint,
+  'the mechanic report counts completed tasks, not the repair_order_mechanics list (see mechanic_jobs_report.test.sql)');
 select is((select ro_count from public.v_customer_revenue where customer_id = tests.id('cust1')), 1::bigint, 'the customer report counts the order');
 select is((select non_warranty_jobs from public.v_warranty_summary where month = date_trunc('month', current_date)::date), 1::bigint,
   'the warranty report splits the jobs');
