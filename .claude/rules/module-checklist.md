@@ -37,6 +37,7 @@ Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module.
 - Filters on a list use `ListFilters` + `FilterSubmit` (`components/layout/list-filters.tsx`): client-side navigation, so the sidebar and layout do not reload, with a Search spinner and faded rows while loading. Never a plain `<form>`.
 - `components/layout/page-loading.tsx` (`PageLoading`) and `loading-pill.tsx` (`LoadingPill`): the one "Loading…" pill while changing page, from the click until the data has loaded (`PageSkeleton` shows the same pill). `PageLoading` lives in the `(app)` layout, so modules get it without doing anything.
 - `components/layout/full-screen-loading.tsx` (`FullScreenLoading`): the one blue full-screen loading page, used by sign-in and the signed-in shell.
+- `features/scheduler/components/` (`WeekBoard`, `DayList`, `TaskCard`, `MyWeek`): the Scheduler week board, its phone day list and the Staff "my tasks today" list; `features/scheduler/week.ts` holds the date helpers. Overlapping tasks for one employee only warn, they are never blocked.
 - `components/layout/record-tabs.tsx` (`RecordTabs`): URL tabs such as `?tab=history`.
 - `features/audit/record-history.tsx` (`RecordHistory`): the History tab (who created, last changed, every change; `childLabels` tags child-table rows).
 - `components/layout/url-dialog.tsx` (`UrlDialog`): a modal opened by a URL parameter (`?edit=1`), used where the details page edits in a window (Customers).

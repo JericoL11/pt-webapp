@@ -16,6 +16,9 @@ import { RecordHistory } from "@/features/audit/record-history"
 import { ExpenseForm } from "@/features/expenses/components/expense-form"
 import { RepairOrderExpenses } from "@/features/expenses/components/repair-order-expenses"
 import { getFormOptions as getExpenseFormOptions, getPendingExpenses } from "@/features/expenses/expenses.queries"
+import { RepairOrderTasks } from "@/features/scheduler/components/repair-order-tasks"
+import { TaskForm } from "@/features/scheduler/components/task-form"
+import { getFormOptions as getTaskFormOptions } from "@/features/scheduler/scheduler.queries"
 import { DeleteRepairOrderButton } from "@/features/repair-orders/components/delete-repair-order-button"
 import { PaymentForm } from "@/features/repair-orders/components/payment-form"
 import { PaymentsTable } from "@/features/repair-orders/components/payments-table"
@@ -64,8 +67,11 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
   const paymentOpen = canPay && tab !== "history" && firstParam(sp.payment) === "new"
   const canAddExpense = order.status !== "cancelled" && can(user.role, "repairOrders.costs") && can(user.role, "expenses.create")
   const expenseOpen = canAddExpense && tab !== "history" && firstParam(sp.expense) === "new"
-  const today = paymentOpen || expenseOpen ? await todayInManila() : ""
+  const canAddTask = order.status === "pending" && can(user.role, "scheduler.assign")
+  const taskOpen = canAddTask && tab !== "history" && firstParam(sp.task) === "new"
+  const today = paymentOpen || expenseOpen || taskOpen ? await todayInManila() : ""
   const expenseOptions = expenseOpen ? await getExpenseFormOptions() : null
+  const taskOptions = taskOpen ? await getTaskFormOptions(order.id) : null
   // Back office only (expenses are costs): lets the Complete window warn about expenses that are not completed yet.
   const pendingExpenses = pending && can(user.role, "repairOrders.costs") ? await getPendingExpenses(order.id) : undefined
 
@@ -158,6 +164,12 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
               <RepairOrderExpenses repairOrderId={order.id} addHref={canAddExpense ? `${base}?expense=new` : null} />
             </Suspense>
           ) : null}
+
+          {can(user.role, "scheduler.assign") ? (
+            <Suspense fallback={<PageSkeleton />}>
+              <RepairOrderTasks repairOrderId={order.id} addHref={canAddTask ? `${base}?task=new` : null} />
+            </Suspense>
+          ) : null}
         </div>
       )}
 
@@ -171,6 +183,14 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
         <UrlDialog open={expenseOpen} closeHref={base} title="Add expense" description={`For ${order.roNo}. A Manager or Admin completes it later, and then it counts toward profit.`}>
           {expenseOpen && expenseOptions ? (
             <ExpenseForm options={expenseOptions} defaultDate={today} defaultRepairOrderId={order.id} lockRepairOrder nextHref={base} cancelHref={base} />
+          ) : null}
+        </UrlDialog>
+      ) : null}
+
+      {canAddTask ? (
+        <UrlDialog open={taskOpen} closeHref={base} title="Add task" description={`Schedule work for ${order.roNo}.`}>
+          {taskOpen && taskOptions ? (
+            <TaskForm options={taskOptions} defaults={{ date: today, repairOrderId: order.id }} lockRepairOrder nextHref={base} cancelHref={base} />
           ) : null}
         </UrlDialog>
       ) : null}

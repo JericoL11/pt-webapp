@@ -1,0 +1,147 @@
+"use client"
+
+import Link from "next/link"
+import { useActionState, useState } from "react"
+import { DateField } from "@/components/layout/date-field"
+import { FieldText, FieldTextarea } from "@/components/layout/field-text"
+import { MultiSelectField } from "@/components/layout/multi-select-field"
+import { SearchSelectField } from "@/components/layout/search-select-field"
+import { SelectField } from "@/components/layout/select-field"
+import { useSuccessToast } from "@/components/layout/use-success-toast"
+import { Button } from "@/components/ui/button"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Spinner } from "@/components/ui/spinner"
+import { createTasks, updateTask } from "@/features/scheduler/scheduler.actions"
+import type { FormOptions, TaskDetails } from "@/features/scheduler/scheduler.queries"
+import { TIME_OPTIONS } from "@/features/scheduler/scheduler.schema"
+import type { ActionResult, Saved } from "@/lib/action-result"
+
+export type TaskDefaults = { date: string; employeeId?: string; repairOrderId?: string }
+
+/**
+ * One form for adding and editing a task, shown in a window. Adding can choose several employees (one task is made for each);
+ * editing changes one task, so it has a single employee. Status is not a field: it changes only through the workflow buttons.
+ */
+export function TaskForm({
+  task, options, defaults, lockRepairOrder, nextHref, cancelHref,
+}: {
+  task?: TaskDetails
+  options: FormOptions
+  defaults: TaskDefaults
+  /** Adding from a repair order's own page: the order is fixed (shown, not chosen). */
+  lockRepairOrder?: boolean
+  /** Where to go after saving, so the window closes on the page it was opened from. */
+  nextHref: string
+  cancelHref: string
+}) {
+  async function submit(prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
+    const result = task ? await updateTask(prev, formData) : await createTasks(prev, formData)
+    return result.ok ? { ok: true, data: { message: result.data.message, next: nextHref } } : result
+  }
+  const [state, action, pending] = useActionState(submit, null)
+  useSuccessToast(state, (saved) => saved)
+  const errors = state && !state.ok ? state.fieldErrors : undefined
+  const typed = state && !state.ok ? state.values : undefined
+
+  const v: Record<string, string> = typed ?? {
+    taskDate: task?.taskDate ?? defaults.date,
+    startTime: task?.startTime ?? "",
+    endTime: task?.endTime ?? "",
+    title: task?.title ?? "",
+    location: task?.location ?? "",
+    notes: task?.notes ?? "",
+  }
+  const [employeeId, setEmployeeId] = useState(typed?.employeeId ?? task?.employeeId ?? defaults.employeeId ?? "")
+  const [repairOrderId, setRepairOrderId] = useState(typed?.repairOrderId ?? task?.repairOrderId ?? defaults.repairOrderId ?? "")
+  const picked = typed?.employeeIds ? typed.employeeIds.split(",").filter(Boolean) : defaults.employeeId ? [defaults.employeeId] : []
+  const people = options.employees.map((e) => ({ value: e.id, label: e.name, description: e.detail }))
+
+  return (
+    <form action={action} className="space-y-5" noValidate>
+      {task ? <input type="hidden" name="id" value={task.id} /> : null}
+      <FieldGroup>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <DateField name="taskDate" label="Date" errors={errors} defaultValue={v.taskDate} required />
+          </div>
+          <Field data-invalid={Boolean(errors?.startTime)}>
+            <FieldLabel htmlFor="startTime">Start time</FieldLabel>
+            <SelectField id="startTime" name="startTime" defaultValue={v.startTime} emptyLabel="No time (all day)" options={TIME_OPTIONS} invalid={Boolean(errors?.startTime)} />
+            <FieldError errors={errors?.startTime?.map((message) => ({ message }))} />
+          </Field>
+          <Field data-invalid={Boolean(errors?.endTime)}>
+            <FieldLabel htmlFor="endTime">End time</FieldLabel>
+            <SelectField id="endTime" name="endTime" defaultValue={v.endTime} emptyLabel="No end time" options={TIME_OPTIONS} invalid={Boolean(errors?.endTime)} />
+            <FieldError errors={errors?.endTime?.map((message) => ({ message }))} />
+          </Field>
+
+          <div className="sm:col-span-2">
+            {task ? (
+              <Field data-invalid={Boolean(errors?.employeeId)}>
+                <FieldLabel htmlFor="employeeId">Employee<span className="text-destructive"> *</span></FieldLabel>
+                <SearchSelectField
+                  id="employeeId" name="employeeId" value={employeeId} onValueChange={setEmployeeId} placeholder="Choose the employee"
+                  emptyText="No employee matches." invalid={Boolean(errors?.employeeId)}
+                  options={people.some((p) => p.value === task.employeeId) ? people : [...people, { value: task.employeeId, label: task.employeeName, description: "No longer active" }]}
+                />
+                <FieldError errors={errors?.employeeId?.map((message) => ({ message }))} />
+              </Field>
+            ) : (
+              <MultiSelectField
+                name="employeeIds" label="Employees" errors={errors} defaultValue={picked}
+                placeholder="Choose who does this task" emptyText="No employee matches." options={people}
+                description="Search by name or number. Choose more than one to give each of them the same task."
+              />
+            )}
+          </div>
+
+          <div className="sm:col-span-2">
+            {lockRepairOrder ? (
+              <Field>
+                <FieldLabel>Repair order</FieldLabel>
+                <input type="hidden" name="repairOrderId" value={repairOrderId} />
+                {(() => {
+                  const ro = options.repairOrders.find((o) => o.id === repairOrderId)
+                  return <p className="flex h-10 items-center text-sm font-medium">{ro ? `${ro.roNo} · ${ro.customerName}` : "This repair order"}</p>
+                })()}
+                <FieldError errors={errors?.repairOrderId?.map((message) => ({ message }))} />
+              </Field>
+            ) : (
+              <Field data-invalid={Boolean(errors?.repairOrderId)}>
+                <FieldLabel htmlFor="repairOrderId">Repair order</FieldLabel>
+                <SearchSelectField
+                  id="repairOrderId" name="repairOrderId" value={repairOrderId} onValueChange={setRepairOrderId}
+                  placeholder="Not tied to a repair order" emptyLabel="Not tied to a repair order" emptyText="No repair order matches."
+                  invalid={Boolean(errors?.repairOrderId)}
+                  options={options.repairOrders.map((o) => ({ value: o.id, label: o.roNo, description: o.customerName }))}
+                />
+                <FieldDescription>Optional. Only repair orders that are still pending are listed.</FieldDescription>
+                <FieldError errors={errors?.repairOrderId?.map((message) => ({ message }))} />
+              </Field>
+            )}
+          </div>
+
+          <div className="sm:col-span-2">
+            <FieldText name="title" label="Task" errors={errors} defaultValue={v.title} required description="What needs to be done, for example “Replace hydraulic hose”." />
+          </div>
+          <div className="sm:col-span-2">
+            <FieldText name="location" label="Where" errors={errors} defaultValue={v.location} description="Optional. The shop, or the customer's yard." />
+          </div>
+          <div className="sm:col-span-2">
+            <FieldTextarea name="notes" label="Notes" errors={errors} defaultValue={v.notes} rows={3} />
+          </div>
+        </div>
+      </FieldGroup>
+
+      {state && !state.ok && !errors ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button type="submit" disabled={pending}>
+          {pending ? <Spinner /> : null}
+          {pending ? "Saving…" : task ? "Save changes" : "Add task"}
+        </Button>
+        <Button asChild variant="outline"><Link href={cancelHref}>Cancel</Link></Button>
+      </div>
+    </form>
+  )
+}

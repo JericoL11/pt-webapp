@@ -1,0 +1,177 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { z } from "zod"
+import type { ActionResult, Saved } from "@/lib/action-result"
+import { rolesFor } from "@/lib/dal/permissions"
+import { requireRole } from "@/lib/dal/user"
+import { createClient } from "@/lib/supabase/server"
+import { cancelReasonSchema, createTaskSchema, updateTaskSchema } from "./scheduler.schema"
+import { timeLabel } from "./week"
+
+const FIELDS = ["taskDate", "startTime", "endTime", "repairOrderId", "title", "location", "notes"] as const
+
+/** What the user typed, to refill the form after an error. The chosen employees are joined with commas. */
+function typed(formData: FormData): Record<string, string> {
+  const values: Record<string, string> = {}
+  for (const key of FIELDS) values[key] = String(formData.get(key) ?? "")
+  values.employeeId = String(formData.get("employeeId") ?? "")
+  values.employeeIds = formData.getAll("employeeIds").map(String).join(",")
+  return values
+}
+
+type DbError = { code?: string; message: string }
+
+function dbProblem(error: DbError, values: Record<string, string>): ActionResult<never> {
+  if (error.code === "42501") return { ok: false, error: "You are not allowed to do this, or the task is no longer pending.", values }
+  if (error.code === "23503") return { ok: false, error: "Choose the employee and the repair order from the lists.", values }
+  if (error.code === "23514") return { ok: false, error: "The end time must be after the start time.", values }
+  console.error(`task save failed: ${error.code ?? "unknown"}.`)
+  return { ok: false, error: "The task could not be saved. Try again.", values }
+}
+
+function invalid(error: z.ZodError, values: Record<string, string>): ActionResult<never> {
+  return { ok: false, error: "Check the fields below.", fieldErrors: z.flattenError(error).fieldErrors, values }
+}
+
+/** Minutes since midnight for "08:30", with a task that has no end lasting an hour. Null for a task with no start (all day). */
+function span(start: string | null, end: string | null): [number, number] | null {
+  if (!start) return null
+  const s = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5))
+  const e = end ? Number(end.slice(0, 2)) * 60 + Number(end.slice(3, 5)) : s + 60
+  return [s, e]
+}
+
+/**
+ * Names of the employees who already have a task that overlaps (same day, both timed). A warning only: the task is saved anyway,
+ * because two people may share a job, or an overlap may be intended.
+ */
+async function overlapsWith(date: string, start: string | null, end: string | null, employeeIds: string[], ignoreIds: string[]): Promise<string[]> {
+  const mine = span(start, end)
+  if (!mine || employeeIds.length === 0) return []
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from("schedule_tasks").select("id, employee_id, start_time, end_time")
+    .eq("task_date", date).in("employee_id", employeeIds).neq("status", "cancelled").is("deleted_at", null).limit(500)
+  const busy = new Set<string>()
+  for (const t of data ?? []) {
+    if (ignoreIds.includes(t.id)) continue
+    const theirs = span(t.start_time, t.end_time)
+    if (theirs && mine[0] < theirs[1] && theirs[0] < mine[1]) busy.add(t.employee_id)
+  }
+  if (busy.size === 0) return []
+  const { data: people } = await supabase.from("employees").select("first_name, last_name").in("id", [...busy])
+  return (people ?? []).map((p) => `${p.first_name} ${p.last_name}`.trim())
+}
+
+const warning = (names: string[], start: string | null) =>
+  names.length ? ` ${names.join(", ")} already ${names.length === 1 ? "has" : "have"} a task around ${timeLabel(start)}.` : ""
+
+function refresh(repairOrderId: string | null, id?: string) {
+  revalidatePath("/scheduler")
+  if (id) revalidatePath(`/scheduler/${id}`)
+  if (repairOrderId) revalidatePath(`/repair-orders/${repairOrderId}`)
+}
+
+/** Add a task for each chosen employee. A new task always starts pending. */
+export async function createTasks(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved & { ids: string[] }>> {
+  await requireRole(rolesFor("scheduler.assign"))
+  const values = typed(formData)
+  const parsed = createTaskSchema.safeParse({ ...values, employeeIds: formData.getAll("employeeIds").map(String) })
+  if (!parsed.success) return invalid(parsed.error, values)
+  const input = parsed.data
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("schedule_tasks")
+    .insert(input.employeeIds.map((employee_id) => ({
+      employee_id, task_date: input.taskDate, start_time: input.startTime, end_time: input.endTime,
+      repair_order_id: input.repairOrderId, title: input.title, location: input.location, notes: input.notes,
+    })))
+    .select("id")
+  if (error) return dbProblem(error, values)
+
+  const ids = data.map((t) => t.id)
+  const busy = await overlapsWith(input.taskDate, input.startTime, input.endTime, input.employeeIds, ids)
+  refresh(input.repairOrderId)
+  const message = (ids.length === 1 ? "The task was added." : `${ids.length} tasks were added.`) + warning(busy, input.startTime)
+  return { ok: true, data: { ids, message, next: ids.length === 1 ? `/scheduler/${ids[0]}` : `/scheduler?week=${input.taskDate}` } }
+}
+
+export async function updateTask(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("scheduler.assign"))
+  const values = typed(formData)
+  const id = z.uuid().safeParse(formData.get("id"))
+  if (!id.success) return { ok: false, error: "Task not found.", values }
+  const parsed = updateTaskSchema.safeParse(values)
+  if (!parsed.success) return invalid(parsed.error, values)
+  const input = parsed.data
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("schedule_tasks")
+    .update({
+      employee_id: input.employeeId, task_date: input.taskDate, start_time: input.startTime, end_time: input.endTime,
+      repair_order_id: input.repairOrderId, title: input.title, location: input.location, notes: input.notes,
+    })
+    .eq("id", id.data).eq("status", "pending").is("deleted_at", null)
+    .select("id")
+  if (error) return dbProblem(error, values)
+  if (!data.length) return { ok: false, error: "Only a pending task can be edited. Refresh the page.", values }
+
+  const busy = await overlapsWith(input.taskDate, input.startTime, input.endTime, [input.employeeId], [id.data])
+  refresh(input.repairOrderId, id.data)
+  return { ok: true, data: { message: `The task was updated.${warning(busy, input.startTime)}`, next: `/scheduler/${id.data}` } }
+}
+
+/** Soft delete of a pending task: it leaves the board; the History keeps it. */
+export async function deleteTask(rawId: string): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("scheduler.assign"))
+  const id = z.uuid().safeParse(rawId)
+  if (!id.success) return { ok: false, error: "Task not found." }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("schedule_tasks").update({ deleted_at: new Date().toISOString() })
+    .eq("id", id.data).eq("status", "pending").is("deleted_at", null).select("id, repair_order_id, task_date")
+  if (error) {
+    console.error(`task delete failed: ${error.code ?? "unknown"}.`)
+    return { ok: false, error: "The task could not be deleted. Try again." }
+  }
+  if (!data.length) return { ok: false, error: "Only a pending task can be deleted. Refresh the page." }
+
+  refresh(data[0].repair_order_id)
+  return { ok: true, data: { message: "The task was deleted.", next: `/scheduler?week=${data[0].task_date}` } }
+}
+
+/**
+ * Complete, cancel or reopen. Everyone signed in may ask to complete (the database allows it for back office and, for Staff, only
+ * for their own task); cancelling and reopening are for back office.
+ */
+export async function changeTaskStatus(rawId: string, to: "completed" | "cancelled" | "pending", reason?: string): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor(to === "completed" ? "scheduler.view" : "scheduler.cancel"))
+  const id = z.uuid().safeParse(rawId)
+  if (!id.success) return { ok: false, error: "Task not found." }
+
+  let remarks: string | undefined
+  if (to === "cancelled") {
+    const parsed = cancelReasonSchema.safeParse(reason ?? "")
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Write why it is cancelled.", fieldErrors: { reason: [parsed.error.issues[0]?.message ?? "Write why it is cancelled."] } }
+    remarks = parsed.data
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("transition_status", { p_entity: "schedule_task", p_id: id.data, p_to: to, p_remarks: remarks })
+  if (error) {
+    if (error.code === "42501") return { ok: false, error: "Your role cannot make this change." }
+    if (error.code === "P0002") return { ok: false, error: "Task not found." }
+    if (error.code === "23514") return { ok: false, error: "This task is already in that state. Refresh the page." }
+    console.error(`task status change failed: ${error.code ?? "unknown"}.`)
+    return { ok: false, error: "The status could not be changed. Try again." }
+  }
+
+  revalidatePath("/scheduler")
+  revalidatePath(`/scheduler/${id.data}`)
+  const message = to === "completed" ? "The task was completed." : to === "cancelled" ? "The task was cancelled." : "The task was reopened."
+  return { ok: true, data: { message } }
+}

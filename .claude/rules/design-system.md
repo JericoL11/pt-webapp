@@ -73,6 +73,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | Filter form on a list (Search spinner, results fade while loading, no full page reload) | `ListFilters` + `FilterSubmit` | `components/layout/list-filters.tsx` |
 | The one "Loading…" pill: from the click on a link until the new page's data has loaded (`PageLoading` in the layout, `LoadingPill` inside `PageSkeleton`; do not add per page) | `PageLoading`, `LoadingPill` | `components/layout/page-loading.tsx`, `loading-pill.tsx` |
 | The one full-screen loading page (blue): signing in, opening the app, reloading | `FullScreenLoading` (`AppLoading` wraps it) | `components/layout/full-screen-loading.tsx`, `app-shell.tsx` |
+| A week board (people down the side, days across) with a phone day list, task cards and a staff "my tasks today" list. Scheduler only; a pending task shows no badge | `WeekBoard`, `DayList`, `TaskCard`, `MyWeek` | `features/scheduler/components/` |
 | Rows that load as you scroll | `LoadMore` + `?limit=` (`limitParam`, `listHref`) | `components/layout/load-more.tsx`, `lib/search-params.ts` |
 | Tabs that live in the URL | `RecordTabs` (`?tab=history`) | `components/layout/record-tabs.tsx` |
 | History tab for any record (`childLabels` tags rows of child tables, e.g. vehicles under a customer) | `RecordHistory` | `features/audit/record-history.tsx` |
