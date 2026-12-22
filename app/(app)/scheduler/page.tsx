@@ -10,6 +10,7 @@ import { SelectField } from "@/components/layout/select-field"
 import { UrlDialog } from "@/components/layout/url-dialog"
 import { Button } from "@/components/ui/button"
 import { DayList } from "@/features/scheduler/components/day-list"
+import { SchedulerTabs } from "@/features/scheduler/components/scheduler-tabs"
 import { MyWeek } from "@/features/scheduler/components/my-week"
 import { TaskForm } from "@/features/scheduler/components/task-form"
 import { WeekBoard } from "@/features/scheduler/components/week-board"
@@ -57,6 +58,8 @@ async function SchedulerContent({ searchParams }: PageProps<"/scheduler">) {
         description={canAssign ? "Who does what, day by day. Click a task to open it, or the + to add one." : "Your tasks for the week. Complete a task when it is done."}
         actions={canAssign ? <Button asChild><Link href={link({ task: "new", date: days.includes(today) ? today : days[0] })} scroll={false}><Plus /> Add task</Link></Button> : null}
       />
+
+      {canAssign ? <SchedulerTabs active="board" /> : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="outline" size="icon" aria-label="Previous week">

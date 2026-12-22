@@ -175,3 +175,34 @@ export async function changeTaskStatus(rawId: string, to: "completed" | "cancell
   const message = to === "completed" ? "The task was completed." : to === "cancelled" ? "The task was cancelled." : "The task was reopened."
   return { ok: true, data: { message } }
 }
+
+const rescheduleSchema = z.object({
+  id: z.uuid(), employeeId: z.uuid(),
+  taskDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/).nullable(), endTime: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
+})
+
+/** Move a pending task to another day, time or person (drag and drop on the calendar). Nothing else about the task changes. */
+export async function rescheduleTask(input: z.input<typeof rescheduleSchema>): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("scheduler.assign"))
+  const parsed = rescheduleSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "The task could not be moved. Try again." }
+  const { id, employeeId, taskDate, startTime, endTime } = parsed.data
+  if (endTime && (!startTime || endTime <= startTime)) return { ok: false, error: "The end time must be after the start time." }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("schedule_tasks")
+    .update({ employee_id: employeeId, task_date: taskDate, start_time: startTime, end_time: endTime })
+    .eq("id", id).eq("status", "pending").is("deleted_at", null)
+    .select("id, repair_order_id")
+  if (error) {
+    console.error(`task move failed: ${error.code ?? "unknown"}.`)
+    return { ok: false, error: "The task could not be moved. Try again." }
+  }
+  if (!data.length) return { ok: false, error: "Only a pending task can be moved. Refresh the page." }
+
+  const busy = await overlapsWith(taskDate, startTime, endTime, [employeeId], [id])
+  refresh(data[0].repair_order_id, id)
+  return { ok: true, data: { message: `The task was moved.${warning(busy, startTime)}`, next: `/scheduler/${id}` } }
+}

@@ -191,3 +191,21 @@ export async function listTasksForRepairOrder(repairOrderId: string): Promise<Ta
   if (error) throw new Error(`Could not load the tasks: ${error.message}`)
   return toRows(data)
 }
+
+/** Tasks between two dates (inclusive) for the calendar views, plus the people shown as rows. Back office only. */
+export async function getCalendarTasks(from: string, to: string) {
+  await requireRole(rolesFor("scheduler.assign"))
+  const supabase = await createClient()
+  const [tasksResult, employeesResult] = await Promise.all([
+    supabase.from("schedule_tasks").select("*").is("deleted_at", null).gte("task_date", from).lte("task_date", to).order("task_date").limit(MAX_TASKS),
+    supabase.from("employees").select("id, employee_no, first_name, last_name, employee_type, is_active").is("deleted_at", null).order("employee_no").limit(MAX_EMPLOYEES),
+  ])
+  if (tasksResult.error) throw new Error(`Could not load the schedule: ${tasksResult.error.message}`)
+  if (employeesResult.error) throw new Error(`Could not load the schedule: ${employeesResult.error.message}`)
+  const tasks = await toRows(tasksResult.data)
+  const withTasks = new Set(tasks.map((t) => t.employeeId))
+  const people = employeesResult.data
+    .filter((e) => (e.employee_type === "field" && e.is_active) || withTasks.has(e.id))
+    .map((e) => ({ id: e.id, employeeNo: e.employee_no, name: fullName(e) }))
+  return { tasks, people, truncated: tasks.length >= MAX_TASKS }
+}
