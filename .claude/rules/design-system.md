@@ -76,6 +76,8 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | A window (modal) whose open state lives in the URL (`?edit=1`, `?vehicle=new`), so Back, reload and shared links work | `UrlDialog` | `components/layout/url-dialog.tsx` |
 | Title shown on hover or focus of an icon-only button ("Edit", "Delete"); the button keeps its `aria-label` because phones have no hover | `IconTooltip` | `components/layout/icon-tooltip.tsx` |
 | Status badge: Pending, Completed, Cancelled, Paid, Partial, Unpaid, Warranty, Active, Inactive. Never color a `Badge` by hand | `StatusBadge` | `components/layout/status-badge.tsx` |
+| Complete, Cancel (with a reason) and Reopen buttons with their confirmation windows, for any record with the Pending, Completed, Cancelled workflow. A module wraps it with its own wording and action (`StatusButtons`, `ExpenseStatusButtons`); `completeBlocked` replaces Complete when something must happen first | `WorkflowButtons` | `components/layout/workflow-buttons.tsx` |
+| Choose photos or PDFs: shrinks each photo in the browser (longest side 1600 px, JPEG 0.8) before anything is sent, refuses other types, shows problems under the button. It only prepares files: the parent queues them (create form) or uploads them at once (details page). Uploads go to a private Storage bucket through `lib/attachments.ts` | `AttachmentPicker` | `components/layout/attachment-picker.tsx` |
 | "★ VIP" badge (yellow outline); always shows the word | `VipBadge` | `components/layout/vip-badge.tsx` |
 | Multi-line text field with label and error | `FieldTextarea` | `components/layout/field-text.tsx` |
 | Keep a `Switch` inside a form from snapping back after a failed submit | `useResultKey` (pass as `key`) | `components/layout/use-result-key.ts` |
@@ -93,7 +95,7 @@ components), `module-checklist.md`. Data tables use TanStack Table; charts use s
 | `/x` | List, the main page | Title, short description, primary "Add …" button top-right, search and filters, table. Rows load as you scroll (`LoadMore`, `?limit=`), no page numbers |
 | `/x/new` | Create form | `PageBreadcrumb` (`X / Add …`), card form in sections, Cancel and Save in the footer |
 | `/x/[id]/edit` | Update form | `PageBreadcrumb` (`X / <name>`), the same `<module>-form.tsx` as create, prefilled |
-| `/x/[id]` | Details (Customers and Repair orders only) | `PageBreadcrumb` (`X / <name>`), read-only, tabs **Details · History**, actions in the header. Customers edit and add vehicles in a `UrlDialog` (`?edit=1`, `?vehicle=new`, `?vehicle=<id>`), so they have no `[id]/edit` page |
+| `/x/[id]` | Details (Customers, Repair orders and Expenses) | `PageBreadcrumb` (`X / <name>`), read-only, tabs **Details · History**, actions in the header. Customers edit and add vehicles in a `UrlDialog` (`?edit=1`, `?vehicle=new`, `?vehicle=<id>`), so they have no `[id]/edit` page |
 
 Status is never a form field: it changes only through the workflow buttons. Every async section has a `<Suspense>`
 fallback shaped like the content (shadcn `Skeleton`); use `loading.tsx` only where the whole page waits.
@@ -113,7 +115,7 @@ an error (`values` in the action result), including `Switch` values: give every 
 resets a form after a failed submit and the switch would silently go back to its first value. Status is a `Switch` on edit only, never on create.
 
 **Edit page with history**: `PageHeader` (name, number, destructive action on the right) → `RecordTabs`
-(Details · History) → form or `RecordHistory`. Records with a real details page (Customers, Repair orders) use the
+(Details · History) → form or `RecordHistory`. Records with a real details page (Customers, Repair orders, Expenses) use the
 `/x/[id]` route above instead; its History tab is the same `RecordHistory`.
 
 **Destructive actions**: `AlertDialog` with the consequence in plain words and a destructive confirm button. Prefer

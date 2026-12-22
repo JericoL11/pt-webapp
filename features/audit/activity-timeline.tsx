@@ -26,6 +26,7 @@ function show(value: unknown) {
 /** Columns that carry no meaning for a reader (ids and bookkeeping). */
 const HIDDEN_ON_CREATE = new Set([
   "id", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "customer_id", "vip_updated_by", "vip_updated_at",
+  "expense_id", "storage_path",
 ])
 
 function Changes({ entry }: { entry: AuditEntry }) {

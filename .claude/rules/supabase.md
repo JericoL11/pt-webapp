@@ -56,6 +56,19 @@ paths:
 - After schema changes: `npx supabase gen types typescript --remote > lib/supabase/database.types.ts` (use `--local`
   while testing before the push).
 
+## Storage (files such as receipts)
+
+- A bucket is **private** (`public = false`) with `file_size_limit` and `allowed_mime_types` set in the migration, so the bucket
+  itself refuses anything else. Reference: `expense-attachments` (5 MB; JPEG, PNG, WebP, PDF).
+- The first folder of a file's path is the id of the record it belongs to (`<expense id>/<random>.<ext>`), and the policies on
+  `storage.objects` look that record up, so a file follows the record's rules: read what you can see, add to a pending record,
+  remove (back office) from a pending one. No update policy: a file is never replaced.
+- Each file also has a row in a table (`expense_attachments`) with the usual audit columns, RLS and `log_audit`, so the History shows who added and removed it.
+- The browser uploads straight to the bucket as the signed-in user (RLS applies) after shrinking photos; a Server Action then
+  checks the file is there and records the row. Files are shown through signed links that expire (1 hour), never public URLs.
+- SQL cannot delete storage rows (`Direct deletion from storage tables is not allowed`): delete files through the Storage API. A rollback
+  file that must remove a bucket runs `set local storage.allow_delete_query = 'true'` first.
+
 ## Roles and permissions
 
 - `app_role`: `admin`, `manager`, `service_admin`, `staff`, stored on `profiles.role`; `public.auth_role()` returns

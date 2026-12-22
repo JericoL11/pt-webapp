@@ -1,0 +1,233 @@
+import "server-only"
+import { can, rolesFor } from "@/lib/dal/permissions"
+import { requireRole } from "@/lib/dal/user"
+import type { Database } from "@/lib/supabase/database.types"
+import { createClient } from "@/lib/supabase/server"
+import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { CATEGORY_LABELS, type ExpenseCategory } from "./expenses.schema"
+
+type Workflow = Database["public"]["Enums"]["workflow_status"]
+
+const MAX_ROWS = LIST_MAX_ROWS
+const BUCKET = "expense-attachments"
+/** A signed link to a receipt works for this long, then the page asks for a new one. */
+const SIGNED_URL_SECONDS = 60 * 60
+
+export type ExpenseRow = {
+  id: string
+  expenseDate: string
+  category: ExpenseCategory
+  description: string | null
+  amount: number
+  status: Workflow
+  repairOrderId: string | null
+  /** The repair order's number; null for shop overhead. */
+  roNo: string | null
+  /** Who entered it. Shown to back office only (Staff see their own expenses). */
+  enteredBy: string | null
+}
+
+export type ExpenseFilters = { q?: string; status?: Workflow; category?: ExpenseCategory; limit?: number }
+
+/** Expenses for the list page, newest first. RLS decides what each role sees: Staff only their own. */
+export async function listExpenses(filters: ExpenseFilters) {
+  const user = await requireRole(rolesFor("expenses.view"))
+  const supabase = await createClient()
+
+  let query = supabase
+    .from("expenses")
+    .select("id, expense_date, category, description, amount, status, repair_order_id, created_by")
+    .is("deleted_at", null)
+    .order("expense_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(MAX_ROWS)
+  if (filters.status) query = query.eq("status", filters.status)
+  if (filters.category) query = query.eq("category", filters.category)
+  const expenses = await query
+  if (expenses.error) throw new Error(`Could not load expenses: ${expenses.error.message}`)
+
+  const roIds = [...new Set(expenses.data.map((e) => e.repair_order_id).filter((v): v is string => v !== null))]
+  const userIds = [...new Set(expenses.data.map((e) => e.created_by).filter((v): v is string => v !== null))]
+  const [orders, names] = await Promise.all([
+    roIds.length ? supabase.from("repair_orders").select("id, ro_no").in("id", roIds) : Promise.resolve({ data: [], error: null }),
+    userIds.length && can(user.role, "expenses.complete")
+      ? supabase.from("v_user_names").select("id, full_name").in("id", userIds)
+      : Promise.resolve({ data: [], error: null }),
+  ])
+  if (orders.error) throw new Error(`Could not load expenses: ${orders.error.message}`)
+  if (names.error) throw new Error(`Could not load expenses: ${names.error.message}`)
+  const roNo = new Map(orders.data.map((o) => [o.id, o.ro_no]))
+  const enteredBy = new Map(names.data.map((n) => [n.id, n.full_name]))
+
+  let rows = expenses.data.map((e) => ({
+    row: {
+      id: e.id,
+      expenseDate: e.expense_date,
+      category: e.category,
+      description: e.description,
+      amount: e.amount,
+      status: e.status,
+      repairOrderId: e.repair_order_id,
+      roNo: e.repair_order_id ? (roNo.get(e.repair_order_id) ?? null) : null,
+      enteredBy: e.created_by ? (enteredBy.get(e.created_by) ?? null) : null,
+    } satisfies ExpenseRow,
+    haystack: [e.description, CATEGORY_LABELS[e.category], e.repair_order_id ? roNo.get(e.repair_order_id) : "Overhead", e.created_by ? enteredBy.get(e.created_by) : null],
+  }))
+
+  const q = filters.q?.trim().toLowerCase()
+  if (q) rows = rows.filter((r) => r.haystack.some((v) => v?.toLowerCase().includes(q)))
+
+  // Only completed expenses count toward profit, so the total shown is the completed ones among the matches.
+  const completedTotal = rows.reduce((sum, r) => sum + (r.row.status === "completed" ? r.row.amount : 0), 0)
+
+  return {
+    rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE).map((r) => r.row),
+    total: rows.length,
+    completedTotal: Math.round(completedTotal * 100) / 100,
+    canAdd: can(user.role, "expenses.create"),
+    showEnteredBy: can(user.role, "expenses.complete"),
+  }
+}
+
+export type AttachmentRow = {
+  id: string
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  /** A signed link that works for about an hour; null if it could not be made. */
+  url: string | null
+  addedAt: string
+}
+
+export type ExpenseDetails = {
+  id: string
+  expenseDate: string
+  category: ExpenseCategory
+  description: string | null
+  amount: number
+  status: Workflow
+  repairOrderId: string | null
+  roNo: string | null
+  customerName: string | null
+  enteredBy: string | null
+  attachments: AttachmentRow[]
+}
+
+/** One expense with its attachments, or null when it does not exist or the role may not see it (Staff: only their own). */
+export async function getExpense(id: string): Promise<ExpenseDetails | null> {
+  await requireRole(rolesFor("expenses.view"))
+  const supabase = await createClient()
+
+  const { data: e, error } = await supabase
+    .from("expenses")
+    .select("id, expense_date, category, description, amount, status, repair_order_id, created_by")
+    .eq("id", id)
+    .is("deleted_at", null)
+    .maybeSingle()
+  if (error) throw new Error(`Could not load the expense: ${error.message}`)
+  if (!e) return null
+
+  const [order, creator, files] = await Promise.all([
+    e.repair_order_id
+      ? supabase.from("repair_orders").select("ro_no, customer_id").eq("id", e.repair_order_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    e.created_by ? supabase.from("v_user_names").select("full_name").eq("id", e.created_by).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    supabase
+      .from("expense_attachments")
+      .select("id, storage_path, file_name, content_type, size_bytes, created_at")
+      .eq("expense_id", id)
+      .is("deleted_at", null)
+      .order("created_at"),
+  ])
+  for (const r of [order, creator, files]) {
+    if (r.error) throw new Error(`Could not load the expense: ${r.error.message}`)
+  }
+
+  const customer = order.data
+    ? await supabase.from("customers").select("name").eq("id", order.data.customer_id).maybeSingle()
+    : { data: null, error: null }
+  if (customer.error) throw new Error(`Could not load the expense: ${customer.error.message}`)
+
+  const paths = (files.data ?? []).map((f) => f.storage_path)
+  const signed = paths.length ? await supabase.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS) : { data: [], error: null }
+  if (signed.error) console.error(`expense attachment links failed: ${signed.error.message}`)
+  const urlByPath = new Map((signed.data ?? []).map((s) => [s.path, s.signedUrl]))
+
+  return {
+    id: e.id,
+    expenseDate: e.expense_date,
+    category: e.category,
+    description: e.description,
+    amount: e.amount,
+    status: e.status,
+    repairOrderId: e.repair_order_id,
+    roNo: order.data?.ro_no ?? null,
+    customerName: customer.data?.name ?? null,
+    enteredBy: creator.data?.full_name ?? null,
+    attachments: (files.data ?? []).map((f) => ({
+      id: f.id,
+      fileName: f.file_name,
+      contentType: f.content_type,
+      sizeBytes: f.size_bytes,
+      url: urlByPath.get(f.storage_path) ?? null,
+      addedAt: f.created_at,
+    })),
+  }
+}
+
+export type FormOptions = { repairOrders: { id: string; roNo: string; customerName: string }[] }
+
+/** The repair orders an expense can be tied to (not cancelled ones). Blank on the form means shop overhead. */
+export async function getFormOptions(): Promise<FormOptions> {
+  await requireRole(rolesFor("expenses.create"))
+  const supabase = await createClient()
+  const orders = await supabase
+    .from("repair_orders")
+    .select("id, ro_no, customer_id")
+    .is("deleted_at", null)
+    .neq("status", "cancelled")
+    .order("ro_no", { ascending: false })
+    .limit(MAX_ROWS)
+  if (orders.error) throw new Error(`Could not load the form: ${orders.error.message}`)
+
+  const customerIds = [...new Set(orders.data.map((o) => o.customer_id))]
+  const customers = customerIds.length ? await supabase.from("customers").select("id, name").in("id", customerIds) : { data: [], error: null }
+  if (customers.error) throw new Error(`Could not load the form: ${customers.error.message}`)
+  const name = new Map(customers.data.map((c) => [c.id, c.name]))
+
+  return { repairOrders: orders.data.map((o) => ({ id: o.id, roNo: o.ro_no, customerName: name.get(o.customer_id) ?? "—" })) }
+}
+
+export type RepairOrderExpenses = {
+  rows: { id: string; expenseDate: string; category: ExpenseCategory; description: string | null; amount: number; status: Workflow }[]
+  /** Completed expenses only: the ones that count toward profit. */
+  completedTotal: number
+  /** Total quotation minus mechanic overtime minus completed expenses (the database view; back office only). */
+  profit: number | null
+}
+
+/** The expenses of one repair order, for its details page (back office only: they are costs). */
+export async function listExpensesForRepairOrder(repairOrderId: string): Promise<RepairOrderExpenses> {
+  await requireRole(rolesFor("expenses.complete"))
+  const supabase = await createClient()
+  const [expenses, totals] = await Promise.all([
+    supabase
+      .from("expenses")
+      .select("id, expense_date, category, description, amount, status")
+      .eq("repair_order_id", repairOrderId)
+      .is("deleted_at", null)
+      .order("expense_date", { ascending: false })
+      .limit(200),
+    supabase.from("v_repair_order_totals").select("profit").eq("repair_order_id", repairOrderId).maybeSingle(),
+  ])
+  if (expenses.error) throw new Error(`Could not load the expenses: ${expenses.error.message}`)
+  if (totals.error) throw new Error(`Could not load the expenses: ${totals.error.message}`)
+  const data = expenses.data
+
+  const completedTotal = data.reduce((sum, e) => sum + (e.status === "completed" ? e.amount : 0), 0)
+  return {
+    rows: data.map((e) => ({ id: e.id, expenseDate: e.expense_date, category: e.category, description: e.description, amount: e.amount, status: e.status })),
+    completedTotal: Math.round(completedTotal * 100) / 100,
+    profit: totals.data?.profit ?? null,
+  }
+}

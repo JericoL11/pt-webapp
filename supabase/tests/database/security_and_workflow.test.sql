@@ -391,8 +391,8 @@ select tests.as_system();
 
 select tests.act_as('sa');
 select is((select count(*) from public.expenses), 2::bigint, 'service admin sees every expense');
-select is(tests.rows_affected($$ update public.expenses set amount = 1 where id = '88888888-0000-0000-0000-000000000001' $$),
-  0::bigint, 'service admin cannot edit an expense');
+select is(tests.rows_affected($$ update public.expenses set description = description where id = '88888888-0000-0000-0000-000000000001' $$),
+  1::bigint, 'service admin can edit a pending expense');
 select lives_ok($$ select public.transition_status('expense', '88888888-0000-0000-0000-000000000001', 'completed') $$,
   'service admin can complete an expense');
 select lives_ok($$ select public.transition_status('expense', '88888888-0000-0000-0000-000000000002', 'completed') $$,

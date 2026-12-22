@@ -38,12 +38,15 @@ export const PERMISSIONS = {
   "payments.edit": ALL,
   "payments.delete": BACK_OFFICE,
 
-  // Expenses: Staff and Service Admin create; Admin and Manager edit
+  // Expenses: everyone creates; Admin, Manager and Service Admin edit
   "expenses.view": ALL, // Staff see only their own (RLS)
   "expenses.create": ALL,
-  "expenses.edit": ["admin", "manager"],
+  "expenses.edit": BACK_OFFICE,
   "expenses.complete": BACK_OFFICE,
   "expenses.cancel": BACK_OFFICE, // also reopen
+  // Receipts: anyone who can see a pending expense adds a file; back office removes one.
+  "expenseAttachments.add": ALL,
+  "expenseAttachments.remove": BACK_OFFICE,
 
   // Scheduler
   "scheduler.view": ALL, // Staff see only their own tasks (RLS)

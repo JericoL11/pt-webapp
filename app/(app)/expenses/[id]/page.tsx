@@ -1,0 +1,121 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { Suspense } from "react"
+import { Paperclip, Pencil, Receipt } from "lucide-react"
+import { z } from "zod"
+import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
+import { PageHeader } from "@/components/layout/page-header"
+import { PageSkeleton } from "@/components/layout/page-skeleton"
+import { RecordTabs } from "@/components/layout/record-tabs"
+import { SectionCard } from "@/components/layout/section-card"
+import { StatusBadge } from "@/components/layout/status-badge"
+import { Button } from "@/components/ui/button"
+import { RecordHistory } from "@/features/audit/record-history"
+import { DeleteExpenseButton } from "@/features/expenses/components/delete-expense-button"
+import { ExpenseAttachments } from "@/features/expenses/components/expense-attachments"
+import { ExpenseStatusButtons } from "@/features/expenses/components/expense-status-buttons"
+import { getExpense } from "@/features/expenses/expenses.queries"
+import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
+import { can, rolesFor } from "@/lib/dal/permissions"
+import { requireRole } from "@/lib/dal/user"
+import { formatDate, formatMoney } from "@/lib/format"
+import { oneOf } from "@/lib/search-params"
+
+export const metadata: Metadata = { title: "Expense" }
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-sm whitespace-pre-line">{children || "—"}</dd>
+    </div>
+  )
+}
+
+async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id]">) {
+  const user = await requireRole(rolesFor("expenses.view"))
+  const id = z.uuid().safeParse((await params).id)
+  if (!id.success) notFound()
+  const expense = await getExpense(id.data)
+  if (!expense) notFound()
+
+  const tab = oneOf((await searchParams).tab, ["history"] as const)
+  const base = `/expenses/${expense.id}`
+  const pending = expense.status === "pending"
+  const name = CATEGORY_LABELS[expense.category]
+  const canEdit = pending && can(user.role, "expenses.edit")
+
+  return (
+    <>
+      <PageBreadcrumb items={[{ label: "Expenses", href: "/expenses" }, { label: name }]} />
+      <PageHeader
+        title={`${name} · ${formatMoney(expense.amount)}`}
+        description={`${formatDate(expense.expenseDate)} · ${expense.roNo ? `Repair order ${expense.roNo}` : "Shop overhead"}`}
+        actions={
+          <>
+            {canEdit ? (
+              <Button asChild variant="outline">
+                <Link href={`${base}/edit`}><Pencil /> Edit</Link>
+              </Button>
+            ) : null}
+            <ExpenseStatusButtons
+              id={expense.id} status={expense.status}
+              canComplete={can(user.role, "expenses.complete")} canCancel={can(user.role, "expenses.cancel")}
+            />
+            {canEdit ? <DeleteExpenseButton id={expense.id} /> : null}
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={expense.status} />
+      </div>
+      <RecordTabs
+        tabs={[
+          { label: "Details", href: base, active: tab !== "history" },
+          { label: "History", href: `${base}?tab=history`, active: tab === "history" },
+        ]}
+      />
+      {tab === "history" ? (
+        <Suspense fallback={<PageSkeleton />}>
+          <RecordHistory tableName="expenses" recordId={expense.id} childLabels={{ expense_attachments: "File" }} />
+        </Suspense>
+      ) : (
+        <div className="space-y-6">
+          <SectionCard title="Expense" icon={Receipt}>
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <Detail label="Category">{name}</Detail>
+              <Detail label="Amount">{formatMoney(expense.amount)}</Detail>
+              <Detail label="Date">{formatDate(expense.expenseDate)}</Detail>
+              <Detail label="Repair order">
+                {expense.roNo && expense.repairOrderId ? (
+                  <>
+                    <Link href={`/repair-orders/${expense.repairOrderId}`} className="font-mono text-xs underline-offset-4 hover:underline">{expense.roNo}</Link>
+                    {expense.customerName ? ` · ${expense.customerName}` : ""}
+                  </>
+                ) : "Shop overhead"}
+              </Detail>
+              <Detail label="Description">{expense.description}</Detail>
+              <Detail label="Entered by">{expense.enteredBy}</Detail>
+            </dl>
+          </SectionCard>
+
+          <SectionCard title={`Receipts and files (${expense.attachments.length})`} icon={Paperclip}>
+            <ExpenseAttachments
+              expenseId={expense.id} rows={expense.attachments}
+              canAdd={pending && can(user.role, "expenseAttachments.add")} canRemove={pending && can(user.role, "expenseAttachments.remove")}
+            />
+          </SectionCard>
+        </div>
+      )}
+    </>
+  )
+}
+
+export default function ExpensePage(props: PageProps<"/expenses/[id]">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ExpenseContent {...props} />
+    </Suspense>
+  )
+}

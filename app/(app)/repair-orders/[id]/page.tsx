@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/layout/status-badge"
 import { UrlDialog } from "@/components/layout/url-dialog"
 import { Button } from "@/components/ui/button"
 import { RecordHistory } from "@/features/audit/record-history"
+import { RepairOrderExpenses } from "@/features/expenses/components/repair-order-expenses"
 import { DeleteRepairOrderButton } from "@/features/repair-orders/components/delete-repair-order-button"
 import { PaymentForm } from "@/features/repair-orders/components/payment-form"
 import { PaymentsTable } from "@/features/repair-orders/components/payments-table"
@@ -144,6 +145,12 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
           >
             <PaymentsTable rows={order.payments} canDelete={pending && can(user.role, "payments.delete")} />
           </SectionCard>
+
+          {can(user.role, "repairOrders.costs") ? (
+            <Suspense fallback={<PageSkeleton />}>
+              <RepairOrderExpenses repairOrderId={order.id} canAdd={order.status !== "cancelled" && can(user.role, "expenses.create")} />
+            </Suspense>
+          ) : null}
         </div>
       )}
 
