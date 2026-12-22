@@ -5,6 +5,7 @@ import { Plus } from "lucide-react"
 import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
 import { LoadMore } from "@/components/layout/load-more"
 import { PageHeader } from "@/components/layout/page-header"
+import { StatusCards } from "@/components/layout/status-cards"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { SelectField } from "@/components/layout/select-field"
 import { Button } from "@/components/ui/button"
@@ -47,10 +48,8 @@ async function ExpensesContent({ searchParams }: PageProps<"/expenses">) {
         controls={
           <>
             <Input name="q" defaultValue={q} placeholder="Search description, category or repair order" className="max-w-sm" aria-label="Search" />
-            <SelectField
-              name="status" defaultValue={status ?? ""} className="w-44" aria-label="Status" emptyLabel="All statuses"
-              options={[{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }]}
-            />
+            {/* The cards above the table choose the status; keep it here so Search does not drop it. */}
+            <input type="hidden" name="status" value={status ?? ""} />
             <SelectField
               name="category" defaultValue={category ?? ""} className="w-48" aria-label="Category" emptyLabel="All categories"
               options={EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
@@ -60,6 +59,10 @@ async function ExpensesContent({ searchParams }: PageProps<"/expenses">) {
           </>
         }
       >
+        <StatusCards
+          path="/expenses" params={{ q, status, category }} active={status} counts={result.counts}
+          options={[{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }]}
+        />
         <ExpensesTable rows={result.rows} showEnteredBy={result.showEnteredBy} />
         {result.total > 0 ? (
           <p className="text-sm text-muted-foreground">

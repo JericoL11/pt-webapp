@@ -2,7 +2,7 @@ import "server-only"
 import { requireRole } from "@/lib/dal/user"
 import { rolesFor, type AppRole } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
-import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
 import { POSITION_LABELS, type FieldPosition } from "@/features/mechanics/mechanics.schema"
 import { freeUsername } from "./employee-login"
 
@@ -73,11 +73,13 @@ export async function listEmployees(filters: EmployeeFilters) {
     )
   }
   if (filters.type) rows = rows.filter((r) => r.type === filters.type)
+  // The status cards count the rows that match everything except the status filter (see StatusCards).
+  const counts = countBy(rows.map((r) => (r.isActive ? "active" : "inactive")))
   if (filters.status === "active") rows = rows.filter((r) => r.isActive)
   if (filters.status === "inactive") rows = rows.filter((r) => !r.isActive)
 
   const total = rows.length
-  return { rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
+  return { counts, rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
 }
 
 export type EmployeeDetails = {
@@ -167,12 +169,14 @@ export async function listEmployeesWithoutLogin(filters: { q?: string; type?: "o
       accountType: e.account_type,
     }))
 
-  if (filters.type) rows = rows.filter((r) => r.type === filters.type)
   const q = filters.q?.trim().toLowerCase()
   if (q) rows = rows.filter((r) => [r.employeeNo, r.fullName, r.jobTitle, r.email].some((v) => v?.toLowerCase().includes(q)))
+  // The type cards count the rows that match the search, before the type filter (see StatusCards).
+  const counts = countBy(rows.map((r) => r.type))
+  if (filters.type) rows = rows.filter((r) => r.type === filters.type)
 
   const total = rows.length
-  return { rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
+  return { counts, rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
 }
 
 /** The few facts the Add login window needs about any employee, office or field. Null when it does not exist. */

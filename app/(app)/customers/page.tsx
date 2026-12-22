@@ -5,8 +5,8 @@ import { Plus } from "lucide-react"
 import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
 import { LoadMore } from "@/components/layout/load-more"
 import { PageHeader } from "@/components/layout/page-header"
+import { StatusCards } from "@/components/layout/status-cards"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
-import { SelectField } from "@/components/layout/select-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { CustomersTable } from "@/features/customers/components/customers-table"
@@ -42,15 +42,17 @@ async function CustomersContent({ searchParams }: PageProps<"/customers">) {
         controls={
           <>
             <Input name="q" defaultValue={q} placeholder="Search name, contact, phone or plate" className="max-w-sm" aria-label="Search" />
-            <SelectField
-              name="vip" defaultValue={vip ?? ""} className="w-44" aria-label="VIP" emptyLabel="All customers"
-              options={[{ value: "regular", label: "Regular" }, { value: "vip", label: "VIP" }]}
-            />
+            {/* The cards above the table choose the vip; keep it here so Search does not drop it. */}
+            <input type="hidden" name="vip" value={vip ?? ""} />
             <FilterSubmit icon="search">Search</FilterSubmit>
             {q || vip ? <Button asChild variant="ghost"><Link href="/customers">Clear</Link></Button> : null}
           </>
         }
       >
+        <StatusCards
+          path="/customers" params={{ q, vip }} param="vip" active={vip} counts={result.counts}
+          options={[{ value: "vip", label: "VIP" }, { value: "regular", label: "Regular" }]}
+        />
         <CustomersTable rows={result.rows} />
         <LoadMore shown={result.rows.length} total={result.total} nextHref={listHref("/customers", { q, vip }, result.rows.length + LIST_PAGE_SIZE)} />
       </ListFilters>

@@ -2,7 +2,7 @@ import "server-only"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
-import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
 import { POSITION_VALUES, type FieldPosition } from "./mechanics.schema"
 
 // The shop has tens of mechanics and helpers, not thousands: read once, then filter and cut to the requested size.
@@ -65,11 +65,13 @@ export async function listMechanics(filters: MechanicFilters) {
   const q = filters.q?.trim().toLowerCase()
   if (q) rows = rows.filter((r) => [r.employeeNo, r.fullName, r.phone].some((v) => v?.toLowerCase().includes(q)))
   if (filters.position && POSITION_VALUES.includes(filters.position)) rows = rows.filter((r) => r.position === filters.position)
+  // The status cards count the rows that match everything except the status filter (see StatusCards).
+  const counts = countBy(rows.map((r) => (r.isActive ? "active" : "inactive")))
   if (filters.status === "active") rows = rows.filter((r) => r.isActive)
   if (filters.status === "inactive") rows = rows.filter((r) => !r.isActive)
 
   const total = rows.length
-  return { rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total, canManage }
+  return { counts, rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total, canManage }
 }
 
 export type MechanicDetails = {

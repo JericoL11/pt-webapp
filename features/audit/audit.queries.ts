@@ -76,10 +76,21 @@ export async function listAuditLogs(filters: AuditFilters) {
   if (filters.table) query = query.eq("table_name", filters.table)
   if (filters.action) query = query.eq("action", filters.action)
 
-  const { data, error, count } = await query
+  // The action cards count the entries of the chosen table for each action, whatever action is chosen (see StatusCards). One cheap
+  // count per action: the log is append-only and can be long, so it is counted by the database, not read.
+  const ACTIONS: AuditAction[] = ["create", "update", "status_change", "delete"]
+  const counted = ACTIONS.map(async (a) => {
+    let q = supabase.from("audit_logs").select("id", { count: "exact", head: true }).eq("action", a)
+    if (filters.table) q = q.eq("table_name", filters.table)
+    const { count: n, error: countError } = await q
+    if (countError) throw new Error(`Could not load the transaction logs: ${countError.message}`)
+    return [a, n ?? 0] as const
+  })
+
+  const [{ data, error, count }, counts] = await Promise.all([query, Promise.all(counted)])
   if (error) throw new Error(`Could not load the transaction logs: ${error.message}`)
 
-  return { entries: (data as Row[]).map(toEntry), total: count ?? 0 }
+  return { entries: (data as Row[]).map(toEntry), total: count ?? 0, counts: Object.fromEntries(counts) as Record<string, number> }
 }
 
 /** Tables that appear in the log, for the filter. */

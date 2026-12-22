@@ -6,6 +6,7 @@ import { Plus } from "lucide-react"
 import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
 import { LoadMore } from "@/components/layout/load-more"
 import { PageHeader } from "@/components/layout/page-header"
+import { StatusCards } from "@/components/layout/status-cards"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { SelectField } from "@/components/layout/select-field"
 import { UrlDialog } from "@/components/layout/url-dialog"
@@ -58,10 +59,8 @@ async function RepairOrdersContent({ searchParams }: PageProps<"/repair-orders">
         controls={
           <>
             <Input name="q" defaultValue={q} placeholder="Search number, customer or plate" className="max-w-sm" aria-label="Search" />
-            <SelectField
-              name="status" defaultValue={status ?? ""} className="w-44" aria-label="Status" emptyLabel="All statuses"
-              options={[{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }]}
-            />
+            {/* The cards above the table choose the status; keep it here so Search does not drop it. */}
+            <input type="hidden" name="status" value={status ?? ""} />
             <SelectField
               name="payment" defaultValue={payment ?? ""} className="w-44" aria-label="Payment" emptyLabel="All payments"
               options={[{ value: "unpaid", label: "Unpaid" }, { value: "partial", label: "Partial" }, { value: "paid", label: "Paid" }]}
@@ -71,6 +70,10 @@ async function RepairOrdersContent({ searchParams }: PageProps<"/repair-orders">
           </>
         }
       >
+        <StatusCards
+          path="/repair-orders" params={{ q, status, payment }} active={status} counts={result.counts}
+          options={[{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }]}
+        />
         <RepairOrdersTable rows={result.rows} reportHref={canReport ? reportHref : undefined} />
         <LoadMore shown={result.rows.length} total={result.total} nextHref={listHref("/repair-orders", { q, status, payment }, result.rows.length + LIST_PAGE_SIZE)} />
       </ListFilters>

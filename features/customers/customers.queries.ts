@@ -3,7 +3,7 @@ import { io } from "next/cache"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
-import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
 
 // The shop has hundreds of customers, not millions: read once, then filter and cut to the requested size.
 const MAX_ROWS = LIST_MAX_ROWS
@@ -64,11 +64,14 @@ export async function listCustomers(filters: CustomerFilters) {
 
   const q = filters.q?.trim().toLowerCase()
   if (q) rows = rows.filter((r) => r.haystack.some((v) => v?.toLowerCase().includes(q)))
+  // The VIP cards count the rows that match everything except the VIP filter (see StatusCards).
+  const vipCounts = countBy(rows.map((r) => (r.row.isVip ? "vip" : "regular")))
   if (filters.vip === "vip") rows = rows.filter((r) => r.row.isVip)
   if (filters.vip === "regular") rows = rows.filter((r) => !r.row.isVip)
 
   const total = rows.length
   return {
+    counts: vipCounts,
     rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE).map((r) => r.row),
     total,
     canEdit: can(user.role, "customers.edit"),

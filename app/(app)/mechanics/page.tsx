@@ -5,6 +5,7 @@ import { Plus } from "lucide-react"
 import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
 import { LoadMore } from "@/components/layout/load-more"
 import { PageHeader } from "@/components/layout/page-header"
+import { StatusCards } from "@/components/layout/status-cards"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { SelectField } from "@/components/layout/select-field"
 import { Button } from "@/components/ui/button"
@@ -48,15 +49,17 @@ async function MechanicsContent({ searchParams }: PageProps<"/mechanics">) {
               name="position" defaultValue={position ?? ""} className="w-44" aria-label="Position" emptyLabel="All positions"
               options={POSITION_VALUES.map((p) => ({ value: p, label: POSITION_LABELS[p] }))}
             />
-            <SelectField
-              name="status" defaultValue={status ?? ""} className="w-40" aria-label="Status" emptyLabel="All statuses"
-              options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]}
-            />
+            {/* The cards above the table choose the status; keep it here so Search does not drop it. */}
+            <input type="hidden" name="status" value={status ?? ""} />
             <FilterSubmit icon="search">Search</FilterSubmit>
             {q || position || status ? <Button asChild variant="ghost"><Link href="/mechanics">Clear</Link></Button> : null}
           </>
         }
       >
+        <StatusCards
+          path="/mechanics" params={{ q, position, status }} active={status} counts={result.counts}
+          options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]}
+        />
         <MechanicsTable rows={result.rows} canManage={result.canManage} />
         <LoadMore shown={result.rows.length} total={result.total} nextHref={listHref("/mechanics", { q, position, status }, result.rows.length + LIST_PAGE_SIZE)} />
       </ListFilters>

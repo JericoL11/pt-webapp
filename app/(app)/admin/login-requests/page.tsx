@@ -5,10 +5,10 @@ import { z } from "zod"
 import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
 import { LoadMore } from "@/components/layout/load-more"
 import { PageHeader } from "@/components/layout/page-header"
+import { StatusCards } from "@/components/layout/status-cards"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { UrlDialog } from "@/components/layout/url-dialog"
 import { Button } from "@/components/ui/button"
-import { SelectField } from "@/components/layout/select-field"
 import { Input } from "@/components/ui/input"
 import { AddLoginWindow } from "@/features/employees/components/add-login-window"
 import { LoginRequestsTable } from "@/features/employees/components/login-requests-table"
@@ -45,15 +45,17 @@ async function LoginRequestsContent({ searchParams }: PageProps<"/admin/login-re
         controls={
           <>
             <Input name="q" defaultValue={q} placeholder="Search name, number or job title" className="max-w-sm" aria-label="Search" />
-            <SelectField
-              name="type" defaultValue={type ?? ""} className="w-40" aria-label="Type" emptyLabel="All types"
-              options={[{ value: "office", label: "Office" }, { value: "field", label: "Field" }]}
-            />
+            {/* The cards below choose the type; keep it here so Search does not drop it. */}
+            <input type="hidden" name="type" value={type ?? ""} />
             <FilterSubmit icon="search">Search</FilterSubmit>
             {q || type ? <Button asChild variant="ghost"><Link href={BASE}>Clear</Link></Button> : null}
           </>
         }
       >
+        <StatusCards
+          path={BASE} params={{ q, type }} param="type" active={type} counts={result.counts}
+          options={[{ value: "office", label: "Office" }, { value: "field", label: "Field" }]}
+        />
         {result.rows.length === 0 ? (
           <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">
             {q || type ? "No employee matches." : "Everyone has a login."}

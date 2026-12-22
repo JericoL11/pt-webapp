@@ -6,6 +6,7 @@ import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
 import { LoadMore } from "@/components/layout/load-more"
 import { SelectField } from "@/components/layout/select-field"
 import { PageHeader } from "@/components/layout/page-header"
+import { StatusCards } from "@/components/layout/status-cards"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -45,15 +46,17 @@ async function EmployeesContent({ searchParams }: PageProps<"/admin/employees">)
               name="type" defaultValue={type ?? ""} className="w-40" aria-label="Type" emptyLabel="All types"
               options={[{ value: "office", label: "Office" }, { value: "field", label: "Field" }]}
             />
-            <SelectField
-              name="status" defaultValue={status ?? ""} className="w-40" aria-label="Status" emptyLabel="All statuses"
-              options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]}
-            />
+            {/* The cards above the table choose the status; keep it here so Search does not drop it. */}
+            <input type="hidden" name="status" value={status ?? ""} />
             <FilterSubmit icon="search">Search</FilterSubmit>
             {q || status || type ? <Button asChild variant="ghost"><Link href="/admin/employees">Clear</Link></Button> : null}
           </>
         }
       >
+        <StatusCards
+          path="/admin/employees" params={{ q, status, type }} active={status} counts={result.counts}
+          options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }]}
+        />
         <EmployeesTable rows={result.rows} />
         <LoadMore shown={result.rows.length} total={result.total} nextHref={listHref("/admin/employees", { q, status, type }, result.rows.length + LIST_PAGE_SIZE)} />
       </ListFilters>

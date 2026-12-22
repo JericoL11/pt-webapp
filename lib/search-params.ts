@@ -24,6 +24,13 @@ export function listHref(path: string, params: Record<string, string | undefined
   return query ? `${path}?${query}` : path
 }
 
+/** How many times each value appears: ["pending", "done", "pending"] gives { pending: 2, done: 1 }. For the status cards of a list. */
+export function countBy(values: readonly string[]): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const v of values) counts[v] = (counts[v] ?? 0) + 1
+  return counts
+}
+
 /** The value if it is one of the allowed ones, else undefined. */
 export function oneOf<T extends string>(value: string | string[] | undefined, allowed: readonly T[]): T | undefined {
   const v = firstParam(value)

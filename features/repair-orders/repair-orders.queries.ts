@@ -3,7 +3,7 @@ import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
 import type { Database } from "@/lib/supabase/database.types"
-import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
 
 type Workflow = Database["public"]["Enums"]["workflow_status"]
 type Payment = Database["public"]["Enums"]["payment_status"]
@@ -84,10 +84,13 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
 
   const q = filters.q?.trim().toLowerCase()
   if (q) rows = rows.filter((r) => r.haystack.some((v) => v?.toLowerCase().includes(q)))
-  if (filters.status) rows = rows.filter((r) => r.row.status === filters.status)
   if (filters.payment) rows = rows.filter((r) => r.row.paymentStatus === filters.payment)
+  // The status cards count the rows that match everything except the status filter (see StatusCards).
+  const counts = countBy(rows.map((r) => r.row.status))
+  if (filters.status) rows = rows.filter((r) => r.row.status === filters.status)
 
   return {
+    counts,
     rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE).map((r) => r.row),
     total: rows.length,
     canAdd: can(user.role, "repairOrders.edit"),

@@ -2,7 +2,7 @@ import "server-only"
 import { requireRole } from "@/lib/dal/user"
 import { rolesFor, type AppRole } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
-import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
 
 const MAX_ROWS = LIST_MAX_ROWS // tens of logins: read once, then filter and cut to the requested size
 
@@ -57,9 +57,11 @@ export async function listUsers(filters: UserFilters) {
     rows = rows.filter((r) => [r.username, r.fullName, r.employeeNo, r.email].some((v) => v?.toLowerCase().includes(q)))
   }
   if (filters.role) rows = rows.filter((r) => r.role === filters.role)
+  // The status cards count the rows that match everything except the status filter (see StatusCards).
+  const counts = countBy(rows.map((r) => (r.isActive ? "active" : "inactive")))
   if (filters.status === "active") rows = rows.filter((r) => r.isActive)
   if (filters.status === "inactive") rows = rows.filter((r) => !r.isActive)
 
   const total = rows.length
-  return { rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
+  return { counts, rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
 }

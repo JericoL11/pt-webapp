@@ -3,7 +3,7 @@ import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import type { Database } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
-import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
 import { CATEGORY_LABELS, type ExpenseCategory } from "./expenses.schema"
 
 type Workflow = Database["public"]["Enums"]["workflow_status"]
@@ -41,7 +41,6 @@ export async function listExpenses(filters: ExpenseFilters) {
     .order("expense_date", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(MAX_ROWS)
-  if (filters.status) query = query.eq("status", filters.status)
   if (filters.category) query = query.eq("category", filters.category)
   const expenses = await query
   if (expenses.error) throw new Error(`Could not load expenses: ${expenses.error.message}`)
@@ -76,11 +75,15 @@ export async function listExpenses(filters: ExpenseFilters) {
 
   const q = filters.q?.trim().toLowerCase()
   if (q) rows = rows.filter((r) => r.haystack.some((v) => v?.toLowerCase().includes(q)))
+  // The status cards count the rows that match everything except the status filter (see StatusCards).
+  const counts = countBy(rows.map((r) => r.row.status))
+  if (filters.status) rows = rows.filter((r) => r.row.status === filters.status)
 
   // Only completed expenses count toward profit, so the total shown is the completed ones among the matches.
   const completedTotal = rows.reduce((sum, r) => sum + (r.row.status === "completed" ? r.row.amount : 0), 0)
 
   return {
+    counts,
     rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE).map((r) => r.row),
     total: rows.length,
     completedTotal: Math.round(completedTotal * 100) / 100,

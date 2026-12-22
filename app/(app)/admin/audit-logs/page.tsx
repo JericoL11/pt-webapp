@@ -6,6 +6,7 @@ import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
 import { LoadMore } from "@/components/layout/load-more"
 import { SelectField } from "@/components/layout/select-field"
 import { PageHeader } from "@/components/layout/page-header"
+import { StatusCards } from "@/components/layout/status-cards"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -42,15 +43,17 @@ async function AuditContent({ searchParams }: PageProps<"/admin/audit-logs">) {
               name="table" defaultValue={table ?? ""} className="w-48" aria-label="Table" emptyLabel="All tables"
               options={tables.map((t) => ({ value: t, label: t }))}
             />
-            <SelectField
-              name="action" defaultValue={action ?? ""} className="w-44" aria-label="Action" emptyLabel="All actions"
-              options={ACTIONS.map((a) => ({ value: a, label: ACTION_LABEL[a] }))}
-            />
+            {/* The cards above the log choose the action; keep it here so Filter does not drop it. */}
+            <input type="hidden" name="action" value={action ?? ""} />
             <FilterSubmit icon="filter">Filter</FilterSubmit>
             {table || action ? <Button asChild variant="ghost"><Link href="/admin/audit-logs">Clear</Link></Button> : null}
           </>
         }
       >
+        <StatusCards
+          path="/admin/audit-logs" params={{ table, action }} param="action" active={action} counts={result.counts}
+          options={ACTIONS.map((a) => ({ value: a, label: ACTION_LABEL[a] }))}
+        />
         <Card>
           <CardContent>
             <ActivityTimeline entries={result.entries} showRecord />
