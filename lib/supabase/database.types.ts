@@ -1178,7 +1178,7 @@ export type Database = {
         ComputedFields: never
         Relationships: [
           {
-            foreignKeyName: "repair_order_mechanics_employee_id_fkey"
+            foreignKeyName: "schedule_tasks_employee_id_fkey"
             columns: ["employee_id"]
             isOneToOne: false
             referencedRelation: "employees"
