@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server"
 import { cancelReasonSchema, paymentSchema, repairOrderSchema } from "./repair-orders.schema"
 
 const ORDER_FIELDS = [
-  "customerId", "vehicleId", "roDate", "docNo", "reportedProblem", "scopeOfRepair",
+  "customerId", "vehicleId", "roNo", "roDate", "docNo", "reportedProblem", "scopeOfRepair",
   "laborCharge", "mobilization", "miscellaneous", "mechanicOvertime", "remarks",
 ] as const
 const PAYMENT_FIELDS = ["paidOn", "amount", "reference", "notes"] as const
@@ -26,6 +26,10 @@ type DbError = { code?: string; message: string }
 
 function dbProblem(error: DbError, what: string, values: Record<string, string>): ActionResult<never> {
   if (error.code === "42501") return { ok: false, error: "You are not allowed to do this.", values }
+  if (error.code === "23505" && error.message.includes("repair_orders_ro_no_key")) {
+    const message = "Another repair order already uses this RO number."
+    return { ok: false, error: message, fieldErrors: { roNo: [message] }, values }
+  }
   if (error.code === "23503" || error.code === "23514") {
     return { ok: false, error: "Check that the vehicle belongs to the chosen customer.", values }
   }
@@ -75,6 +79,7 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
   const row: OrderInsert = {
     customer_id: input.customerId,
     vehicle_id: input.vehicleId,
+    ro_no: input.roNo,
     ro_date: input.roDate,
     doc_no: input.docNo,
     reported_problem: input.reportedProblem,
@@ -87,7 +92,7 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
   }
   if (canSeeCosts && input.mechanicOvertime !== null) row.mechanic_overtime = input.mechanicOvertime
 
-  // The database numbers the order (RO-0001, RO-0002, …).
+  // The RO number is typed; the database gives the transaction number (TRN-0001, TRN-0002, …).
   const supabase = await createClient()
   const { data, error } = await supabase.from("repair_orders").insert(row).select("id, ro_no").single()
   if (error) return dbProblem(error, "repair order", values)
@@ -125,6 +130,7 @@ export async function updateRepairOrder(_prev: ActionResult<Saved> | null, formD
   const row: Database["public"]["Tables"]["repair_orders"]["Update"] = {
     customer_id: input.customerId,
     vehicle_id: input.vehicleId,
+    ro_no: input.roNo,
     ro_date: input.roDate,
     doc_no: input.docNo,
     reported_problem: input.reportedProblem,

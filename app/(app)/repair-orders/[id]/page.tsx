@@ -80,7 +80,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
       <PageBreadcrumb items={[{ label: "Repair orders", href: "/repair-orders" }, { label: order.roNo }]} />
       <PageHeader
         title={order.roNo}
-        description={`Repair order for ${order.customerName}`}
+        description={`Repair order for ${order.customerName} · Transaction ${order.transactionNo}`}
         actions={
           <>
             {canEdit ? (
@@ -121,6 +121,8 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
               <Detail label="Vehicle">
                 {order.vehicleLabel ? <><span className="font-mono text-xs">{order.vehicleLabel}</span>{order.vehicleDetail ? ` · ${order.vehicleDetail}` : ""}</> : null}
               </Detail>
+              <Detail label="RO number">{order.roNo}</Detail>
+              <Detail label="Transaction number"><span className="font-mono text-xs">{order.transactionNo}</span></Detail>
               <Detail label="Date">{formatDate(order.roDate)}</Detail>
               <Detail label="Document number">{order.docNo}</Detail>
               <Detail label="Reported problem">{order.reportedProblem}</Detail>

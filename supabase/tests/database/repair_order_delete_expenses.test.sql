@@ -25,9 +25,9 @@ insert into public.employees (id, employee_type, first_name, last_name) values (
 insert into public.profiles (id, employee_id, username, role) values ('e5000000-0000-0000-0000-000000000001', 'e6000000-0000-0000-0000-000000000001', 'ex-manager', 'manager');
 
 insert into public.customers (id, name) values ('ea000000-0000-0000-0000-000000000001', 'Expense cascade customer');
-insert into public.repair_orders (id, customer_id, labor_charge, mobilization, miscellaneous) values
-  ('eb000000-0000-0000-0000-000000000001', 'ea000000-0000-0000-0000-000000000001', 0, 0, 0),
-  ('eb000000-0000-0000-0000-000000000002', 'ea000000-0000-0000-0000-000000000001', 0, 0, 0);
+insert into public.repair_orders (id, ro_no, customer_id, labor_charge, mobilization, miscellaneous) values
+  ('eb000000-0000-0000-0000-000000000001', 'T-0001', 'ea000000-0000-0000-0000-000000000001', 0, 0, 0),
+  ('eb000000-0000-0000-0000-000000000002', 'T-0002', 'ea000000-0000-0000-0000-000000000001', 0, 0, 0);
 insert into public.expenses (id, repair_order_id, category, description, amount) values
   ('ec000000-0000-0000-0000-000000000001', 'eb000000-0000-0000-0000-000000000001', 'parts', 'Pending on order 1', 100),
   ('ec000000-0000-0000-0000-000000000002', 'eb000000-0000-0000-0000-000000000001', 'fuel',  'Completed on order 1', 50),

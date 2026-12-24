@@ -21,7 +21,7 @@ export function RepairOrdersTable({ rows, reportHref }: { rows: RepairOrderRow[]
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>No.</TableHead>
+            <TableHead>RO No.</TableHead>
             <TableHead className="hidden md:table-cell">Date</TableHead>
             <TableHead>Customer</TableHead>
             <TableHead>Status</TableHead>
@@ -35,6 +35,7 @@ export function RepairOrdersTable({ rows, reportHref }: { rows: RepairOrderRow[]
             <TableRow key={r.id}>
               <TableCell>
                 <Link href={`/repair-orders/${r.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.roNo}</Link>
+                <div className="font-mono text-xs text-muted-foreground">{r.transactionNo}</div>
               </TableCell>
               <TableCell className="hidden md:table-cell">{formatDate(r.roDate)}</TableCell>
               <TableCell>

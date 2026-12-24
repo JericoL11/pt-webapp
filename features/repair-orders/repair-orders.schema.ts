@@ -18,6 +18,8 @@ export const repairOrderSchema = z.object({
   /** Blank means no vehicle chosen yet. The database checks that the vehicle belongs to the customer. */
   vehicleId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)),
   roDate: requiredDate("Choose the date."),
+  /** The RO number from the paper repair order. The database checks that no other live order uses it. */
+  roNo: text(40).min(1, "Enter the RO number."),
   docNo: optionalText(60),
   reportedProblem: optionalText(1000),
   scopeOfRepair: optionalText(1000),

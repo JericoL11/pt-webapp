@@ -42,6 +42,7 @@ export function RepairOrderForm({
 
   const money = (n: number | null | undefined) => (n ? String(n) : "")
   const v: Record<string, string> = typed ?? {
+    roNo: order?.roNo ?? "",
     roDate: order?.roDate ?? defaultDate,
     docNo: order?.docNo ?? "",
     reportedProblem: order?.reportedProblem ?? "",
@@ -75,6 +76,14 @@ export function RepairOrderForm({
       <SectionCard title="Job" icon={ClipboardList}>
         <FieldGroup>
           <div className="grid gap-5 sm:grid-cols-2">
+            <FieldText
+              name="roNo" label="RO number" errors={errors} defaultValue={v.roNo} required autoComplete="off"
+              description={order ? `Transaction ${order.transactionNo}.` : "From the paper repair order. The transaction number is given when you save."}
+            />
+            <DateField
+              name="roDate" label="Date" errors={errors} defaultValue={v.roDate} required
+              onValueChange={(next) => { setRoDate(next); setIsWarranty(coveredOn(vehicleId, next)) }}
+            />
             <Field data-invalid={Boolean(errors?.customerId)}>
               <FieldLabel htmlFor="customerId">Customer<span className="text-destructive"> *</span></FieldLabel>
               <SearchSelectField
@@ -99,11 +108,7 @@ export function RepairOrderForm({
               ) : null}
               <FieldError errors={errors?.vehicleId?.map((message) => ({ message }))} />
             </Field>
-            <DateField
-              name="roDate" label="Date" errors={errors} defaultValue={v.roDate} required
-              onValueChange={(next) => { setRoDate(next); setIsWarranty(coveredOn(vehicleId, next)) }}
-            />
-            <FieldText name="docNo" label="Document number" errors={errors} defaultValue={v.docNo} description="The number on the paper copy, if there is one." />
+            <FieldText name="docNo" label="Document number" errors={errors} defaultValue={v.docNo} description="Any other reference number, if there is one." />
             <div className="sm:col-span-2">
               <FieldTextarea name="reportedProblem" label="Reported problem" errors={errors} defaultValue={v.reportedProblem} />
             </div>

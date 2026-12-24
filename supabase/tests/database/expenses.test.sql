@@ -165,9 +165,9 @@ select is(ex_tests.rows_affected($$ update public.expense_attachments set delete
 -- 9. A repair order cannot be completed while it has a pending expense (completed or cancelled expenses are settled)
 select ex_tests.as_system();
 insert into public.customers (id, name) values ('ca000000-0000-0000-0000-000000000001', 'Expense rule customer');
-insert into public.repair_orders (id, customer_id, labor_charge, mobilization, miscellaneous) values
-  ('cb000000-0000-0000-0000-000000000001', 'ca000000-0000-0000-0000-000000000001', 0, 0, 0),
-  ('cb000000-0000-0000-0000-000000000002', 'ca000000-0000-0000-0000-000000000001', 0, 0, 0);
+insert into public.repair_orders (id, ro_no, customer_id, labor_charge, mobilization, miscellaneous) values
+  ('cb000000-0000-0000-0000-000000000001', 'T-0001', 'ca000000-0000-0000-0000-000000000001', 0, 0, 0),
+  ('cb000000-0000-0000-0000-000000000002', 'T-0002', 'ca000000-0000-0000-0000-000000000001', 0, 0, 0);
 -- the pending expense belongs to another staff member, so Stan cannot see it: the rule must still hold
 insert into public.expenses (id, category, amount, description, repair_order_id, created_by) values
   ('c8000000-0000-0000-0000-000000000010', 'parts', 300, 'Pending part', 'cb000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000002'),

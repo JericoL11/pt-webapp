@@ -31,10 +31,10 @@ insert into public.employees (id, employee_type, first_name, last_name, field_po
 insert into public.profiles (id, employee_id, username, role) values
   ('f5000000-0000-0000-0000-000000000001', 'f6000000-0000-0000-0000-000000000001', 'ro-manager', 'manager');
 insert into public.customers (id, name) values ('fa000000-0000-0000-0000-000000000001', 'Reopen rule customer');
-insert into public.repair_orders (id, customer_id, labor_charge, mobilization, miscellaneous) values
-  ('fb000000-0000-0000-0000-000000000001', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0),   -- stays open
-  ('fb000000-0000-0000-0000-000000000002', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0),   -- will be completed
-  ('fb000000-0000-0000-0000-000000000003', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0);   -- will be cancelled
+insert into public.repair_orders (id, ro_no, customer_id, labor_charge, mobilization, miscellaneous) values
+  ('fb000000-0000-0000-0000-000000000001', 'T-0001', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0),   -- stays open
+  ('fb000000-0000-0000-0000-000000000002', 'T-0002', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0),   -- will be completed
+  ('fb000000-0000-0000-0000-000000000003', 'T-0003', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0);   -- will be cancelled
 insert into public.schedule_tasks (id, task_date, employee_id, repair_order_id, title) values
   ('fc000000-0000-0000-0000-000000000001', current_date, 'f6000000-0000-0000-0000-000000000002', 'fb000000-0000-0000-0000-000000000001', 'Open order task'),
   ('fc000000-0000-0000-0000-000000000002', current_date, 'f6000000-0000-0000-0000-000000000002', 'fb000000-0000-0000-0000-000000000002', 'Task of the order to complete'),

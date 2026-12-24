@@ -36,10 +36,10 @@ insert into public.profiles (id, employee_id, username, role) values
   ('d5000000-0000-0000-0000-000000000002', 'd6000000-0000-0000-0000-000000000002', 'st-manager', 'manager');
 
 insert into public.customers (id, name) values ('da000000-0000-0000-0000-000000000001', 'Task rule customer');
-insert into public.repair_orders (id, customer_id, labor_charge, mobilization, miscellaneous) values
-  ('db000000-0000-0000-0000-000000000001', 'da000000-0000-0000-0000-000000000001', 0, 0, 0),
-  ('db000000-0000-0000-0000-000000000002', 'da000000-0000-0000-0000-000000000001', 0, 0, 0),
-  ('db000000-0000-0000-0000-000000000003', 'da000000-0000-0000-0000-000000000001', 0, 0, 0);
+insert into public.repair_orders (id, ro_no, customer_id, labor_charge, mobilization, miscellaneous) values
+  ('db000000-0000-0000-0000-000000000001', 'T-0001', 'da000000-0000-0000-0000-000000000001', 0, 0, 0),
+  ('db000000-0000-0000-0000-000000000002', 'T-0002', 'da000000-0000-0000-0000-000000000001', 0, 0, 0),
+  ('db000000-0000-0000-0000-000000000003', 'T-0003', 'da000000-0000-0000-0000-000000000001', 0, 0, 0);
 insert into public.schedule_tasks (id, task_date, employee_id, repair_order_id, title) values
   ('dc000000-0000-0000-0000-000000000001', current_date, 'd6000000-0000-0000-0000-000000000003', 'db000000-0000-0000-0000-000000000001', 'Pending task, order 1'),
   ('dc000000-0000-0000-0000-000000000002', current_date, 'd6000000-0000-0000-0000-000000000003', 'db000000-0000-0000-0000-000000000002', 'Pending task, order 2'),

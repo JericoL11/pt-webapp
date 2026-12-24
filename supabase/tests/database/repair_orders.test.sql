@@ -33,37 +33,52 @@ insert into public.customers (id, name) values ('b7000000-0000-0000-0000-0000000
 
 select ro_tests.act_as('b5000000-0000-0000-0000-000000000001');
 
--- 1. A repair order added without a number gets RO-#### from the database
-select lives_ok(
-  $$ insert into public.repair_orders (id, customer_id) values ('b8000000-0000-0000-0000-000000000001', 'b7000000-0000-0000-0000-000000000001') $$,
-  'Staff add a repair order without typing a number');
-select matches(
-  (select ro_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'),
-  '^RO-\d{4,}$', 'the number looks like RO-0001');
+-- 1. The RO number is typed by staff: an order without one is refused
+select throws_ok(
+  $$ insert into public.repair_orders (customer_id) values ('b7000000-0000-0000-0000-000000000001') $$,
+  null, null, 'an order without an RO number is refused');
+select throws_ok(
+  $$ insert into public.repair_orders (customer_id, ro_no) values ('b7000000-0000-0000-0000-000000000001', '  ') $$,
+  '23514', null, 'a blank RO number is refused');
 
--- 2. The next one gets a different, higher number
+-- 2. The database gives the transaction number (TRN-####), whatever the insert sends
 select lives_ok(
-  $$ insert into public.repair_orders (id, customer_id) values ('b8000000-0000-0000-0000-000000000002', 'b7000000-0000-0000-0000-000000000001') $$,
+  $$ insert into public.repair_orders (id, customer_id, ro_no, transaction_no) values ('b8000000-0000-0000-0000-000000000001', 'b7000000-0000-0000-0000-000000000001', 'TEST-RO-1', 'TRN-9999999') $$,
+  'Staff add a repair order with its RO number');
+select is((select ro_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'), 'TEST-RO-1',
+  'the typed RO number is kept');
+select matches(
+  (select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'),
+  '^TRN-\d{4,}$', 'the transaction number looks like TRN-0001');
+select isnt((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'), 'TRN-9999999',
+  'a transaction number sent by the client is ignored');
+
+-- 3. The next one gets a higher transaction number
+select lives_ok(
+  $$ insert into public.repair_orders (id, customer_id, ro_no) values ('b8000000-0000-0000-0000-000000000002', 'b7000000-0000-0000-0000-000000000001', 'TEST-RO-2') $$,
   'a second repair order can be added');
 select ok(
-  (select substring(b.ro_no from 4)::bigint > substring(a.ro_no from 4)::bigint
+  (select substring(b.transaction_no from 5)::bigint > substring(a.transaction_no from 5)::bigint
      from public.repair_orders a, public.repair_orders b
     where a.id = 'b8000000-0000-0000-0000-000000000001' and b.id = 'b8000000-0000-0000-0000-000000000002'),
-  'the second number is higher than the first');
+  'the second transaction number is higher than the first');
 
--- 3. A number typed on purpose (an old order from the Excel files) is kept
-select lives_ok(
-  $$ insert into public.repair_orders (id, customer_id, ro_no) values ('b8000000-0000-0000-0000-000000000003', 'b7000000-0000-0000-0000-000000000001', 'RO-9001') $$,
-  'an order with its own number is accepted');
-select is((select ro_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000003'), 'RO-9001',
-  'its own number is kept');
-
--- 4. The number cannot be changed afterwards
+-- 4. RO numbers are unique among live orders
 select throws_ok(
-  $$ update public.repair_orders set ro_no = 'RO-5555' where id = 'b8000000-0000-0000-0000-000000000001' $$,
-  null, null, 'the RO number cannot be changed');
+  $$ insert into public.repair_orders (customer_id, ro_no) values ('b7000000-0000-0000-0000-000000000001', 'TEST-RO-1') $$,
+  '23505', null, 'a second order with the same RO number is refused');
 
--- 5. Mechanics are set in one call, and Staff can take one off again
+-- 5. The RO number can be corrected on a pending order; the transaction number cannot change
+select lives_ok(
+  $$ update public.repair_orders set ro_no = 'TEST-RO-1A' where id = 'b8000000-0000-0000-0000-000000000001' $$,
+  'the RO number can be corrected');
+select is((select ro_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'), 'TEST-RO-1A',
+  'the corrected RO number is saved');
+select throws_ok(
+  $$ update public.repair_orders set transaction_no = 'TRN-5555' where id = 'b8000000-0000-0000-0000-000000000001' $$,
+  null, null, 'the transaction number cannot be changed');
+
+-- 6. Mechanics are set in one call, and Staff can take one off again
 select ro_tests.as_system();
 insert into public.employees (id, employee_type, first_name, last_name, field_position) values
   ('b6000000-0000-0000-0000-000000000011', 'field', 'Juan', 'Mechanic', 'mechanic'),
@@ -94,12 +109,12 @@ select throws_ok(
   $$ select public.set_repair_order_mechanics('b8000000-0000-0000-0000-000000000001', '{}'::uuid[]) $$,
   '23514', null, 'a completed order cannot change its mechanics');
 
--- 6. Payments cannot be deleted once the order is completed
+-- 7. Payments cannot be deleted once the order is completed
 select ro_tests.as_system();
 insert into auth.users (id, email, aud, role) values ('b5000000-0000-0000-0000-000000000002', 'ro-manager@users.ptcebu.local', 'authenticated', 'authenticated');
 insert into public.employees (id, employee_type, first_name, last_name) values ('b6000000-0000-0000-0000-000000000002', 'office', 'Mark', 'Manager');
 insert into public.profiles (id, employee_id, username, role) values ('b5000000-0000-0000-0000-000000000002', 'b6000000-0000-0000-0000-000000000002', 'ro-manager', 'manager');
-insert into public.repair_orders (id, customer_id, labor_charge) values ('b8000000-0000-0000-0000-000000000004', 'b7000000-0000-0000-0000-000000000001', 1000);
+insert into public.repair_orders (id, ro_no, customer_id, labor_charge) values ('b8000000-0000-0000-0000-000000000004', 'TEST-RO-4', 'b7000000-0000-0000-0000-000000000001', 1000);
 select ro_tests.act_as('b5000000-0000-0000-0000-000000000002');
 insert into public.payments (id, repair_order_id, amount) values
   ('b9000000-0000-0000-0000-000000000001', 'b8000000-0000-0000-0000-000000000004', 400),
@@ -129,7 +144,7 @@ select throws_ok($$ update public.payments set deleted_at = now() where id = 'b9
   '23514', null, 'so its payment stays locked for good');
 select ro_tests.act_as('b5000000-0000-0000-0000-000000000001');
 
--- 7. The sequence is not readable by users
+-- 8. The sequence is not readable by users
 select throws_ok($$ select nextval('public.repair_order_seq') $$, '42501', null, 'users cannot draw numbers from the sequence');
 
 select ro_tests.as_system();

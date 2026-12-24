@@ -15,6 +15,8 @@ const MAX_VEHICLES = 5000
 export type RepairOrderRow = {
   id: string
   roNo: string
+  /** TRN-0001, …: given by the database. */
+  transactionNo: string
   roDate: string
   customerName: string
   /** What a person calls the unit: plate, else chassis or serial number; null when none was chosen. */
@@ -41,10 +43,10 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
   const [orders, customers, vehicles, pendingExpenses] = await Promise.all([
     supabase
       .from("repair_orders")
-      .select("id, ro_no, doc_no, ro_date, customer_id, vehicle_id, is_warranty, status, payment_status, total_quotation")
+      .select("id, ro_no, transaction_no, doc_no, ro_date, customer_id, vehicle_id, is_warranty, status, payment_status, total_quotation")
       .is("deleted_at", null)
       .order("ro_date", { ascending: false })
-      .order("ro_no", { ascending: false })
+      .order("transaction_no", { ascending: false })
       .limit(MAX_ROWS),
     supabase.from("customers").select("id, name").is("deleted_at", null).limit(MAX_ROWS * 10),
     supabase.from("vehicles").select("id, plate_no, chassis_no, serial_no").is("deleted_at", null).limit(MAX_VEHICLES),
@@ -69,6 +71,7 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
       row: {
         id: o.id,
         roNo: o.ro_no,
+        transactionNo: o.transaction_no,
         roDate: o.ro_date,
         customerName: customerName.get(o.customer_id) ?? "—",
         vehicleLabel: vehicleName(vehicle),
@@ -78,7 +81,7 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
         totalQuotation: o.total_quotation ?? 0,
         pendingExpenses: pendingByOrder.get(o.id) ?? 0,
       } satisfies RepairOrderRow,
-      haystack: [o.ro_no, o.doc_no, customerName.get(o.customer_id), vehicle?.plate_no, vehicle?.chassis_no, vehicle?.serial_no],
+      haystack: [o.ro_no, o.transaction_no, o.doc_no, customerName.get(o.customer_id), vehicle?.plate_no, vehicle?.chassis_no, vehicle?.serial_no],
     }
   })
 
@@ -102,6 +105,7 @@ export type PaymentRow = { id: string; paidOn: string; amount: number; reference
 export type RepairOrderDetails = {
   id: string
   roNo: string
+  transactionNo: string
   docNo: string | null
   roDate: string
   customerId: string
@@ -135,7 +139,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
   const order = await supabase
     .from("repair_orders")
     .select(
-      "id, ro_no, doc_no, ro_date, customer_id, vehicle_id, reported_problem, scope_of_repair, is_warranty, labor_charge, mobilization, miscellaneous, total_quotation, status, payment_status, remarks"
+      "id, ro_no, transaction_no, doc_no, ro_date, customer_id, vehicle_id, reported_problem, scope_of_repair, is_warranty, labor_charge, mobilization, miscellaneous, total_quotation, status, payment_status, remarks"
     )
     .eq("id", id)
     .is("deleted_at", null)
@@ -174,6 +178,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
   return {
     id: o.id,
     roNo: o.ro_no,
+    transactionNo: o.transaction_no,
     docNo: o.doc_no,
     roDate: o.ro_date,
     customerId: o.customer_id,

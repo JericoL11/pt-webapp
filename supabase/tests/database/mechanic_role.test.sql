@@ -34,9 +34,9 @@ insert into public.profiles (id, employee_id, username, role) values
   ('f5000000-0000-0000-0000-000000000001', 'f6000000-0000-0000-0000-000000000001', 'mr-juan', 'mechanic'),
   ('f5000000-0000-0000-0000-000000000002', 'f6000000-0000-0000-0000-000000000003', 'mr-olga', 'staff');
 insert into public.customers (id, name) values ('fa000000-0000-0000-0000-000000000001', 'Mechanic role customer');
-insert into public.repair_orders (id, customer_id, labor_charge, mobilization, miscellaneous) values
-  ('fb000000-0000-0000-0000-000000000001', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0),  -- Juan has a task on it
-  ('fb000000-0000-0000-0000-000000000002', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0);  -- Juan has no task on it
+insert into public.repair_orders (id, ro_no, customer_id, labor_charge, mobilization, miscellaneous) values
+  ('fb000000-0000-0000-0000-000000000001', 'T-0001', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0),  -- Juan has a task on it
+  ('fb000000-0000-0000-0000-000000000002', 'T-0002', 'fa000000-0000-0000-0000-000000000001', 0, 0, 0);  -- Juan has no task on it
 insert into public.schedule_tasks (id, task_date, employee_id, repair_order_id, title) values
   ('fc000000-0000-0000-0000-000000000001', current_date, 'f6000000-0000-0000-0000-000000000001', 'fb000000-0000-0000-0000-000000000001', 'Juan''s task'),
   ('fc000000-0000-0000-0000-000000000002', current_date, 'f6000000-0000-0000-0000-000000000002', 'fb000000-0000-0000-0000-000000000001', 'Pedro''s task');
