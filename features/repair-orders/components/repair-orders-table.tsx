@@ -22,8 +22,11 @@ export function RepairOrdersTable({ rows, showReport, paging }: { rows: RepairOr
   const listHref = listParamsHref("/repair-orders", paging)
   const columns: DataColumn<RepairOrderRow>[] = [
     {
-      id: "roNo", title: "RO No.", value: (r) => r.roNo, hideable: false,
-      cell: (r) => <Link href={`/repair-orders/${r.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.roNo}</Link>,
+      id: "transactionNo", title: "Transaction No.", value: (r) => r.transactionNo, hideable: false,
+      cell: (r) => <Link href={`/repair-orders/${r.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.transactionNo}</Link>,
+    },
+    {
+      id: "roNo", title: "RO No.", value: (r) => r.roNo, cell: (r) => <span className="font-mono text-xs">{r.roNo}</span>,
     },
     { id: "date", title: "Date", value: (r) => r.roDate, cell: (r) => formatDate(r.roDate), className: "hidden md:table-cell" },
     {
@@ -65,7 +68,7 @@ export function RepairOrdersTable({ rows, showReport, paging }: { rows: RepairOr
   ]
   return (
     <DataTableList
-      rows={rows} columns={columns} noun="repair orders" searchHint="Number, customer, plate or status"
+      rows={rows} columns={columns} noun="repair orders" searchHint="RO or transaction no., customer, plate or status"
       cards={{ of: (r) => r.status, options: [{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }] }} server={paging}
     />
   )

@@ -78,7 +78,7 @@ export function RepairOrderForm({
           <div className="grid gap-5 sm:grid-cols-2">
             <FieldText
               name="roNo" label="RO number" errors={errors} defaultValue={v.roNo} required autoComplete="off"
-              description="The number on the paper repair order."
+              description={order ? `Transaction ${order.transactionNo}.` : "From the paper repair order. The transaction number is given when you save."}
             />
             <DateField
               name="roDate" label="Date" errors={errors} defaultValue={v.roDate} required

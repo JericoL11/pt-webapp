@@ -1,4 +1,4 @@
--- pgTAP tests for Repair Orders: automatic RO numbers. The workflow, payment and mechanic rules are in
+-- pgTAP tests for Repair Orders: the typed RO number and the transaction number the database gives. The workflow, payment and mechanic rules are in
 -- security_and_workflow.test.sql. Run on a local database: `npx supabase test db`. Everything is rolled back.
 
 begin;
@@ -64,6 +64,25 @@ select lives_ok(
   'the RO number can be corrected');
 select is((select ro_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'), 'TEST-RO-1A',
   'the corrected RO number is saved');
+
+-- 5b. The transaction number is given by the database, unique, and can never be changed
+select matches((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'), '^TRN-\d{4,}$',
+  'a new order gets a TRN-#### transaction number');
+select isnt((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'),
+  (select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000002'),
+  'two orders get different transaction numbers');
+select ok(
+  (select substring(transaction_no from 5)::bigint from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000002')
+  > (select substring(transaction_no from 5)::bigint from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'),
+  'a later order gets a higher number');
+select lives_ok(
+  $$ insert into public.repair_orders (id, customer_id, ro_no, transaction_no) values ('b8000000-0000-0000-0000-000000000003', 'b7000000-0000-0000-0000-000000000001', 'TEST-RO-3', 'TRN-0001') $$,
+  'an insert that sends its own transaction number still saves');
+select isnt((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000003'), 'TRN-0001',
+  'but the database gives its own number instead');
+select throws_ok(
+  $$ update public.repair_orders set transaction_no = 'TRN-9999' where id = 'b8000000-0000-0000-0000-000000000001' $$,
+  null, null, 'the transaction number cannot be changed');
 
 -- 6. Mechanics are set in one call, and Staff can take one off again
 select ro_tests.as_system();

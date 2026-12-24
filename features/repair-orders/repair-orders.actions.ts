@@ -92,7 +92,8 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
   }
   if (canSeeCosts && input.mechanicOvertime !== null) row.mechanic_overtime = input.mechanicOvertime
 
-  // The RO number is typed from the paper repair order; the database refuses one already used by a live order.
+  // The RO number is typed from the paper repair order; the database refuses one already used by a live order and gives the
+  // transaction number (TRN-0001, …), which never changes.
   const supabase = await createClient()
   const { data, error } = await supabase.from("repair_orders").insert(row).select("id, ro_no").single()
   if (error) return dbProblem(error, "repair order", values)

@@ -802,6 +802,7 @@ export type Database = {
           scope_of_repair: string | null
           status: Database["public"]["Enums"]["workflow_status"]
           total_quotation: number | null
+          transaction_no: string
           updated_at: string
           updated_by: string | null
           vehicle_id: string | null
@@ -827,6 +828,7 @@ export type Database = {
           scope_of_repair?: string | null
           status?: Database["public"]["Enums"]["workflow_status"]
           total_quotation?: never
+          transaction_no?: string
           updated_at?: string
           updated_by?: string | null
           vehicle_id?: string | null
@@ -851,6 +853,7 @@ export type Database = {
           scope_of_repair?: string | null
           status?: Database["public"]["Enums"]["workflow_status"]
           total_quotation?: never
+          transaction_no?: string
           updated_at?: string
           updated_by?: string | null
           vehicle_id?: string | null
@@ -1231,6 +1234,7 @@ export type Database = {
           search_text: string | null
           status: Database["public"]["Enums"]["workflow_status"] | null
           total_quotation: number | null
+          transaction_no: string | null
           vehicle_label: string | null
         }
         ComputedFields: never

@@ -56,8 +56,8 @@ select is((select vehicle_label from public.v_repair_order_list where id = 'c800
 select is((select customer_name from public.v_repair_order_list where id = 'c8000000-0000-0000-0000-000000000001'), 'Listview Haulers',
   'the customer name is shown');
 select ok((select search_text from public.v_repair_order_list where id = 'c8000000-0000-0000-0000-000000000001')
-  like all (array['%lv-ro-1%', '%doc-lv-9%', '%listview haulers%', '%lvp 4821%', '%chs-lv-77%', '%pending%', '%unpaid%', '%warranty%']),
-  'the search text holds the RO and document numbers, customer, plate, chassis, status, payment and warranty');
+  like all (array['%lv-ro-1%', '%doc-lv-9%', '%trn-%', '%listview haulers%', '%lvp 4821%', '%chs-lv-77%', '%pending%', '%unpaid%', '%warranty%']),
+  'the search text holds the RO, transaction and document numbers, customer, plate, chassis, status, payment and warranty');
 select ok((select search_text from public.v_repair_order_list where id = 'c8000000-0000-0000-0000-000000000002') not like '%warranty%',
   'an order that is not under warranty does not match "warranty"');
 
