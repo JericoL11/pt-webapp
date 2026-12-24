@@ -24,7 +24,7 @@ async function EditRepairOrderContent({ params }: PageProps<"/repair-orders/[id]
   return (
     <>
       <PageBreadcrumb items={[{ label: "Repair orders", href: "/repair-orders" }, { label: order.roNo, href: `/repair-orders/${order.id}` }, { label: "Edit" }]} />
-      <PageHeader title={`Edit ${order.roNo}`} description={`Transaction ${order.transactionNo}. Change the job or its charges. Your changes are recorded in the History.`} />
+      <PageHeader title={`Edit ${order.roNo}`} description="Change the job or its charges. Your changes are recorded in the History." />
       <RepairOrderForm
         order={order}
         options={options}

@@ -19,13 +19,8 @@ const expensesLabel = (n: number) => `${n} ${n === 1 ? "expense" : "expenses"} p
 export function RepairOrdersTable({ rows, showReport, initialCard }: { rows: RepairOrderRow[]; showReport: boolean; initialCard?: string }) {
   const columns: DataColumn<RepairOrderRow>[] = [
     {
-      title: "RO No.", value: (r) => r.roNo, search: (r) => r.transactionNo, hideable: false,
-      cell: (r) => (
-        <>
-          <Link href={`/repair-orders/${r.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.roNo}</Link>
-          <div className="font-mono text-xs text-muted-foreground">{r.transactionNo}</div>
-        </>
-      ),
+      title: "RO No.", value: (r) => r.roNo, hideable: false,
+      cell: (r) => <Link href={`/repair-orders/${r.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.roNo}</Link>,
     },
     { title: "Date", value: (r) => r.roDate, cell: (r) => formatDate(r.roDate), className: "hidden md:table-cell" },
     {

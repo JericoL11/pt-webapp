@@ -20,7 +20,7 @@ async function NewRepairOrderContent({ searchParams }: PageProps<"/repair-orders
   return (
     <>
       <PageBreadcrumb items={[{ label: "Repair orders", href: "/repair-orders" }, { label: "Add repair order" }]} />
-      <PageHeader title="Add repair order" description="Type the RO number from the paper repair order. The transaction number (TRN-0001, …) is given when you save." />
+      <PageHeader title="Add repair order" description="Type the RO number from the paper repair order." />
       <RepairOrderForm
         options={options}
         canSeeCosts={can(user.role, "repairOrders.costs")}
