@@ -6,7 +6,7 @@ Database schema, Excel reports, Conventions and Build plan. This file only recor
 
 ## Stack
 Next.js 16 (App Router, `cacheComponents` on) · Supabase (Postgres, Auth, RLS) · shadcn/ui + Tailwind v4 · Zod ·
-DataTables (datatables.net, `datatables.net-react`) for list tables · Chart.js (`react-chartjs-2`) for charts.
+TanStack Table v8 (`@tanstack/react-table`, drawn with shadcn) for list tables · Chart.js (`react-chartjs-2`) for charts.
 
 ## Architecture: feature modules + server-only Data Access Layer
 Not the full .NET Repository pattern. Each module:
@@ -74,12 +74,14 @@ month (last six months, Chart.js chart plus a table). Staff never get a money fi
 The header greets by the time of day and offers Add repair order, Add expense and Add task; back office also gets a Needs attention card (orders
 unpaid after 90 days, open orders with pending expenses, tasks still to do). Its links to Reports open the matching tab and period.
 
-## List pages: DataTables
-Every list page (Repair orders, Customers, Mechanics, Expenses, Employees, Users, Login requests) is one DataTables table (datatables.net):
-a search box, sorting by any column, page numbers with rows per page, and a Columns menu to hide columns. The server sends every row the role may
-see (up to 500) and DataTables searches, sorts and pages them in the browser. The status cards (All plus a count per status) stay above
-the table: their counts follow the search, and a click shows only that status.
-Code: `components/layout/data-table.tsx` (`DataTableList`), themed in `app/globals.css`. Transaction logs keeps its timeline and action cards.
+## List pages: TanStack Table
+Every list page (Repair orders, Customers, Mechanics, Expenses, Employees, Users, Login requests) is one `DataTableList`: TanStack Table (v8)
+drawn with shadcn parts. A search box, sorting by any column, page numbers with rows per page, and a Columns menu to hide columns. The status cards
+(All plus a count per status) stay above the table: their counts follow the search, and a click shows only that status.
+- Small lists (Customers, Mechanics, Employees, Users, Login requests) load every row the role may see (up to 500) and work in the browser.
+- Repair orders and Expenses are paged on the server: search, card, sort and page are in the URL, and the page reads only those rows from the
+  views `v_repair_order_list` and `v_expense_list`, so there is no limit on how many records exist.
+Code: `components/layout/data-table.tsx` (`DataTableList`). Transaction logs keeps its timeline and action cards.
 
 ## Branches and environments
 - `main` is live: the cloud database and the live app. `dev` is development. Every feature branch starts from `dev` and is merged into

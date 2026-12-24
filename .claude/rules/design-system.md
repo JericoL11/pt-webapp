@@ -2,7 +2,7 @@
 
 How every screen looks and behaves. Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module; copy its
 shape. Keep this file current: a new shared component or changed convention is updated here in the same commit.
-Related: `.claude/skills/shadcn/SKILL.md` (adding shadcn components), `module-checklist.md`. List tables use **DataTables** (datatables.net) through `DataTableList`;
+Related: `.claude/skills/shadcn/SKILL.md` (adding shadcn components), `module-checklist.md`. List tables use **TanStack Table** (v8, headless) drawn with shadcn parts through `DataTableList`;
 charts use **Chart.js** only (never Recharts or shadcn charts).
 
 ## 1. Principles
@@ -57,7 +57,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | Date (never `type="date"`); posts an ISO date | `DateField` |
 | A range of dates in a filter bar: the **`daterangepicker`** npm package (v4, by Dan Grossman, MIT; no jQuery or Moment needed) wrapped as `DateRangeField`: a field that opens the package's popup with a list of quick ranges (`presets`) on the left, a two-month calendar and Cancel / Apply. Apply or a quick range sends the filter bar at once (no Show button). Posts two hidden inputs (`fromName`, `toName`). Never two dropdowns for From and To, and use this package, not another range picker, for every date range. Reports count whole months, so it snaps to them and posts months (`2026-10`). Rules for using it: see **Date range picker** in section 5 | `DateRangeField` |
 | Titled section of a form or details page (navy header band, icon, title, header actions as `variant="secondary"`). Use for every section. A table inside gets a muted header row; inside a window (`UrlDialog`, `Dialog`) it drops band and border and shows a plain title | `SectionCard` |
-| Every list page's table: DataTables (datatables.net, MIT, no jQuery) with its search box, sorting by column, page numbers, rows per page and a Columns menu. Columns are `DataColumn`s: `value` (sorted and searched), `cell` (React shown), `search` (extra words such as a status word, VIP, or a row's `keywords`), `numeric`, `className` (`hidden md:table-cell`), `sortable`/`hideable: false` for name and action columns. `cards` adds the status cards above it (see List page); `initialCard` from the page's `?status=`, `initialSearch` from `?q=`. Themed once in `app/globals.css` (search "DataTables") | `DataTableList` (`components/layout/data-table.tsx`) |
+| Every list page's table: TanStack Table (v8, MIT) drawn with shadcn `Table`, `Input`, `SelectField`, `DropdownMenu` and `Button`: a search box, sorting by column header, page numbers, rows per page and a Columns menu. Columns are `DataColumn`s: `id` (the column's name in `?sort=` for a server-paged list), `value` (sorted and searched), `cell` (React shown), `search` (extra words such as a status word, VIP, or a row's `keywords`), `numeric`, `className` (`hidden md:table-cell`), `sortable`/`hideable: false` for name and action columns. `cards` adds the status cards above it (see List page). Two ways of loading, same look: in the browser (default; `initialCard` from `?status=`, `initialSearch` from `?q=`) or on the server (`server`, see List page) | `DataTableList` (`components/layout/data-table.tsx`) |
 | Filters that are not a table search (Scheduler, Reports, Transaction logs; Search spinner, fading content, no page reload; never a plain `<form>`) | `ListFilters` + `FilterSubmit` |
 | Rows loading as you scroll via `?limit=` (Transaction logs only) | `LoadMore` + `limitParam`, `listHref` (`lib/search-params.ts`) |
 | Tabs in the URL (`?tab=history`) | `RecordTabs` |
@@ -128,11 +128,18 @@ placeholder saying what it looks in), sorting by header, page numbers (20 a page
   (Office, Field). Pass `cards={{ of, options }}` to `DataTableList`: the cards sit above the search box, show "All" plus a count per value, the counts
   follow the words typed in the search (never the chosen card, so they add up to "All"), and a click shows only that value inside the table ("All"
   shows every row). A link that opens a list on one card passes `?status=` (the Dashboard's "/repair-orders?status=pending") to `initialCard`.
-- **The server still decides what is sent.** The page's query returns every row the role may see (up to `LIST_MAX_ROWS`, newest first; the table keeps
-  that order until a header is clicked); RLS and role-restricted columns (pay, margins, Entered by) are unchanged: such a column is not selected
-  at all for other roles and is left out of their `columns`.
-- **Search finds what a person would type.** A status, payment or VIP word is in the cell's `value` or `search`; words not shown in the table
-  (document number, a customer's vehicle plates, chassis and serial numbers, email) come from the row's `keywords`, built in the query.
+- **Two ways of loading.** Lists that stay small (Customers, Mechanics, Employees, Users, Login requests) load **in the browser**: the page's query
+  returns every row the role may see (up to `LIST_MAX_ROWS`, newest first) and search, cards, sorting and pages are instant. Lists that grow every
+  day (**Repair orders, Expenses**) are **paged on the server**: each search, card, sort or page goes into the URL (`?q=`, `?status=`, `?page=`,
+  `?size=`, `?sort=<column id>&dir=asc|desc`), the page reads it with `<module>ListParams(searchParams)` and its `page<Module>s(params)` query reads
+  only that page from a list view (`v_repair_order_list`, `v_expense_list`) plus the total and the cards' counts, and passes `paging` to the table's
+  `server` prop. Back and shared links keep the place; the rows fade (`aria-busy`) while the next page loads. A list switches to server paging when it
+  could pass `LIST_MAX_ROWS`: add a list view with a `search_text` column and a `page…` query, and give its sortable columns an `id`.
+- **The server still decides what is sent.** RLS and role-restricted columns (pay, margins, Entered by) are unchanged: such a column is not selected
+  at all for other roles and is left out of their `columns` (and its `?sort=` is ignored).
+- **Search finds what a person would type**, every word typed must appear. In the browser: a status, payment or VIP word is in the cell's `value`
+  or `search`; words not shown in the table (document number, a customer's vehicle plates, chassis and serial numbers, email) come from the row's
+  `keywords`, built in the query. On the server: the list view's `search_text` holds all of them in lower case.
 - **A link that opens a list already searched** passes `?q=`; the page hands it to `initialSearch`.
 - Hide secondary columns with `className: "hidden md:table-cell"` (or `lg:`); the table scrolls sideways inside its box, the page never does.
   Style a cell's text in `cell` (`font-mono text-xs` for codes), not in `className`, which also lands on the header.
@@ -189,7 +196,7 @@ clickable that takes time shows feedback at once, with **exactly one indicator p
    including `?…`-only changes (`?payment=new`, `?tab=history`); links inside `data-no-page-loading` (Load more) are skipped. `PageSkeleton`
    shows the same pill while the data loads. Add no second spinner (none on the sidebar item, no top bar, none beside skeletons).
 3. Inline spinners for one control: submit `Button` with `Spinner` and disabled; `FilterSubmit` and faded content (`aria-busy`); `LoadMore` "Loading…".
-   A list's DataTables search, sort and paging are instant (no request), so they show no indicator.
+   A browser list's search, sort and paging are instant (no request), so they show no indicator; a server-paged list fades its rows (`aria-busy`).
 
 **Role-aware UI:** hide with `can(role, permission)`, enforce with `requireRole(rolesFor(permission))` in the page, query and action; RLS
 is the last word. A forbidden page shows the "no access" screen.

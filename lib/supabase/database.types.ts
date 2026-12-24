@@ -1164,6 +1164,25 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_expense_list: {
+        Row: {
+          amount: number | null
+          category: Database["public"]["Enums"]["expense_category"] | null
+          category_label: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          entered_by: string | null
+          expense_date: string | null
+          id: string | null
+          repair_order_id: string | null
+          ro_no: string | null
+          search_text: string | null
+          status: Database["public"]["Enums"]["workflow_status"] | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_mechanic_jobs: {
         Row: {
           employee_id: string | null
@@ -1196,6 +1215,23 @@ export type Database = {
           profit: number | null
           ro_count: number | null
           total_quotation: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_repair_order_list: {
+        Row: {
+          created_at: string | null
+          customer_name: string | null
+          id: string | null
+          is_warranty: boolean | null
+          payment_status: Database["public"]["Enums"]["payment_status"] | null
+          ro_date: string | null
+          ro_no: string | null
+          search_text: string | null
+          status: Database["public"]["Enums"]["workflow_status"] | null
+          total_quotation: number | null
+          vehicle_label: string | null
         }
         ComputedFields: never
         Relationships: []

@@ -9,17 +9,17 @@ import { UrlDialog } from "@/components/layout/url-dialog"
 import { Button } from "@/components/ui/button"
 import { OrderReport, OrderReportSkeleton } from "@/features/scheduler/components/order-report"
 import { RepairOrdersTable } from "@/features/repair-orders/components/repair-orders-table"
-import { listRepairOrders } from "@/features/repair-orders/repair-orders.queries"
+import { pageRepairOrders, repairOrderListParams } from "@/features/repair-orders/repair-orders.queries"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
-import { firstParam, LIST_MAX_ROWS } from "@/lib/search-params"
+import { firstParam, listParamsHref } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Repair orders" }
 
 async function RepairOrdersContent({ searchParams }: PageProps<"/repair-orders">) {
   const user = await requireRole(rolesFor("repairOrders.view"))
   const sp = await searchParams
-  const result = await listRepairOrders({ limit: LIST_MAX_ROWS })
+  const result = await pageRepairOrders(repairOrderListParams(sp))
 
   // The mechanics' report window (?report=<order id>) is back office only: Staff cannot see other people's tasks.
   const canReport = can(user.role, "scheduler.assign")
@@ -40,10 +40,10 @@ async function RepairOrdersContent({ searchParams }: PageProps<"/repair-orders">
           ) : null
         }
       />
-      <RepairOrdersTable rows={result.rows} showReport={canReport} initialCard={firstParam(sp.status)} />
+      <RepairOrdersTable rows={result.rows} showReport={canReport} paging={result.paging} />
       {canReport ? (
         <UrlDialog
-          open={Boolean(reportId)} closeHref="/repair-orders" title="Mechanics' report"
+          open={Boolean(reportId)} closeHref={listParamsHref("/repair-orders", result.paging)} title="Mechanics' report"
           description={reportOrder ? `What each mechanic wrote when they completed their task. ${reportOrder.roNo} · ${reportOrder.customerName}` : "What each mechanic wrote when they completed their task."}
         >
           {reportId ? (

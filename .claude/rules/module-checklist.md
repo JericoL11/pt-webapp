@@ -7,8 +7,9 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
    first), policies, `set_audit_columns` and `log_audit` triggers, indexes, and pgTAP checks in `supabase/tests/database/`. Then regenerate types.
 3. **Schema** `features/<module>/<module>.schema.ts`: Zod schema for the form input; export inferred types.
 4. **Queries** `<module>.queries.ts`: `import 'server-only'`; `list<Module>s(filters)`, `get<Module>(id)`; select only needed columns;
-   exclude soft-deleted rows. The list query takes no filters: it returns every row the role may see (up to `LIST_MAX_ROWS`), each with a
-   `keywords` string for words the search box should find that are not shown (see List page in `design-system.md`).
+   exclude soft-deleted rows. A small list's query takes no filters: it returns every row the role may see (up to `LIST_MAX_ROWS`), each with a
+   `keywords` string for words the search box should find that are not shown. A list that can grow past that is paged on the server instead
+   (`page<Module>s(params)` over a list view with `search_text`; Repair orders is the reference). See List page in `design-system.md`.
 5. **Actions** `<module>.actions.ts`: `'use server'`; `create…`, `update…`, `delete…` (soft). Each starts with `requireRole([...])`,
    `safeParse`s input, returns `ActionResult`, revalidates the list path. Status changes call `rpc('transition_status', …)`.
 6. **Components** `features/<module>/components/` (follow `design-system.md`): `<module>-table.tsx` (a Client Component: its `DataColumn`s and `DataTableList`), `-form.tsx` (one form

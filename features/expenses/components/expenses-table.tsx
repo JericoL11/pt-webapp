@@ -1,19 +1,22 @@
 "use client"
 
 import Link from "next/link"
-import { type DataColumn, DataTableList } from "@/components/layout/data-table"
+import { type DataColumn, DataTableList, type ServerPaging } from "@/components/layout/data-table"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
 import type { ExpenseRow } from "@/features/expenses/expenses.queries"
 import { formatDate, formatMoney } from "@/lib/format"
 
-/** The Expenses list. The category and the "View details" icon open the expense. `showEnteredBy` is for back office; Staff see only their own rows. */
-export function ExpensesTable({ rows, showEnteredBy, initialCard }: { rows: ExpenseRow[]; showEnteredBy: boolean; initialCard?: string }) {
+/**
+ * The Expenses list. The category and the "View details" icon open the expense. `showEnteredBy` is for back office; Staff see only their own
+ * rows. The server pages it: `rows` is one page.
+ */
+export function ExpensesTable({ rows, showEnteredBy, paging }: { rows: ExpenseRow[]; showEnteredBy: boolean; paging: ServerPaging }) {
   const columns: DataColumn<ExpenseRow>[] = [
-    { title: "Date", value: (r) => r.expenseDate, cell: (r) => formatDate(r.expenseDate), className: "hidden md:table-cell" },
+    { id: "date", title: "Date", value: (r) => r.expenseDate, cell: (r) => formatDate(r.expenseDate), className: "hidden md:table-cell" },
     {
-      title: "Expense", value: (r) => CATEGORY_LABELS[r.category], search: (r) => r.description ?? "", hideable: false,
+      id: "expense", title: "Expense", value: (r) => CATEGORY_LABELS[r.category], hideable: false,
       cell: (r) => (
         <>
           <Link href={`/expenses/${r.id}`} className="font-medium underline-offset-4 hover:underline">{CATEGORY_LABELS[r.category]}</Link>
@@ -23,15 +26,15 @@ export function ExpensesTable({ rows, showEnteredBy, initialCard }: { rows: Expe
       ),
     },
     {
-      title: "Repair order", value: (r) => r.roNo ?? "Overhead", className: "hidden md:table-cell",
+      id: "repairOrder", title: "Repair order", value: (r) => r.roNo ?? "Overhead", className: "hidden md:table-cell",
       cell: (r) =>
         r.roNo && r.repairOrderId ? (
           <Link href={`/repair-orders/${r.repairOrderId}`} className="font-mono text-xs font-medium text-primary underline underline-offset-4 hover:text-primary/80">{r.roNo}</Link>
         ) : <span className="text-muted-foreground">Overhead</span>,
     },
-    ...(showEnteredBy ? [{ title: "Entered by", value: (r: ExpenseRow) => r.enteredBy, className: "hidden lg:table-cell" }] : []),
-    { title: "Status", value: (r) => r.status, cell: (r) => <StatusBadge status={r.status} /> },
-    { title: "Amount", value: (r) => r.amount, cell: (r) => formatMoney(r.amount), numeric: true },
+    ...(showEnteredBy ? [{ id: "enteredBy", title: "Entered by", value: (r: ExpenseRow) => r.enteredBy, className: "hidden lg:table-cell" }] : []),
+    { id: "status", title: "Status", value: (r) => r.status, cell: (r) => <StatusBadge status={r.status} /> },
+    { id: "amount", title: "Amount", value: (r) => r.amount, cell: (r) => formatMoney(r.amount), numeric: true },
     {
       title: "Action", value: () => "", sortable: false, hideable: false, className: "text-right",
       cell: (r) => (
@@ -44,7 +47,7 @@ export function ExpensesTable({ rows, showEnteredBy, initialCard }: { rows: Expe
   return (
     <DataTableList
       rows={rows} columns={columns} noun="expenses" searchHint="Description, category, repair order or status"
-      cards={{ of: (r) => r.status, options: [{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }] }} initialCard={initialCard}
+      cards={{ of: (r) => r.status, options: [{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }] }} server={paging}
     />
   )
 }

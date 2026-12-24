@@ -2,29 +2,32 @@
 
 import Link from "next/link"
 import { ClipboardCheck } from "lucide-react"
-import { type DataColumn, DataTableList } from "@/components/layout/data-table"
+import { type DataColumn, DataTableList, type ServerPaging } from "@/components/layout/data-table"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { Button } from "@/components/ui/button"
 import type { RepairOrderRow } from "@/features/repair-orders/repair-orders.queries"
 import { formatDate, formatMoney } from "@/lib/format"
+import { listParamsHref } from "@/lib/search-params"
 
 const expensesLabel = (n: number) => `${n} ${n === 1 ? "expense" : "expenses"} pending`
 
 /**
  * The Repair orders list. The number and the "View details" icon open the order's details page. `showReport` (back office only) adds an icon to the
- * Action column that, on a completed order, opens the mechanics' report window (?report=<order id>).
+ * Action column that, on a completed order, opens the mechanics' report window (?report=<order id>). The server pages it: `rows` is one page.
  */
-export function RepairOrdersTable({ rows, showReport, initialCard }: { rows: RepairOrderRow[]; showReport: boolean; initialCard?: string }) {
+export function RepairOrdersTable({ rows, showReport, paging }: { rows: RepairOrderRow[]; showReport: boolean; paging: ServerPaging }) {
+  // The report window opens over the list where it is (same search, card and page), and closes back to it.
+  const listHref = listParamsHref("/repair-orders", paging)
   const columns: DataColumn<RepairOrderRow>[] = [
     {
-      title: "RO No.", value: (r) => r.roNo, hideable: false,
+      id: "roNo", title: "RO No.", value: (r) => r.roNo, hideable: false,
       cell: (r) => <Link href={`/repair-orders/${r.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.roNo}</Link>,
     },
-    { title: "Date", value: (r) => r.roDate, cell: (r) => formatDate(r.roDate), className: "hidden md:table-cell" },
+    { id: "date", title: "Date", value: (r) => r.roDate, cell: (r) => formatDate(r.roDate), className: "hidden md:table-cell" },
     {
-      title: "Customer", value: (r) => r.customerName, search: (r) => `${r.vehicleLabel ?? ""} ${r.keywords}`,
+      id: "customer", title: "Customer", value: (r) => r.customerName,
       cell: (r) => (
         <>
           <div className="font-medium">{r.customerName}</div>
@@ -33,8 +36,7 @@ export function RepairOrdersTable({ rows, showReport, initialCard }: { rows: Rep
       ),
     },
     {
-      title: "Status", value: (r) => r.status,
-      search: (r) => [r.isWarranty ? "warranty" : "", r.pendingExpenses > 0 && r.status !== "cancelled" ? expensesLabel(r.pendingExpenses) : ""].join(" "),
+      id: "status", title: "Status", value: (r) => r.status,
       cell: (r) => (
         <div className="flex flex-wrap items-center gap-1">
           <StatusBadge status={r.status} />
@@ -43,8 +45,8 @@ export function RepairOrdersTable({ rows, showReport, initialCard }: { rows: Rep
         </div>
       ),
     },
-    { title: "Payment", value: (r) => r.paymentStatus, cell: (r) => <StatusBadge status={r.paymentStatus} />, className: "hidden md:table-cell" },
-    { title: "Total", value: (r) => r.totalQuotation, cell: (r) => formatMoney(r.totalQuotation), numeric: true, className: "hidden md:table-cell" },
+    { id: "payment", title: "Payment", value: (r) => r.paymentStatus, cell: (r) => <StatusBadge status={r.paymentStatus} />, className: "hidden md:table-cell" },
+    { id: "total", title: "Total", value: (r) => r.totalQuotation, cell: (r) => formatMoney(r.totalQuotation), numeric: true, className: "hidden md:table-cell" },
     {
       title: "Action", value: () => "", sortable: false, hideable: false, className: "text-right",
       cell: (r) => (
@@ -53,7 +55,7 @@ export function RepairOrdersTable({ rows, showReport, initialCard }: { rows: Rep
           {showReport && r.status === "completed" ? (
             <IconTooltip label="Mechanics' report">
               <Button asChild variant="ghost" size="icon-sm" aria-label={`Mechanics' report for ${r.roNo}`}>
-                <Link href={`/repair-orders?report=${r.id}`} scroll={false}><ClipboardCheck /></Link>
+                <Link href={`${listHref}${listHref.includes("?") ? "&" : "?"}report=${r.id}`} scroll={false}><ClipboardCheck /></Link>
               </Button>
             </IconTooltip>
           ) : null}
@@ -64,7 +66,7 @@ export function RepairOrdersTable({ rows, showReport, initialCard }: { rows: Rep
   return (
     <DataTableList
       rows={rows} columns={columns} noun="repair orders" searchHint="Number, customer, plate or status"
-      cards={{ of: (r) => r.status, options: [{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }] }} initialCard={initialCard}
+      cards={{ of: (r) => r.status, options: [{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }] }} server={paging}
     />
   )
 }

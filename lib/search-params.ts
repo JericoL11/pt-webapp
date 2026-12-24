@@ -36,3 +36,43 @@ export function oneOf<T extends string>(value: string | string[] | undefined, al
   const v = firstParam(value)
   return v && (allowed as readonly string[]).includes(v) ? (v as T) : undefined
 }
+
+/** Rows-per-page choices of every list table. */
+export const PAGE_SIZES = [10, 20, 50, 100] as const
+
+/** Where a list paged on the server is: its search, chosen status card, page (from 1), rows per page and sorted column. */
+export type ListParams = { q: string; card: string; page: number; size: number; sort?: string; desc: boolean }
+
+/**
+ * Reads a server-paged list's place from the URL: `?q=` search, `?status=` card, `?page=`, `?size=`, `?sort=<column id>&dir=asc|desc`.
+ * Anything unknown falls back to the default (first page, 20 rows, newest first), so a hand-edited URL never breaks the page.
+ */
+export function listParams(sp: Record<string, string | string[] | undefined>, opts: { cards: readonly string[]; sortable: readonly string[] }): ListParams {
+  const page = Number(firstParam(sp.page))
+  const size = Number(firstParam(sp.size))
+  return {
+    q: (firstParam(sp.q) ?? "").slice(0, 100),
+    card: oneOf(sp.status, opts.cards) ?? "",
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+    size: (PAGE_SIZES as readonly number[]).includes(size) ? size : LIST_PAGE_SIZE,
+    sort: oneOf(sp.sort, opts.sortable),
+    desc: firstParam(sp.dir) === "desc",
+  }
+}
+
+/** The URL of a server-paged list at the given place, leaving out the defaults: "/repair-orders?status=pending&page=2". */
+export function listParamsHref(path: string, p: ListParams) {
+  return listHref(path, {
+    q: p.q.trim() || undefined,
+    status: p.card || undefined,
+    page: p.page > 1 ? String(p.page) : undefined,
+    size: p.size !== LIST_PAGE_SIZE ? String(p.size) : undefined,
+    sort: p.sort,
+    dir: p.sort ? (p.desc ? "desc" : "asc") : undefined,
+  })
+}
+
+/** The words of a search, each made safe for a SQL `ilike` pattern (`%` and `_` match themselves). */
+export function searchWords(q: string) {
+  return q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8).map((w) => `%${w.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
+}

@@ -6,17 +6,16 @@ import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { Button } from "@/components/ui/button"
 import { ExpensesTable } from "@/features/expenses/components/expenses-table"
-import { listExpenses } from "@/features/expenses/expenses.queries"
+import { expenseListParams, pageExpenses } from "@/features/expenses/expenses.queries"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
-import { firstParam, LIST_MAX_ROWS } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Expenses" }
 
 async function ExpensesContent({ searchParams }: PageProps<"/expenses">) {
   await requireRole(rolesFor("expenses.view"))
   const sp = await searchParams
-  const result = await listExpenses({ limit: LIST_MAX_ROWS })
+  const result = await pageExpenses(expenseListParams(sp))
 
   return (
     <>
@@ -31,7 +30,7 @@ async function ExpensesContent({ searchParams }: PageProps<"/expenses">) {
           ) : null
         }
       />
-      <ExpensesTable rows={result.rows} showEnteredBy={result.showEnteredBy} initialCard={firstParam(sp.status)} />
+      <ExpensesTable rows={result.rows} showEnteredBy={result.showEnteredBy} paging={result.paging} />
     </>
   )
 }

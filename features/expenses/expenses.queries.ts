@@ -3,7 +3,7 @@ import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import type { Database } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
-import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE, type ListParams, listParams, searchWords } from "@/lib/search-params"
 import { CATEGORY_LABELS, type ExpenseCategory } from "./expenses.schema"
 
 type Workflow = Database["public"]["Enums"]["workflow_status"]
@@ -89,6 +89,78 @@ export async function listExpenses(filters: ExpenseFilters) {
     completedTotal: Math.round(completedTotal * 100) / 100,
     canAdd: can(user.role, "expenses.create"),
     showEnteredBy: can(user.role, "expenses.complete"),
+  }
+}
+
+const STATUSES = ["pending", "completed", "cancelled"] as const satisfies readonly Workflow[]
+
+/** The list's sortable columns: the id in the URL (`?sort=`) and the column of `v_expense_list` it sorts by. */
+const SORT_COLUMNS = { date: "expense_date", expense: "category_label", repairOrder: "ro_no", enteredBy: "entered_by", status: "status", amount: "amount" } as const
+
+/** Reads the Expenses list's place from the page's search params. */
+export const expenseListParams = (sp: Record<string, string | string[] | undefined>) =>
+  listParams(sp, { cards: STATUSES, sortable: Object.keys(SORT_COLUMNS) })
+
+/**
+ * One page of the Expenses list, newest first unless a column is sorted. Search and the status card are applied in the database
+ * (`v_expense_list.search_text`); RLS decides what each role sees (Staff only their own). Also returns the matching total and the
+ * count per status for the cards. "Entered by" is filled for back office only.
+ */
+export async function pageExpenses(p: ListParams) {
+  const user = await requireRole(rolesFor("expenses.view"))
+  const supabase = await createClient()
+  const showEnteredBy = can(user.role, "expenses.complete")
+  const words = searchWords(p.q)
+  const sort = p.sort === "enteredBy" && !showEnteredBy ? undefined : p.sort
+
+  const searched = <Q extends { ilike: (column: string, pattern: string) => Q }>(query: Q) => words.reduce((q, w) => q.ilike("search_text", w), query)
+  const countOf = (status?: Workflow) => {
+    const q = searched(supabase.from("v_expense_list").select("id", { count: "exact", head: true }))
+    return status ? q.eq("status", status) : q
+  }
+
+  const [counted, all, ...perStatus] = await Promise.all([
+    p.card ? countOf(p.card as Workflow) : countOf(),
+    words.length || p.card ? supabase.from("v_expense_list").select("id", { count: "exact", head: true }) : Promise.resolve(null),
+    ...STATUSES.map((s) => countOf(s)),
+  ])
+  for (const r of [counted, all, ...perStatus]) if (r?.error) throw new Error(`Could not load expenses: ${r.error.message}`)
+  const total = counted.count ?? 0
+  const page = Math.min(p.page, Math.max(1, Math.ceil(total / p.size)))
+
+  let query = searched(supabase.from("v_expense_list").select("id, expense_date, category, description, amount, status, repair_order_id, ro_no, entered_by"))
+  if (p.card) query = query.eq("status", p.card as Workflow)
+  if (sort) query = query.order(SORT_COLUMNS[sort as keyof typeof SORT_COLUMNS], { ascending: !p.desc, nullsFirst: false })
+  const expenses = await query.order("expense_date", { ascending: false }).order("created_at", { ascending: false }).range((page - 1) * p.size, page * p.size - 1)
+  if (expenses.error) throw new Error(`Could not load expenses: ${expenses.error.message}`)
+
+  const rows = expenses.data.map(
+    (e): ExpenseRow => ({
+      id: e.id ?? "",
+      expenseDate: e.expense_date ?? "",
+      category: e.category ?? "other",
+      description: e.description,
+      amount: e.amount ?? 0,
+      status: e.status ?? "pending",
+      repairOrderId: e.repair_order_id,
+      roNo: e.ro_no,
+      enteredBy: showEnteredBy ? e.entered_by : null,
+    })
+  )
+
+  return {
+    rows,
+    paging: {
+      ...p,
+      sort,
+      page,
+      path: "/expenses",
+      total,
+      counts: Object.fromEntries(STATUSES.map((s, i) => [s, perStatus[i].count ?? 0])),
+      any: (all ? all.count : counted.count) ? true : false,
+    },
+    canAdd: can(user.role, "expenses.create"),
+    showEnteredBy,
   }
 }
 
