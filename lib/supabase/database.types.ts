@@ -358,6 +358,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "expense_attachments_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "v_expense_list"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "expense_attachments_updated_by_fkey"
             columns: ["updated_by"]
             isOneToOne: false
@@ -448,6 +455,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_collectibles"
             referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "expenses_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_list"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "expenses_repair_order_id_fkey"
@@ -587,6 +601,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_collectibles"
             referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "payments_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_list"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "payments_repair_order_id_fkey"
@@ -757,6 +778,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_collectibles"
             referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "repair_order_mechanics_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_list"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "repair_order_mechanics_repair_order_id_fkey"
@@ -1006,6 +1034,13 @@ export type Database = {
             foreignKeyName: "schedule_tasks_repair_order_id_fkey"
             columns: ["repair_order_id"]
             isOneToOne: false
+            referencedRelation: "v_repair_order_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
             referencedRelation: "v_repair_order_totals"
             referencedColumns: ["repair_order_id"]
           },
@@ -1184,7 +1219,50 @@ export type Database = {
           status: Database["public"]["Enums"]["workflow_status"] | null
         }
         ComputedFields: never
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "expenses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "repair_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_collectibles"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "expenses_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_totals"
+            referencedColumns: ["repair_order_id"]
+          },
+        ]
       }
       v_mechanic_jobs: {
         Row: {
