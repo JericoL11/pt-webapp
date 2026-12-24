@@ -81,7 +81,8 @@ This Next.js version differs from older training data. Before using an API you a
 
 ## List filters
 
-- A filter form that sets search params is `ListFilters` (`components/layout/list-filters.tsx`), not a plain `<form>`: a
+- List pages filter in the browser with DataTables (`DataTableList`), so they set no search params. The Scheduler, Reports and Transaction
+  logs still filter on the server: there a filter form that sets search params is `ListFilters` (`components/layout/list-filters.tsx`), not a plain `<form>`: a
   plain GET form reloads the whole page (the sidebar flashes its loading state). `ListFilters` builds the query string
   from the fields (empty ones left out, so `limit` never carries over) and navigates with `router.push` inside a
   transition, so only the list re-renders and `isPending` drives the Search spinner (`FilterSubmit`) and the faded rows.
@@ -92,4 +93,5 @@ This Next.js version differs from older training data. Before using an API you a
   Next keeps the old page on screen until the new one is ready, so skeletons alone do not show on navigation. Keep it the only
   spinner for navigation. `usePathname()` and `useSearchParams()` need their own `<Suspense>`; reset state on a path change while rendering, not in an
   effect (lint rule `set-state-in-effect`).
-- Lists read at most `LIST_MAX_ROWS` rows, then `LoadMore` raises `?limit=` by `LIST_PAGE_SIZE` as the person scrolls.
+- List pages read at most `LIST_MAX_ROWS` rows (500) and hand them all to DataTables. Transaction logs still uses `LoadMore`, which raises
+  `?limit=` by `LIST_PAGE_SIZE` as the person scrolls.

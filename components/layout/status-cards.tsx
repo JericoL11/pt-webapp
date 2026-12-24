@@ -51,11 +51,12 @@ const outline = (value: string, active: boolean) => (active ? TONES[value]?.on :
  *     options={[{ value: "pending", label: "Pending" }, ...]} counts={result.counts} />
  */
 export function StatusCards({
-  path, params, param = "status", active, options, counts, allLabel = "All",
+  path, params, param = "status", active, options, counts, allLabel = "All", onSelect,
 }: {
-  path: string
+  /** With `path` and `params` each card is a link (server filters, Transaction logs). */
+  path?: string
   /** Every filter of the page as it is now (empty ones are left out of the links), including the one the cards stand for. */
-  params: Record<string, string | undefined>
+  params?: Record<string, string | undefined>
   /** The search parameter the cards set: "status" by default ("vip" on Customers). */
   param?: string
   active?: string
@@ -63,14 +64,17 @@ export function StatusCards({
   /** Rows per value, from the query (`countBy`); a value with no rows counts 0. */
   counts: Record<string, number>
   allLabel?: string
+  /** Instead of links: each card is a button that calls this with its value ("" for All). `DataTableList` uses it to filter in the browser. */
+  onSelect?: (value: string) => void
 }) {
   const total = options.reduce((sum, o) => sum + (counts[o.value] ?? 0), 0)
-  const link = (value: string) => listHref(path, { ...params, [param]: value || undefined })
+  const target = (value: string) =>
+    onSelect ? { onClick: () => onSelect(value) } : { href: listHref(path ?? "", { ...params, [param]: value || undefined }) }
   return (
     <StatGrid as="nav" aria-label="Filter by status">
-      <StatTile label={allLabel} value={String(total)} href={link("")} active={!active} outline={outline("all", !active)} />
+      <StatTile label={allLabel} value={String(total)} {...target("")} active={!active} outline={outline("all", !active)} />
       {options.map((o) => (
-        <StatTile key={o.value} label={o.label} value={String(counts[o.value] ?? 0)} href={link(o.value)} active={active === o.value} outline={outline(o.value, active === o.value)} />
+        <StatTile key={o.value} label={o.label} value={String(counts[o.value] ?? 0)} {...target(o.value)} active={active === o.value} outline={outline(o.value, active === o.value)} />
       ))}
     </StatGrid>
   )

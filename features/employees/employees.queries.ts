@@ -2,7 +2,7 @@ import "server-only"
 import { requireRole } from "@/lib/dal/user"
 import { rolesFor, type AppRole } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
-import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { LIST_MAX_ROWS } from "@/lib/search-params"
 import { POSITION_LABELS, type FieldPosition } from "@/features/mechanics/mechanics.schema"
 import { freeUsername } from "./employee-login"
 
@@ -24,8 +24,6 @@ export type EmployeeRow = {
   login: { username: string; role: AppRole; isActive: boolean; mustChangePassword: boolean } | null
 }
 
-export type EmployeeFilters = { q?: string; status?: "active" | "inactive"; type?: "office" | "field"; limit?: number }
-
 type ProfileEmbed = { username: string; role: AppRole; is_active: boolean; must_change_password: boolean }
 
 function one<T>(value: T | T[] | null): T | null {
@@ -33,7 +31,7 @@ function one<T>(value: T | T[] | null): T | null {
 }
 
 /** Every employee: office staff with their login if they have one, and the field staff (mechanics and helpers). */
-export async function listEmployees(filters: EmployeeFilters) {
+export async function listEmployees() {
   await requireRole(rolesFor("employees.office.manage"))
   const supabase = await createClient()
 
@@ -48,7 +46,7 @@ export async function listEmployees(filters: EmployeeFilters) {
     .limit(MAX_ROWS)
   if (error) throw new Error(`Could not load employees: ${error.message}`)
 
-  let rows: EmployeeRow[] = data.map((e) => {
+  const rows: EmployeeRow[] = data.map((e) => {
     const profile = one(e.profile as ProfileEmbed | ProfileEmbed[] | null)
     return {
       id: e.id,
@@ -66,20 +64,7 @@ export async function listEmployees(filters: EmployeeFilters) {
     }
   })
 
-  const q = filters.q?.trim().toLowerCase()
-  if (q) {
-    rows = rows.filter((r) =>
-      [r.employeeNo, r.fullName, r.jobTitle, r.email, r.phone, r.login?.username].some((v) => v?.toLowerCase().includes(q))
-    )
-  }
-  if (filters.type) rows = rows.filter((r) => r.type === filters.type)
-  // The status cards count the rows that match everything except the status filter (see StatusCards).
-  const counts = countBy(rows.map((r) => (r.isActive ? "active" : "inactive")))
-  if (filters.status === "active") rows = rows.filter((r) => r.isActive)
-  if (filters.status === "inactive") rows = rows.filter((r) => !r.isActive)
-
-  const total = rows.length
-  return { counts, rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
+  return { rows }
 }
 
 export type EmployeeDetails = {
@@ -143,7 +128,7 @@ export type LoginRequestRow = {
 }
 
 /** Active employees, office and field, who have no login yet (the Admin's to-do list). */
-export async function listEmployeesWithoutLogin(filters: { q?: string; type?: "office" | "field"; limit?: number }) {
+export async function listEmployeesWithoutLogin() {
   await requireRole(rolesFor("employees.office.manage"))
   const supabase = await createClient()
 
@@ -157,7 +142,7 @@ export async function listEmployeesWithoutLogin(filters: { q?: string; type?: "o
     .limit(MAX_ROWS)
   if (error) throw new Error(`Could not load employees: ${error.message}`)
 
-  let rows: LoginRequestRow[] = data
+  const rows: LoginRequestRow[] = data
     .filter((e) => !one(e.profile as { id: string } | { id: string }[] | null))
     .map((e) => ({
       id: e.id,
@@ -169,14 +154,7 @@ export async function listEmployeesWithoutLogin(filters: { q?: string; type?: "o
       accountType: e.account_type,
     }))
 
-  const q = filters.q?.trim().toLowerCase()
-  if (q) rows = rows.filter((r) => [r.employeeNo, r.fullName, r.jobTitle, r.email].some((v) => v?.toLowerCase().includes(q)))
-  // The type cards count the rows that match the search, before the type filter (see StatusCards).
-  const counts = countBy(rows.map((r) => r.type))
-  if (filters.type) rows = rows.filter((r) => r.type === filters.type)
-
-  const total = rows.length
-  return { counts, rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
+  return { rows }
 }
 
 /** The few facts the Add login window needs about any employee, office or field. Null when it does not exist. */

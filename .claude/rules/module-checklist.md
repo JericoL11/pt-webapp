@@ -7,13 +7,13 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
    first), policies, `set_audit_columns` and `log_audit` triggers, indexes, and pgTAP checks in `supabase/tests/database/`. Then regenerate types.
 3. **Schema** `features/<module>/<module>.schema.ts`: Zod schema for the form input; export inferred types.
 4. **Queries** `<module>.queries.ts`: `import 'server-only'`; `list<Module>s(filters)`, `get<Module>(id)`; select only needed columns;
-   exclude soft-deleted rows. A list whose records have a status also returns `counts` per status (`countBy`), taken after the search and
-   the other filters but before the status filter (see Status cards in `design-system.md`).
+   exclude soft-deleted rows. The list query takes no filters: it returns every row the role may see (up to `LIST_MAX_ROWS`), each with a
+   `keywords` string for words the search box should find that are not shown (see List page in `design-system.md`).
 5. **Actions** `<module>.actions.ts`: `'use server'`; `create…`, `update…`, `delete…` (soft). Each starts with `requireRole([...])`,
    `safeParse`s input, returns `ActionResult`, revalidates the list path. Status changes call `rpc('transition_status', …)`.
-6. **Components** `features/<module>/components/` (follow `design-system.md`): `<module>-columns.tsx`, `-table.tsx`, `-form.tsx` (one form
+6. **Components** `features/<module>/components/` (follow `design-system.md`): `<module>-table.tsx` (a Client Component: its `DataColumn`s and `DataTableList`), `-form.tsx` (one form
    for create and edit), `-details.tsx` if it has a details page.
-7. **Pages** under `app/(app)/<module>/`: `page.tsx` (list, with `StatusCards` above the table instead of a status dropdown), `new/page.tsx`, `[id]/edit/page.tsx`, and `[id]/page.tsx` with **Details ·
+7. **Pages** under `app/(app)/<module>/`: `page.tsx` (list: `PageHeader` and the table; the table's `cards` give the status cards), `new/page.tsx`, `[id]/edit/page.tsx`, and `[id]/page.tsx` with **Details ·
    History** tabs where the module has a details page. Data inside `<Suspense>`.
 8. **Navigation**: add the item to the sidebar config with its icon, group and allowed roles.
 9. **Permissions**: add the module's entries to the `can()` map in `lib/dal/permissions.ts`.
@@ -25,7 +25,7 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
 ## Shared building blocks
 
 Use the ones listed in `design-system.md` section 4 (`FieldText`, `SelectField`, `DateField`, `SectionCard`, `PageBreadcrumb`,
-`ListFilters`, `LoadMore`, `StatusBadge`, `WorkflowButtons`, `RecordTabs`, `RecordHistory`, `UrlDialog`, `ReportChart`, and the rest); do not
+`DataTableList`, `StatusBadge`, `WorkflowButtons`, `RecordTabs`, `RecordHistory`, `UrlDialog`, `ReportChart`, and the rest); do not
 rebuild them. Zod pieces are in `lib/zod-fields.ts`, formats in `lib/format.ts`, list URL helpers in `lib/search-params.ts`.
 
 Notes that are not in `design-system.md`:

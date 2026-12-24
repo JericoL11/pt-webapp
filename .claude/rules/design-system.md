@@ -2,7 +2,7 @@
 
 How every screen looks and behaves. Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module; copy its
 shape. Keep this file current: a new shared component or changed convention is updated here in the same commit.
-Related: `.claude/skills/shadcn/SKILL.md` (adding shadcn components), `module-checklist.md`. Tables use TanStack Table;
+Related: `.claude/skills/shadcn/SKILL.md` (adding shadcn components), `module-checklist.md`. List tables use **DataTables** (datatables.net) through `DataTableList`;
 charts use **Chart.js** only (never Recharts or shadcn charts).
 
 ## 1. Principles
@@ -57,8 +57,9 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | Date (never `type="date"`); posts an ISO date | `DateField` |
 | A range of dates in a filter bar: the **`daterangepicker`** npm package (v4, by Dan Grossman, MIT; no jQuery or Moment needed) wrapped as `DateRangeField`: a field that opens the package's popup with a list of quick ranges (`presets`) on the left, a two-month calendar and Cancel / Apply. Apply or a quick range sends the filter bar at once (no Show button). Posts two hidden inputs (`fromName`, `toName`). Never two dropdowns for From and To, and use this package, not another range picker, for every date range. Reports count whole months, so it snaps to them and posts months (`2026-10`). Rules for using it: see **Date range picker** in section 5 | `DateRangeField` |
 | Titled section of a form or details page (navy header band, icon, title, header actions as `variant="secondary"`). Use for every section. A table inside gets a muted header row; inside a window (`UrlDialog`, `Dialog`) it drops band and border and shows a plain title | `SectionCard` |
-| List filters (Search spinner, fading rows, no page reload; never a plain `<form>`) | `ListFilters` + `FilterSubmit` |
-| Rows loading as you scroll via `?limit=` | `LoadMore` + `limitParam`, `listHref` (`lib/search-params.ts`) |
+| Every list page's table: DataTables (datatables.net, MIT, no jQuery) with its search box, sorting by column, page numbers, rows per page and a Columns menu. Columns are `DataColumn`s: `value` (sorted and searched), `cell` (React shown), `search` (extra words such as a status word, VIP, or a row's `keywords`), `numeric`, `className` (`hidden md:table-cell`), `sortable`/`hideable: false` for name and action columns. `cards` adds the status cards above it (see List page); `initialCard` from the page's `?status=`, `initialSearch` from `?q=`. Themed once in `app/globals.css` (search "DataTables") | `DataTableList` (`components/layout/data-table.tsx`) |
+| Filters that are not a table search (Scheduler, Reports, Transaction logs; Search spinner, fading content, no page reload; never a plain `<form>`) | `ListFilters` + `FilterSubmit` |
+| Rows loading as you scroll via `?limit=` (Transaction logs only) | `LoadMore` + `limitParam`, `listHref` (`lib/search-params.ts`) |
 | Tabs in the URL (`?tab=history`) | `RecordTabs` |
 | History tab (`childLabels` tags child-table rows) | `RecordHistory` (`features/audit/record-history.tsx`) |
 | Window (modal) whose state is in the URL (`?edit=1`, `?vehicle=new`); closing shows the Loading pill | `UrlDialog` |
@@ -75,7 +76,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | The one grid every row of cards sits in: two columns on a phone, then equal columns at least 12rem wide with a 12px gap. Never a hand-written `grid` for cards | `StatGrid` | `components/layout/stat-grid.tsx` |
 | One headline number: navy label, large value, grey line under it; with `href` the whole tile is a link, `negative` turns the value red, `active` + `outline` give the colored fill and outline of a status card (Reports, the Dashboard, `StatusCards`) | `StatTile` | `components/layout/stat-tile.tsx` |
 | "▲ 12.4% from before" for a tile's hint line: arrow and sign carry the meaning, green good and red bad (`lowerIsBetter` for a cost); one line | `TrendChange` | `components/layout/trend-change.tsx` |
-| The status cards above a list (see List page): one card per status with its count, plus "All", each with an outline in its status color; they follow the list's other filters, and a click applies that status. They replace the status dropdown | `StatusCards` | `components/layout/status-cards.tsx` |
+| Status cards: one card per value with its count, plus "All", each with a light fill and outline in its status color. With `onSelect` the cards are buttons (list tables, through `DataTableList`'s `cards`); with `path`/`params` they are links (Transaction logs) | `StatusCards` | `components/layout/status-cards.tsx` |
 | Chart for Reports and Dashboard (see Charts) | `ReportChart` |
 | Loading: pill, full-screen page | `PageLoading`, `LoadingPill`, `FullScreenLoading` (see Loading) |
 | Money, dates | `formatMoney`, `formatDate` (`lib/format.ts`) |
@@ -119,32 +120,30 @@ All in `components/layout/` unless a path is given. Read the file for props.
 add vehicles in a `UrlDialog` (`?edit=1`, `?vehicle=new|<id>`), so they have no edit page. Create/edit/details have a `PageBreadcrumb`.
 Status is never a form field: it changes only through the workflow buttons.
 
-**List page:** `PageHeader` (title, one-line description, "Add …" only for roles that can add) → `ListFilters` (search `Input`,
-`SelectField`s, Search, Clear link when filtered) → **`StatusCards`** (when the module has a status) → table in `overflow-hidden rounded-md border` → `LoadMore`. No page numbers. Hide secondary
-columns with `hidden md:table-cell`. Role-restricted columns (pay, margins) are not selected at all for other roles. Empty result: a dashed
-box "No <things> match.", never an empty table.
+**List page:** `PageHeader` (title, one-line description, "Add …" only for roles that can add) → the module's `<module>-table.tsx`, a Client
+Component that defines its columns and renders `DataTableList`. No filter bar or status dropdown: the table's own search box (label "Search", a
+placeholder saying what it looks in), sorting by header, page numbers (20 a page; 10, 20, 50 or 100) and Columns menu do the filtering.
+- **Status cards stay** on every list whose records have a status (or one category that stands for it): Repair orders and Expenses (Pending,
+  Completed, Cancelled), Mechanics and Employees (Active, Inactive), Users (Active, Switched off), Customers (VIP, Regular), Login requests
+  (Office, Field). Pass `cards={{ of, options }}` to `DataTableList`: the cards sit above the search box, show "All" plus a count per value, the counts
+  follow the words typed in the search (never the chosen card, so they add up to "All"), and a click shows only that value inside the table ("All"
+  shows every row). A link that opens a list on one card passes `?status=` (the Dashboard's "/repair-orders?status=pending") to `initialCard`.
+- **The server still decides what is sent.** The page's query returns every row the role may see (up to `LIST_MAX_ROWS`, newest first; the table keeps
+  that order until a header is clicked); RLS and role-restricted columns (pay, margins, Entered by) are unchanged: such a column is not selected
+  at all for other roles and is left out of their `columns`.
+- **Search finds what a person would type.** A status, payment or VIP word is in the cell's `value` or `search`; words not shown in the table
+  (document number, a customer's vehicle plates, chassis and serial numbers, email) come from the row's `keywords`, built in the query.
+- **A link that opens a list already searched** passes `?q=`; the page hands it to `initialSearch`.
+- Hide secondary columns with `className: "hidden md:table-cell"` (or `lg:`); the table scrolls sideways inside its box, the page never does.
+  Style a cell's text in `cell` (`font-mono text-xs` for codes), not in `className`, which also lands on the header.
+- Windows opened from a row (`?report=`, `?employee=`) are plain links with `scroll={false}`; the table keeps its page and search behind them.
+- Empty: the table's own message ("No <things> yet." or `emptyText`; "No <things> match." after a search), never a blank table.
 
-**Status cards (every list whose records have a status):** `StatusCards` sits inside `ListFilters`, between the filter bar and the table, so it fades
-with the rows while loading. One card per status (Pending, Completed, Cancelled; Active, Inactive; VIP, Regular) with its count, preceded by an
-"All" card whose number is the sum of the others.
-- **They follow the filters.** The query counts the rows that match the search and every filter EXCEPT the status one (`countBy(...)` from
-  `lib/search-params.ts`, taken just before the status filter is applied) and returns `counts`; so searching or narrowing changes the numbers,
-  and they always add up to "All". Do not count the cut-down page (the first 20 rows) or the filtered-by-status rows.
-- **They are the status filter.** Each card is a link that sets `?status=` (or `?vip=` on Customers) and keeps the other filters; the current card
-  has a thicker outline (`aria-current`), "All" clears it. So the list has **no status dropdown**: keep the status in a hidden input in the filter bar
-  (`<input type="hidden" name="status" value={status ?? ""} />`), otherwise pressing Search would drop it.
-- **Uniform everywhere.** Every row of cards on every page (Dashboard, Reports, each list's status cards) is a `StatGrid` of `StatTile`s: the same
-  width (columns of at least 12rem, never stretched to fill the line), the same 112px minimum height, the same 12px gap, the same padding and type
-  (navy label, `text-2xl` number, grey hint). Status cards sit at the same place on every list: directly under the filter bar, above the table. A
-  new card row uses these two components, never its own grid, size or spacing. Every list that has a status (or one category filter that stands
-  for it: Customers VIP, Login requests type, Transaction logs action) has status cards; lists with none (Reports, the Scheduler) do not.
-- **A thin outline and a light fill in the status color** (the word and number stay in the normal text colors), the same colors as `StatusBadge`: All
-  navy tint (`primary`) · Pending amber · Completed, Paid, Active green · Cancelled, Unpaid red · Partial orange · Warranty blue · Inactive and
-  Regular grey · VIP yellow. The fill is the pale status token (`bg-status-…`), the line is the strong `-foreground` token at 40% so it stays a
-  hairline; the current card gets the full-strength line plus a 1px ring, never a thick border. They are tokens in `StatusCards` (`TONES`), never
-  a hex; add a new status there. A card always shows its word, so color is never the only cue.
-- Other filters (payment, category, position, role, type) stay as `SelectField`s. Lists that have no status (Audit logs, Login requests, Reports, the
-  Scheduler calendar) have no cards. Role-restricted statuses or counts follow the same rule as columns: count only what the role may see.
+**Card rows (Dashboard, Reports, Transaction logs):** every row of cards is a `StatGrid` of `StatTile`s: columns of at least 12rem (never
+stretched to fill the line), a 112px minimum height, a 12px gap, the same padding and type (navy label, `text-2xl` number, grey hint). A new card
+row uses these two components, never its own grid, size or spacing. `StatusCards` (a card per status plus "All", a thin outline and light fill in the
+status color, tokens in its `TONES`, never a hex; add a new status there) is a link per card on Transaction logs (`?action=`) and a button per
+card above every list table (through `DataTableList`).
 
 **Date range picker:** every date range is `DateRangeField` (`components/layout/date-range-field.tsx`), which wraps the `daterangepicker` npm package.
 - **Client only.** The package reads `document`, so it is loaded with a dynamic `import()` inside an effect and removed (`picker.remove()`) when the field goes away.
@@ -189,7 +188,8 @@ clickable that takes time shows feedback at once, with **exactly one indicator p
 2. `LoadingPill`: changing page inside the app. `PageLoading` (in the layout) shows it from the click on any link that changes the address,
    including `?…`-only changes (`?payment=new`, `?tab=history`); links inside `data-no-page-loading` (Load more) are skipped. `PageSkeleton`
    shows the same pill while the data loads. Add no second spinner (none on the sidebar item, no top bar, none beside skeletons).
-3. Inline spinners for one control: submit `Button` with `Spinner` and disabled; `FilterSubmit` and faded rows (`aria-busy`); `LoadMore` "Loading…".
+3. Inline spinners for one control: submit `Button` with `Spinner` and disabled; `FilterSubmit` and faded content (`aria-busy`); `LoadMore` "Loading…".
+   A list's DataTables search, sort and paging are instant (no request), so they show no indicator.
 
 **Role-aware UI:** hide with `can(role, permission)`, enforce with `requireRole(rolesFor(permission))` in the page, query and action; RLS
 is the last word. A forbidden page shows the "no access" screen.
@@ -227,4 +227,6 @@ Use `useIsMobile()` only when behavior differs (sidebar, sheet vs dialog); for s
 ## 8. Do and do not
 
 - Do copy Mechanics' structure; do not invent a layout for one module.
-- Do use `ListFilters`/`FilterSubmit` (not `<form method="get">`, which reloads the sidebar), `SelectField` (not `<select>`), and `StatusBadge` (not a hand-colored `Badge`).
+- Do use `DataTableList` for every list page's table (not a hand-built `Table` with its own filters), `ListFilters`/`FilterSubmit` for other filters (not
+  `<form method="get">`, which reloads the sidebar), `SelectField` (not `<select>`), and `StatusBadge` (not a hand-colored `Badge`). Small tables inside a
+  record (payments, vehicles, a repair order's expenses and tasks), the Dashboard and Reports keep the plain shadcn `Table`.

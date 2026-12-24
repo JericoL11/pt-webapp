@@ -1,74 +1,75 @@
+"use client"
+
 import Link from "next/link"
 import { ClipboardCheck } from "lucide-react"
+import { type DataColumn, DataTableList } from "@/components/layout/data-table"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { Button } from "@/components/ui/button"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { RepairOrderRow } from "@/features/repair-orders/repair-orders.queries"
 import { formatDate, formatMoney } from "@/lib/format"
 
+const expensesLabel = (n: number) => `${n} ${n === 1 ? "expense" : "expenses"} pending`
+
 /**
- * The Repair orders list. The number and the "View details" icon open the order's details page. `reportHref` (back office only) adds an icon to the
- * Action column that, on a completed order, opens the mechanics' report window.
+ * The Repair orders list. The number and the "View details" icon open the order's details page. `showReport` (back office only) adds an icon to the
+ * Action column that, on a completed order, opens the mechanics' report window (?report=<order id>).
  */
-export function RepairOrdersTable({ rows, reportHref }: { rows: RepairOrderRow[]; reportHref?: (id: string) => string }) {
-  if (rows.length === 0) {
-    return <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">No repair orders match.</p>
-  }
+export function RepairOrdersTable({ rows, showReport, initialCard }: { rows: RepairOrderRow[]; showReport: boolean; initialCard?: string }) {
+  const columns: DataColumn<RepairOrderRow>[] = [
+    {
+      title: "RO No.", value: (r) => r.roNo, search: (r) => r.transactionNo, hideable: false,
+      cell: (r) => (
+        <>
+          <Link href={`/repair-orders/${r.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.roNo}</Link>
+          <div className="font-mono text-xs text-muted-foreground">{r.transactionNo}</div>
+        </>
+      ),
+    },
+    { title: "Date", value: (r) => r.roDate, cell: (r) => formatDate(r.roDate), className: "hidden md:table-cell" },
+    {
+      title: "Customer", value: (r) => r.customerName, search: (r) => `${r.vehicleLabel ?? ""} ${r.keywords}`,
+      cell: (r) => (
+        <>
+          <div className="font-medium">{r.customerName}</div>
+          {r.vehicleLabel ? <div className="font-mono text-xs text-muted-foreground">{r.vehicleLabel}</div> : null}
+        </>
+      ),
+    },
+    {
+      title: "Status", value: (r) => r.status,
+      search: (r) => [r.isWarranty ? "warranty" : "", r.pendingExpenses > 0 && r.status !== "cancelled" ? expensesLabel(r.pendingExpenses) : ""].join(" "),
+      cell: (r) => (
+        <div className="flex flex-wrap items-center gap-1">
+          <StatusBadge status={r.status} />
+          {r.isWarranty ? <StatusBadge status="warranty" /> : null}
+          {r.pendingExpenses > 0 && r.status !== "cancelled" ? <StatusBadge status="expenses-pending" label={expensesLabel(r.pendingExpenses)} /> : null}
+        </div>
+      ),
+    },
+    { title: "Payment", value: (r) => r.paymentStatus, cell: (r) => <StatusBadge status={r.paymentStatus} />, className: "hidden md:table-cell" },
+    { title: "Total", value: (r) => r.totalQuotation, cell: (r) => formatMoney(r.totalQuotation), numeric: true, className: "hidden md:table-cell" },
+    {
+      title: "Action", value: () => "", sortable: false, hideable: false, className: "text-right",
+      cell: (r) => (
+        <div className="flex items-center justify-end gap-1">
+          <ViewDetailsButton href={`/repair-orders/${r.id}`} name={r.roNo} />
+          {showReport && r.status === "completed" ? (
+            <IconTooltip label="Mechanics' report">
+              <Button asChild variant="ghost" size="icon-sm" aria-label={`Mechanics' report for ${r.roNo}`}>
+                <Link href={`/repair-orders?report=${r.id}`} scroll={false}><ClipboardCheck /></Link>
+              </Button>
+            </IconTooltip>
+          ) : null}
+        </div>
+      ),
+    },
+  ]
   return (
-    <div className="overflow-hidden rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>RO No.</TableHead>
-            <TableHead className="hidden md:table-cell">Date</TableHead>
-            <TableHead>Customer</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="hidden md:table-cell">Payment</TableHead>
-            <TableHead className="hidden text-right md:table-cell">Total</TableHead>
-            <TableHead className="text-right">Action</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((r) => (
-            <TableRow key={r.id}>
-              <TableCell>
-                <Link href={`/repair-orders/${r.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.roNo}</Link>
-                <div className="font-mono text-xs text-muted-foreground">{r.transactionNo}</div>
-              </TableCell>
-              <TableCell className="hidden md:table-cell">{formatDate(r.roDate)}</TableCell>
-              <TableCell>
-                <div className="font-medium">{r.customerName}</div>
-                {r.vehicleLabel ? <div className="font-mono text-xs text-muted-foreground">{r.vehicleLabel}</div> : null}
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-wrap items-center gap-1">
-                  <StatusBadge status={r.status} />
-                  {r.isWarranty ? <StatusBadge status="warranty" /> : null}
-                  {r.pendingExpenses > 0 && r.status !== "cancelled" ? (
-                    <StatusBadge status="expenses-pending" label={`${r.pendingExpenses} ${r.pendingExpenses === 1 ? "expense" : "expenses"} pending`} />
-                  ) : null}
-                </div>
-              </TableCell>
-              <TableCell className="hidden md:table-cell"><StatusBadge status={r.paymentStatus} /></TableCell>
-              <TableCell className="hidden text-right tabular-nums md:table-cell">{formatMoney(r.totalQuotation)}</TableCell>
-              <TableCell>
-                <div className="flex items-center justify-end gap-1">
-                  <ViewDetailsButton href={`/repair-orders/${r.id}`} name={r.roNo} />
-                  {reportHref && r.status === "completed" ? (
-                    <IconTooltip label="Mechanics' report">
-                      <Button asChild variant="ghost" size="icon-sm" aria-label={`Mechanics' report for ${r.roNo}`}>
-                        <Link href={reportHref(r.id)} scroll={false}><ClipboardCheck /></Link>
-                      </Button>
-                    </IconTooltip>
-                  ) : null}
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTableList
+      rows={rows} columns={columns} noun="repair orders" searchHint="Number, customer, plate or status"
+      cards={{ of: (r) => r.status, options: [{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }] }} initialCard={initialCard}
+    />
   )
 }

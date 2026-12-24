@@ -2,10 +2,10 @@ import "server-only"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
-import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
-import { POSITION_VALUES, type FieldPosition } from "./mechanics.schema"
+import { LIST_MAX_ROWS } from "@/lib/search-params"
+import type { FieldPosition } from "./mechanics.schema"
 
-// The shop has tens of mechanics and helpers, not thousands: read once, then filter and cut to the requested size.
+// The shop has tens of mechanics and helpers, not thousands: read them all; the list's table searches, sorts and pages them.
 const MAX_ROWS = LIST_MAX_ROWS
 
 export type MechanicRow = {
@@ -20,10 +20,8 @@ export type MechanicRow = {
   dailyRate: number | null
 }
 
-export type MechanicFilters = { q?: string; position?: FieldPosition; status?: "active" | "inactive"; limit?: number }
-
 /** Mechanics and helpers (field employees). Everyone signed in may read; pay is for Admin and Service Admin only. */
-export async function listMechanics(filters: MechanicFilters) {
+export async function listMechanics() {
   const user = await requireRole(rolesFor("mechanics.view"))
   const canManage = can(user.role, "mechanics.manage")
   const supabase = await createClient()
@@ -50,7 +48,7 @@ export async function listMechanics(filters: MechanicFilters) {
     for (const row of pay) rates.set(row.id, row.daily_rate)
   }
 
-  let rows: MechanicRow[] = data.map((e) => ({
+  const rows: MechanicRow[] = data.map((e) => ({
     id: e.id,
     employeeNo: e.employee_no,
     fullName: `${e.first_name} ${e.last_name}`.trim(),
@@ -62,16 +60,7 @@ export async function listMechanics(filters: MechanicFilters) {
     dailyRate: rates.get(e.id) ?? null,
   }))
 
-  const q = filters.q?.trim().toLowerCase()
-  if (q) rows = rows.filter((r) => [r.employeeNo, r.fullName, r.phone].some((v) => v?.toLowerCase().includes(q)))
-  if (filters.position && POSITION_VALUES.includes(filters.position)) rows = rows.filter((r) => r.position === filters.position)
-  // The status cards count the rows that match everything except the status filter (see StatusCards).
-  const counts = countBy(rows.map((r) => (r.isActive ? "active" : "inactive")))
-  if (filters.status === "active") rows = rows.filter((r) => r.isActive)
-  if (filters.status === "inactive") rows = rows.filter((r) => !r.isActive)
-
-  const total = rows.length
-  return { counts, rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total, canManage }
+  return { rows, canManage }
 }
 
 export type MechanicDetails = {

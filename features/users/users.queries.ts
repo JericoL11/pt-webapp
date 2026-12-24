@@ -2,9 +2,9 @@ import "server-only"
 import { requireRole } from "@/lib/dal/user"
 import { rolesFor, type AppRole } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
-import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { LIST_MAX_ROWS } from "@/lib/search-params"
 
-const MAX_ROWS = LIST_MAX_ROWS // tens of logins: read once, then filter and cut to the requested size
+const MAX_ROWS = LIST_MAX_ROWS // tens of logins: read them all; the list's table searches, sorts and pages them
 
 export type UserRow = {
   id: string
@@ -18,12 +18,10 @@ export type UserRow = {
   jobTitle: string | null
 }
 
-export type UserFilters = { q?: string; role?: AppRole; status?: "active" | "inactive"; limit?: number }
-
 type EmployeeEmbed = { employee_no: string; first_name: string; last_name: string; email: string | null; job_title: string | null }
 
 /** Every login with its employee, for Admin's Users & roles page. */
-export async function listUsers(filters: UserFilters) {
+export async function listUsers() {
   await requireRole(rolesFor("users.manage"))
   const supabase = await createClient()
 
@@ -37,7 +35,7 @@ export async function listUsers(filters: UserFilters) {
     .limit(MAX_ROWS)
   if (error) throw new Error(`Could not load users: ${error.message}`)
 
-  let rows: UserRow[] = data.map((p) => {
+  const rows: UserRow[] = data.map((p) => {
     const e = (Array.isArray(p.employee) ? p.employee[0] : p.employee) as EmployeeEmbed | null
     return {
       id: p.id,
@@ -52,16 +50,5 @@ export async function listUsers(filters: UserFilters) {
     }
   })
 
-  const q = filters.q?.trim().toLowerCase()
-  if (q) {
-    rows = rows.filter((r) => [r.username, r.fullName, r.employeeNo, r.email].some((v) => v?.toLowerCase().includes(q)))
-  }
-  if (filters.role) rows = rows.filter((r) => r.role === filters.role)
-  // The status cards count the rows that match everything except the status filter (see StatusCards).
-  const counts = countBy(rows.map((r) => (r.isActive ? "active" : "inactive")))
-  if (filters.status === "active") rows = rows.filter((r) => r.isActive)
-  if (filters.status === "inactive") rows = rows.filter((r) => !r.isActive)
-
-  const total = rows.length
-  return { counts, rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE), total }
+  return { rows }
 }

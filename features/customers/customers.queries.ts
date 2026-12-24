@@ -3,9 +3,9 @@ import { io } from "next/cache"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
-import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { LIST_MAX_ROWS } from "@/lib/search-params"
 
-// The shop has hundreds of customers, not millions: read once, then filter and cut to the requested size.
+// The shop has hundreds of customers, not millions: read them all; the list's table searches, sorts and pages them.
 const MAX_ROWS = LIST_MAX_ROWS
 const MAX_VEHICLES = 5000
 
@@ -16,12 +16,12 @@ export type CustomerRow = {
   phone: string | null
   isVip: boolean
   vehicleCount: number
+  /** Words the search box should also find that are not shown: email, and each vehicle's plate, chassis and serial number. */
+  keywords: string
 }
 
-export type CustomerFilters = { q?: string; vip?: "vip" | "regular"; limit?: number }
-
-/** Customers for the list page. Searching also matches a vehicle's plate, chassis or serial number. Everyone signed in may read. */
-export async function listCustomers(filters: CustomerFilters) {
+/** Customers for the list page. Everyone signed in may read. */
+export async function listCustomers() {
   const user = await requireRole(rolesFor("customers.view"))
   const supabase = await createClient()
 
@@ -50,32 +50,17 @@ export async function listCustomers(filters: CustomerFilters) {
   const counts = new Map<string, number>()
   for (const v of vehicles.data) counts.set(v.customer_id, (counts.get(v.customer_id) ?? 0) + 1)
 
-  let rows = customers.data.map((c) => ({
-    row: {
-      id: c.id,
-      name: c.name,
-      contactPerson: c.contact_person,
-      phone: c.phone,
-      isVip: c.is_vip,
-      vehicleCount: counts.get(c.id) ?? 0,
-    } satisfies CustomerRow,
-    haystack: [c.name, c.contact_person, c.phone, c.email, ...(identifiers.get(c.id) ?? [])],
+  const rows: CustomerRow[] = customers.data.map((c) => ({
+    id: c.id,
+    name: c.name,
+    contactPerson: c.contact_person,
+    phone: c.phone,
+    isVip: c.is_vip,
+    vehicleCount: counts.get(c.id) ?? 0,
+    keywords: [c.email, ...(identifiers.get(c.id) ?? [])].filter(Boolean).join(" "),
   }))
 
-  const q = filters.q?.trim().toLowerCase()
-  if (q) rows = rows.filter((r) => r.haystack.some((v) => v?.toLowerCase().includes(q)))
-  // The VIP cards count the rows that match everything except the VIP filter (see StatusCards).
-  const vipCounts = countBy(rows.map((r) => (r.row.isVip ? "vip" : "regular")))
-  if (filters.vip === "vip") rows = rows.filter((r) => r.row.isVip)
-  if (filters.vip === "regular") rows = rows.filter((r) => !r.row.isVip)
-
-  const total = rows.length
-  return {
-    counts: vipCounts,
-    rows: rows.slice(0, filters.limit ?? LIST_PAGE_SIZE).map((r) => r.row),
-    total,
-    canEdit: can(user.role, "customers.edit"),
-  }
+  return { rows, canEdit: can(user.role, "customers.edit") }
 }
 
 export type VehicleRow = {

@@ -6,7 +6,7 @@ Database schema, Excel reports, Conventions and Build plan. This file only recor
 
 ## Stack
 Next.js 16 (App Router, `cacheComponents` on) · Supabase (Postgres, Auth, RLS) · shadcn/ui + Tailwind v4 · Zod ·
-TanStack Table for tables · Chart.js (`react-chartjs-2`) for charts.
+DataTables (datatables.net, `datatables.net-react`) for list tables · Chart.js (`react-chartjs-2`) for charts.
 
 ## Architecture: feature modules + server-only Data Access Layer
 Not the full .NET Repository pattern. Each module:
@@ -74,11 +74,12 @@ month (last six months, Chart.js chart plus a table). Staff never get a money fi
 The header greets by the time of day and offers Add repair order, Add expense and Add task; back office also gets a Needs attention card (orders
 unpaid after 90 days, open orders with pending expenses, tasks still to do). Its links to Reports open the matching tab and period.
 
-## List pages: status cards
-Every list whose records have a status (Repair orders, Expenses, Mechanics, Customers (VIP or regular), Employees, Users) shows a row of cards
-above the table: "All" plus one card per status, each with its count, a light fill and a thin outline in the status color (the same colors as the status badges).
-The counts follow the search and the other filters, and a click on a card applies that status, so the cards replace the status dropdown.
-Code: `components/layout/status-cards.tsx`; each list query returns `counts`.
+## List pages: DataTables
+Every list page (Repair orders, Customers, Mechanics, Expenses, Employees, Users, Login requests) is one DataTables table (datatables.net):
+a search box, sorting by any column, page numbers with rows per page, and a Columns menu to hide columns. The server sends every row the role may
+see (up to 500) and DataTables searches, sorts and pages them in the browser. The status cards (All plus a count per status) stay above
+the table: their counts follow the search, and a click shows only that status.
+Code: `components/layout/data-table.tsx` (`DataTableList`), themed in `app/globals.css`. Transaction logs keeps its timeline and action cards.
 
 ## Branches and environments
 - `main` is live: the cloud database and the live app. `dev` is development. Every feature branch starts from `dev` and is merged into

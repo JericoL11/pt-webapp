@@ -27,6 +27,8 @@ export type RepairOrderRow = {
   totalQuotation: number
   /** Expenses of this order that are not completed yet. Back office only (expenses are costs); always 0 for everyone else. */
   pendingExpenses: number
+  /** Words the list's search box should also find that are not shown: document number, chassis and serial numbers. */
+  keywords: string
 }
 
 export type RepairOrderFilters = { q?: string; status?: Workflow; payment?: Payment; limit?: number }
@@ -80,6 +82,7 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
         paymentStatus: o.payment_status,
         totalQuotation: o.total_quotation ?? 0,
         pendingExpenses: pendingByOrder.get(o.id) ?? 0,
+        keywords: [o.doc_no, vehicle?.chassis_no, vehicle?.serial_no].filter(Boolean).join(" "),
       } satisfies RepairOrderRow,
       haystack: [o.ro_no, o.transaction_no, o.doc_no, customerName.get(o.customer_id), vehicle?.plate_no, vehicle?.chassis_no, vehicle?.serial_no],
     }

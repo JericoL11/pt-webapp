@@ -19,7 +19,7 @@ features/<module>/
   <module>.schema.ts            Zod schemas + inferred types (the DTOs)
   <module>.queries.ts           import 'server-only'; reads
   <module>.actions.ts           'use server'; writes
-  components/                   <module>-table.tsx, <module>-columns.tsx, <module>-form.tsx, <module>-details.tsx
+  components/                   <module>-table.tsx (DataTableList), <module>-form.tsx, <module>-details.tsx
 features/audit/                 audit.queries.ts + record-history.tsx (History tab, shared)
 lib/
   supabase/server.ts            createClient() for Server Components, actions, route handlers (cookies)
