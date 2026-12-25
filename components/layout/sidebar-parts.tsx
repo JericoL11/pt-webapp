@@ -27,7 +27,7 @@ export function SidebarBrand() {
 export function SidebarCredit() {
   return (
     <p className="px-2 pb-1 text-center text-[11px] text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
-      @2026 Jerico Labajo | Software Developer
+      © 2026 Jerico Labajo | Software Engineer
     </p>
   )
 }
