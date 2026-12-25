@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { signIn } from "@/features/auth/auth.actions"
 import { FullScreenLoading } from "@/components/layout/full-screen-loading"
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm() {
   const router = useRouter()
   // Set once the server says "signed in". The session cookie makes Next re-render /login, and the page then redirects to
   // the dashboard, which removes this form before React commits the action's result. So the toast and the overlay cannot
@@ -40,7 +40,6 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <form ref={formRef} action={action} className="space-y-5" noValidate>
-      <input type="hidden" name="next" value={next} />
       <FieldGroup>
         <Field data-invalid={Boolean(errors?.username)}>
           <FieldLabel htmlFor="username">Username</FieldLabel>

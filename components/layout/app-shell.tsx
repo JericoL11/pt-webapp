@@ -5,6 +5,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { getCurrentUser } from "@/lib/dal/user"
 import { AppSidebar } from "./app-sidebar"
 import { FullScreenLoading } from "./full-screen-loading"
+import { IdleTimeout } from "./idle-timeout"
 import { PageLoading } from "./page-loading"
 
 /**
@@ -18,6 +19,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <SidebarProvider>
+      <IdleTimeout />
       <AppSidebar user={{ name: user.name, username: user.username, role: user.role }} />
       {/* min-w-0: a wide table scrolls inside its own box instead of stretching the page sideways. */}
       <SidebarInset className="min-w-0">

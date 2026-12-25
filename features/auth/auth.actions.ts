@@ -1,9 +1,10 @@
 "use server"
 
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { after } from "next/server"
 import { z } from "zod"
 import type { ActionResult, Saved } from "@/lib/action-result"
+import { ACTIVITY_COOKIE, ACTIVITY_COOKIE_OPTIONS } from "@/lib/auth/idle"
 import { usernameToEmail } from "@/lib/auth/username"
 import { loadUser, requireUser } from "@/lib/dal/user"
 import { passwordResetEmail } from "@/lib/email/password-reset-email"
@@ -17,12 +18,6 @@ import {
   resetPasswordSchema,
 } from "./auth.schema"
 import { hasRecoverySession } from "./recovery"
-
-/** Only same-site paths: "/repair-orders" yes, "//evil.com" and "https://…" no. */
-function safeNext(value: FormDataEntryValue | null): string {
-  const next = typeof value === "string" ? value : ""
-  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/"
-}
 
 export async function signIn(
   _prev: ActionResult<Saved> | null,
@@ -67,8 +62,11 @@ export async function signIn(
     }
   }
 
-  // No redirect() here: the form shows the welcome toast and then goes to `next` (see useSuccessToast).
-  return { ok: true, data: { message: `Welcome back, ${user.name}.`, next: safeNext(formData.get("next")) } }
+  // Start the idle clock again, or a time left from an earlier session would sign this one out at once.
+  ;(await cookies()).set(ACTIVITY_COOKIE, String(Date.now()), ACTIVITY_COOKIE_OPTIONS)
+
+  // No redirect() here: the form shows the welcome toast and then goes to the Dashboard (see useSuccessToast).
+  return { ok: true, data: { message: `Welcome back, ${user.name}.`, next: "/" } }
 }
 
 export async function signOut(): Promise<void> {

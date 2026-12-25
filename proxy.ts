@@ -10,14 +10,14 @@ import { updateSession } from "@/lib/supabase/proxy"
 const PUBLIC_PATHS = new Set(["/login", "/forgot-password", "/auth/confirm"])
 
 export async function proxy(request: NextRequest) {
-  const { response, signedIn } = await updateSession(request)
-  const { pathname, search } = request.nextUrl
+  const { response, signedIn, idle } = await updateSession(request)
+  const { pathname } = request.nextUrl
 
   if (!signedIn && !PUBLIC_PATHS.has(pathname)) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
     url.search = ""
-    if (pathname !== "/") url.searchParams.set("next", pathname + search)
+    if (idle) url.searchParams.set("reason", "idle")
 
     const redirect = NextResponse.redirect(url)
     // keep any cookie changes made while refreshing

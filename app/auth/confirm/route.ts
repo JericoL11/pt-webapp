@@ -1,5 +1,7 @@
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import type { NextRequest } from "next/server"
+import { ACTIVITY_COOKIE, ACTIVITY_COOKIE_OPTIONS } from "@/lib/auth/idle"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -14,7 +16,10 @@ export async function GET(request: NextRequest) {
   if (tokenHash && type === "recovery") {
     const supabase = await createClient()
     const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash })
-    if (!error) redirect("/reset-password")
+    if (!error) {
+      ;(await cookies()).set(ACTIVITY_COOKIE, String(Date.now()), ACTIVITY_COOKIE_OPTIONS)
+      redirect("/reset-password")
+    }
   }
 
   redirect("/forgot-password?error=link")
