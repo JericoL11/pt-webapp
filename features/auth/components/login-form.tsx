@@ -61,6 +61,7 @@ export function LoginForm({ next }: { next: string }) {
           <PasswordInput
             id="password"
             name="password"
+            skipEyeOnTab
             autoComplete="current-password"
             aria-invalid={Boolean(errors?.password)}
           />

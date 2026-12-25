@@ -52,7 +52,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | When a record was added: date with the 12-hour time in small text, as a "Created" column and Detail | `CreatedAt` (`formatTime`, `manilaDay`) |
 | Path above the title on create/edit/details pages (last item navy semibold; none on list pages) | `PageBreadcrumb` |
 | Loading shape inside `<Suspense>` | `PageSkeleton` |
-| Password box with a show/hide eye button (sign-in, changing a password) | `PasswordInput` |
+| Password box with a show/hide eye button (sign-in, changing a password). Sign-in passes `skipEyeOnTab` so Tab goes from the password to "Sign in" | `PasswordInput` |
 | Dropdown (never a native `<select>`) | `SelectField` |
 | Text input with label, helper, error (`inputMode="decimal"` money, `"numeric"` counts); textarea | `FieldText`, `FieldTextarea` |
 | Searchable dropdown with an "Others" entry for a custom name | `ComboboxField` |

@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Fragment, useState, useTransition, type ReactNode } from "react"
+import { toast } from "sonner"
 import { SidebarBrand, SidebarCredit } from "@/components/layout/sidebar-parts"
 import { ChevronDown, ChevronsUpDown, Clock3, LogOut, Settings } from "lucide-react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -112,6 +113,7 @@ function ItemLink({ item, pathname, search, siblings }: { item: NavItem; pathnam
 export function AppSidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname()
   const search = useSearchParams()
+  const router = useRouter()
   const [signingOut, startSignOut] = useTransition()
   // Groups the person opened or closed by hand; a group they have not touched is open, except Reports, which is a list to open when needed
   // (it is open while a report is on screen).
@@ -218,7 +220,11 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={signingOut}
-                  onClick={() => startSignOut(() => signOut())}
+                  onClick={() => startSignOut(async () => {
+                    await signOut()
+                    toast.success("You signed out.")
+                    router.replace("/login")
+                  })}
                 >
                   <LogOut /> {signingOut ? "Signing out…" : "Sign out"}
                 </DropdownMenuItem>

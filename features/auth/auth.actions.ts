@@ -1,7 +1,6 @@
 "use server"
 
 import { headers } from "next/headers"
-import { redirect } from "next/navigation"
 import { after } from "next/server"
 import { z } from "zod"
 import type { ActionResult, Saved } from "@/lib/action-result"
@@ -75,7 +74,7 @@ export async function signIn(
 export async function signOut(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut({ scope: "local" })
-  redirect("/login")
+  // No redirect() here: the sidebar shows the "signed out" toast and then goes to the sign-in page.
 }
 
 export async function changePassword(
