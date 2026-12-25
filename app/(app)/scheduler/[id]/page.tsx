@@ -57,7 +57,7 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
   // A task of a completed or cancelled repair order is final: it cannot be reopened.
   const isLocked = task.roStatus === "completed" || task.roStatus === "cancelled"
   const editOpen = canEdit && tab !== "history" && firstParam(sp.edit) === "1"
-  const options = editOpen ? await getFormOptions(task.repairOrderId) : null
+  const options = editOpen ? await getFormOptions(task.repairOrderId, task.customerId) : null
 
   return (
     <>
@@ -118,6 +118,7 @@ async function TaskContent({ params, searchParams }: PageProps<"/scheduler/[id]"
                 {task.customerName && canAssign ? ` · ${task.customerName}` : ""}
               </Detail>
             ) : null}
+            {!task.repairOrderId && task.customerName ? <Detail label="Customer">{task.customerName}</Detail> : null}
             <Detail label="Where">{task.location}</Detail>
             <Detail label="Notes">{task.notes}</Detail>
           </dl>

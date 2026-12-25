@@ -1,5 +1,10 @@
 "use client"
 
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { StatusBadge } from "@/components/layout/status-badge"
+import { Button } from "@/components/ui/button"
+import Link from "next/link"
+import { formatDate } from "@/lib/format"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import dayjs from "dayjs"
@@ -9,7 +14,7 @@ import { toast } from "sonner"
 import { SelectField } from "@/components/layout/select-field"
 import { loadCalendarTasks, rescheduleTask } from "@/features/scheduler/scheduler.actions"
 import type { PositionFilter, TaskRow } from "@/features/scheduler/scheduler.queries"
-import { hhmm } from "@/features/scheduler/week"
+import { hhmm, timeRange } from "@/features/scheduler/week"
 import { listHref } from "@/lib/search-params"
 
 type Person = { id: string; employeeNo: string; name: string }
@@ -54,6 +59,11 @@ function KindIcon({ kind, className }: { kind: Kind; className?: string }) {
   )
 }
 
+/** What pointing at a task shows: the chip only has room for the first name and the title. */
+function tooltip(t: TaskRow) {
+  return [timeRange(t.startTime, t.endTime), t.employeeName, t.title, t.customerName ? `Customer: ${t.customerName}` : null].filter(Boolean).join("\n")
+}
+
 /** A task as a calendar event. A task with no time is an all-day event. Dates are the shop's wall-clock time, never converted. */
 function toEvent(t: TaskRow, who: string): CalendarEvent {
   const timed = Boolean(t.startTime)
@@ -61,7 +71,7 @@ function toEvent(t: TaskRow, who: string): CalendarEvent {
   const end = timed ? dayjs(`${t.taskDate}T${hhmm(t.endTime ?? t.startTime!)}`).add(t.endTime ? 0 : 1, "hour") : start
   return {
     id: t.id, title: `${who}: ${t.title}`, start, end, allDay: !timed,
-    data: { kind: (t.repairOrderId ? "repair_order" : "other") satisfies Kind, status: t.status, who, what: t.title },
+    data: { kind: (t.repairOrderId ? "repair_order" : "other") satisfies Kind, status: t.status, who, what: t.title, tip: tooltip(t) },
     ...STATUS_COLORS[t.status],
     // Only a pending task can be moved: the database refuses anything else.
     editable: t.status === "pending",
@@ -143,6 +153,7 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
   const box = useRef<HTMLDivElement>(null)
   useYearDots(box, tasks)
   const [truncated, setTruncated] = useState(initialTruncated)
+  const [peek, setPeek] = useState<TaskRow | null>(null)
   const [busy, setBusy] = useState(false)
   const [employeeId, setEmployeeId] = useState("")
   const [position, setPosition] = useState<"" | PositionFilter>("")
@@ -253,14 +264,19 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
             initialDate={initialDate}
             firstDayOfWeek="monday"
             onDateChange={(_date, range) => seen(range.start, range.end)}
-            onEventClick={(event) => router.push(`/scheduler/${event.id}`)}
+            onEventClick={(event) => {
+              // A click or tap shows the task's details first; "Open task" in that card goes to its page.
+              const task = tasks.find((t) => t.id === String(event.id))
+              if (task) setPeek(task)
+              else router.push(`/scheduler/${event.id}`)
+            }}
             onEventUpdate={onEventUpdate}
             onCellClick={onCellClick}
             renderEventForm={(props) => <OpenAddWindow {...props} go={() => router.push(addHref(initialDate))} />}
             renderEvent={(event) => {
               const status = (event.data?.status as TaskRow["status"] | undefined) ?? "pending"
               return (
-                <span className={`flex h-full w-full min-w-0 items-center gap-1 rounded-sm px-1 text-xs leading-tight ${status === "cancelled" ? "opacity-60" : ""}`} style={STATUS_STYLE[status]} data-status={status}>
+                <span className={`flex h-full w-full min-w-0 items-center gap-1 rounded-sm px-1 text-xs leading-tight ${status === "cancelled" ? "opacity-60" : ""}`} style={STATUS_STYLE[status]} data-status={status} title={String(event.data?.tip ?? "")}>
                   <KindIcon kind={event.data?.kind === "repair_order" ? "repair_order" : "other"} />
                   {/* Minimal: the person's first name in bold, the task after it in a lighter weight, on one line. A cancelled task is struck through, so the status never depends on color alone. */}
                   <span className={status === "cancelled" ? "truncate line-through" : "truncate"}>
@@ -275,6 +291,26 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
           />
         </div>
       </div>
+      <Dialog open={Boolean(peek)} onOpenChange={(open) => { if (!open) setPeek(null) }}>
+        <DialogContent className="sm:max-w-sm">
+          {peek ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className="pr-8">{peek.title}</DialogTitle>
+                <DialogDescription>{timeRange(peek.startTime, peek.endTime)} · {formatDate(peek.taskDate)}</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-1 text-sm">
+                <p>{peek.employeeName}</p>
+                {peek.customerName ? <p>Customer: {peek.customerName}</p> : null}
+                {peek.status !== "pending" ? <StatusBadge status={peek.status} /> : null}
+              </div>
+              <Button asChild className="min-h-10">
+                <Link href={`/scheduler/${peek.id}`}>Open task</Link>
+              </Button>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
       {truncated ? <p className="text-sm text-muted-foreground">Only the first tasks of this period are shown. Filter by position or employee, or look at a shorter period.</p> : null}
     </div>
   )

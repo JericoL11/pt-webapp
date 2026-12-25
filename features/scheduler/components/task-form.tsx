@@ -7,6 +7,7 @@ import { FieldText, FieldTextarea } from "@/components/layout/field-text"
 import { MultiSelectField } from "@/components/layout/multi-select-field"
 import { SearchSelectField } from "@/components/layout/search-select-field"
 import { SelectField } from "@/components/layout/select-field"
+import { VipStar } from "@/components/layout/vip-badge"
 import { useResultKey } from "@/components/layout/use-result-key"
 import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
@@ -57,6 +58,7 @@ export function TaskForm({
   }
   const [employeeId, setEmployeeId] = useState(typed?.employeeId ?? task?.employeeId ?? defaults.employeeId ?? "")
   const [repairOrderId, setRepairOrderId] = useState(typed?.repairOrderId ?? task?.repairOrderId ?? defaults.repairOrderId ?? "")
+  const [customerId, setCustomerId] = useState(typed?.customerId ?? task?.customerId ?? "")
   // What the task is for. From a repair order's page it is always that order; otherwise the person chooses.
   const [kind, setKind] = useState<"repair_order" | "other">(
     lockRepairOrder ? "repair_order" : (typed?.kind ?? (task?.repairOrderId || defaults.repairOrderId ? "repair_order" : "other")) === "repair_order" ? "repair_order" : "other",
@@ -150,7 +152,21 @@ export function TaskForm({
                 </Field>
               )}
             </div>
-          ) : null}
+          ) : (
+            <div className="sm:col-span-2">
+              <Field data-invalid={Boolean(errors?.customerId)}>
+                <FieldLabel htmlFor="customerId">Customer</FieldLabel>
+                <SearchSelectField
+                  id="customerId" name="customerId" value={customerId} onValueChange={setCustomerId}
+                  placeholder="No customer" emptyLabel="No customer" emptyText="No customer matches."
+                  invalid={Boolean(errors?.customerId)}
+                  options={options.customers.map((c) => ({ value: c.id, label: c.name, icon: c.isVip ? <VipStar /> : undefined, keywords: c.isVip ? "VIP" : undefined }))}
+                />
+                <FieldDescription>Optional. Choose one if this schedule or appointment is for a customer.</FieldDescription>
+                <FieldError errors={errors?.customerId?.map((message) => ({ message }))} />
+              </Field>
+            </div>
+          )}
 
           <div className="sm:col-span-2">
             {task ? (

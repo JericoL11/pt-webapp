@@ -1048,6 +1048,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          customer_id: string | null
           deleted_at: string | null
           employee_id: string
           end_time: string | null
@@ -1067,6 +1068,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          customer_id?: string | null
           deleted_at?: string | null
           employee_id: string
           end_time?: string | null
@@ -1085,6 +1087,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          customer_id?: string | null
           deleted_at?: string | null
           employee_id?: string
           end_time?: string | null
@@ -1101,6 +1104,13 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "schedule_tasks_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "schedule_tasks_created_by_fkey"
             columns: ["created_by"]

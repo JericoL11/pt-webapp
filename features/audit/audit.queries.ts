@@ -3,7 +3,7 @@ import { requireRole, requireUser } from "@/lib/dal/user"
 import { rolesFor } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
 import type { Json } from "@/lib/supabase/database.types"
-import { LIST_MAX_ROWS, type ListParams, listParams, searchWords } from "@/lib/search-params"
+import { type ListParams, listParams, searchWords } from "@/lib/search-params"
 import { ACTION_VALUES } from "./audit.labels"
 
 
@@ -60,16 +60,23 @@ function toEntry(r: Row): AuditEntry {
   }
 }
 
-/** A vehicle's `brand_id` reads as the brand's name: an id means nothing to a person. */
-async function withBrandNames(supabase: Awaited<ReturnType<typeof createClient>>, entries: AuditEntry[]): Promise<AuditEntry[]> {
-  const sides = (e: AuditEntry) => [e.oldData, e.newData]
-  if (!entries.some((e) => e.tableName === "vehicles" && sides(e).some((d) => d?.brand_id))) return entries
-  const { data, error } = await supabase.from("vehicle_brands").select("id, name").limit(LIST_MAX_ROWS)
-  if (error) throw new Error(`Could not load the history: ${error.message}`)
-  const names = new Map(data.map((b) => [b.id, b.name]))
-  const named = (d: AuditEntry["oldData"]) =>
-    d && typeof d.brand_id === "string" ? { ...d, brand_id: names.get(d.brand_id) ?? d.brand_id } : d
-  return entries.map((e) => (e.tableName === "vehicles" ? { ...e, oldData: named(e.oldData), newData: named(e.newData) } : e))
+/** A `brand_id` or `customer_id` reads as its name: an id means nothing to a person. */
+async function withNames(supabase: Awaited<ReturnType<typeof createClient>>, entries: AuditEntry[]): Promise<AuditEntry[]> {
+  const sources = [["brand_id", "vehicle_brands"], ["customer_id", "customers"]] as const
+  let result = entries
+  for (const [field, table] of sources) {
+    const ids = [...new Set(result.flatMap((e) => [e.oldData?.[field], e.newData?.[field]]).filter((v): v is string => typeof v === "string"))]
+    if (ids.length === 0) continue
+    const { data, error } = await supabase.from(table).select("id, name").in("id", ids.slice(0, 200))
+    if (error) throw new Error(`Could not load the history: ${error.message}`)
+    const names = new Map(data.map((r) => [r.id, r.name]))
+    const named = (d: AuditEntry["oldData"]) => {
+      const id = d?.[field]
+      return d && typeof id === "string" ? { ...d, [field]: names.get(id) ?? id } : d
+    }
+    result = result.map((e) => ({ ...e, oldData: named(e.oldData), newData: named(e.newData) }))
+  }
+  return result
 }
 
 const ACTIONS = [...ACTION_VALUES]
@@ -181,7 +188,7 @@ export async function getAuditEntry(id: number): Promise<AuditEntry | null> {
   const supabase = await createClient()
   const { data, error } = await supabase.from("audit_logs").select(COLUMNS).eq("id", id).maybeSingle()
   if (error) throw new Error(`Could not load the transaction logs: ${error.message}`)
-  return data ? (await withBrandNames(supabase, [toEntry(data as Row)]))[0] : null
+  return data ? (await withNames(supabase, [toEntry(data as Row)]))[0] : null
 }
 
 /**
@@ -203,5 +210,5 @@ export async function getRecordHistory(tableName: string, recordId: string): Pro
     .order("id", { ascending: false })
     .limit(200)
   if (error) throw new Error(`Could not load the history: ${error.message}`)
-  return withBrandNames(supabase, (data as Row[]).map(toEntry))
+  return withNames(supabase, (data as Row[]).map(toEntry))
 }

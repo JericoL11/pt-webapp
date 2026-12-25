@@ -32,6 +32,8 @@ export type TaskRow = {
   /** True for a mechanic or helper: completing their task needs a service note. */
   needsNote: boolean
   serviceNote: string | null
+  /** Who the task is for, its own or its repair order's. Filled for the back office calendar and the task page only. */
+  customerName?: string | null
 }
 
 /** A uuid that matches nobody, so an empty `in (...)` list returns no rows instead of an error. */
@@ -102,6 +104,19 @@ async function toRows(tasks: DbTask[], names?: Map<string, string>): Promise<Tas
   }))
 }
 
+/** Adds each task's customer (its own, or its repair order's) for the calendar. Back office only: call it after that check. */
+async function withCustomers(data: DbTask[], rows: TaskRow[]): Promise<TaskRow[]> {
+  const supabase = await createClient()
+  const roIds = [...new Set(data.map((t) => t.repair_order_id).filter((id): id is string => Boolean(id)))]
+  const orders = await inChunks(roIds, (chunk) => supabase.from("repair_orders").select("id, customer_id").in("id", chunk))
+  const orderCustomer = new Map(orders.map((o) => [o.id, o.customer_id]))
+  const of = new Map(data.map((t) => [t.id, t.repair_order_id ? orderCustomer.get(t.repair_order_id) : t.customer_id]))
+  const ids = [...new Set([...of.values()].filter((id): id is string => Boolean(id)))]
+  const customers = await inChunks(ids, (chunk) => supabase.from("customers").select("id, name").in("id", chunk))
+  const name = new Map(customers.map((c) => [c.id, c.name]))
+  return rows.map((r) => ({ ...r, customerName: name.get(of.get(r.id) ?? "") ?? null }))
+}
+
 const byTime = (a: TaskRow, b: TaskRow) => (a.startTime ?? "").localeCompare(b.startTime ?? "") || a.title.localeCompare(b.title)
 
 /**
@@ -133,6 +148,8 @@ export type TaskDetails = TaskRow & {
   /** The status of the repair order it belongs to (null for a simple schedule): a finished order locks its tasks, so they cannot be reopened. */
   roStatus: Workflow | null
   notes: string | null
+  /** The customer chosen on a simple schedule. */
+  customerId: string | null
   customerName: string | null
   employeeNo: string | null
   createdAt: string
@@ -147,8 +164,8 @@ export async function getTask(id: string): Promise<TaskDetails | null> {
   if (!data) return null
 
   const orderId = data.repair_order_id
-  // The customer is shown to back office only, so only they read the order's customer.
-  const showCustomer = Boolean(orderId) && can(user.role, "scheduler.assign")
+  // The customer is shown to back office only, so only they read it.
+  const showCustomer = can(user.role, "scheduler.assign")
   const [[row], employee, refs, order] = await Promise.all([
     toRows([data]),
     supabase.from("employees").select("employee_no").eq("id", data.employee_id).maybeSingle(),
@@ -156,20 +173,22 @@ export async function getTask(id: string): Promise<TaskDetails | null> {
     showCustomer && orderId ? supabase.from("repair_orders").select("customer_id").eq("id", orderId).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ])
   if (refs.error) throw new Error(`Could not load the task: ${refs.error.message}`)
-  const customer = order.data ? await supabase.from("customers").select("name").eq("id", order.data.customer_id).maybeSingle() : { data: null }
-  return { ...row, roStatus: refs.data?.[0]?.status ?? null, notes: data.notes, customerName: customer.data?.name ?? null, employeeNo: employee.data?.employee_no ?? null, createdAt: data.created_at }
+  const customerId = showCustomer ? (order.data?.customer_id ?? data.customer_id) : null
+  const customer = customerId ? await supabase.from("customers").select("name").eq("id", customerId).maybeSingle() : { data: null }
+  return { ...row, roStatus: refs.data?.[0]?.status ?? null, notes: data.notes, customerId: data.customer_id, customerName: customer.data?.name ?? null, employeeNo: employee.data?.employee_no ?? null, createdAt: data.created_at }
 }
 
 export type FormOptions = {
   employees: { id: string; employeeNo: string; name: string; detail: string; type: "office" | "field" }[]
   repairOrders: { id: string; roNo: string; customerName: string }[]
+  customers: { id: string; name: string; isVip: boolean }[]
 }
 
 /** The choices on the task form: active employees (real people, not system accounts) and the repair orders still open (plus the one this task already has). */
-export async function getFormOptions(keepRepairOrderId?: string | null): Promise<FormOptions> {
+export async function getFormOptions(keepRepairOrderId?: string | null, keepCustomerId?: string | null): Promise<FormOptions> {
   await requireRole(rolesFor("scheduler.assign"))
   const supabase = await createClient()
-  const [employees, orders] = await Promise.all([
+  const [employees, orders, customerList] = await Promise.all([
     supabase
       .from("employees")
       .select("id, employee_no, first_name, last_name, employee_type, field_position")
@@ -179,7 +198,9 @@ export async function getFormOptions(keepRepairOrderId?: string | null): Promise
       .order("employee_no")
       .limit(MAX_EMPLOYEES),
     supabase.from("repair_orders").select("id, ro_no, customer_id, status").is("deleted_at", null).order("ro_no", { ascending: false }).limit(LIST_MAX_ROWS),
+    supabase.from("customers").select("id, name, is_vip, deleted_at").order("name").limit(LIST_MAX_ROWS),
   ])
+  if (customerList.error) throw new Error(`Could not load the form: ${customerList.error.message}`)
   if (employees.error) throw new Error(`Could not load the form: ${employees.error.message}`)
   if (orders.error) throw new Error(`Could not load the form: ${orders.error.message}`)
 
@@ -192,6 +213,8 @@ export async function getFormOptions(keepRepairOrderId?: string | null): Promise
   return {
     employees: employees.data.map((e) => ({ id: e.id, employeeNo: e.employee_no, name: fullName(e), detail: `${e.employee_no} · ${kind(e)}`, type: e.employee_type === "office" ? "office" as const : "field" as const })),
     repairOrders: open.map((o) => ({ id: o.id, roNo: o.ro_no, customerName: customerName.get(o.customer_id) ?? "—" })),
+    // A deleted customer is offered only to the task that already has it.
+    customers: customerList.data.filter((c) => !c.deleted_at || c.id === keepCustomerId).map((c) => ({ id: c.id, name: c.name, isVip: c.is_vip })),
   }
 }
 
@@ -231,7 +254,7 @@ export async function getCalendarTasks(from: string, to: string, filters: Calend
     if (positionIds) query = query.in("employee_id", positionIds.length ? positionIds : [NO_ONE])
     return query
   })
-  const tasks = await toRows(data)
+  const tasks = await withCustomers(data, await toRows(data))
   return { tasks, truncated: tasks.length >= MAX_TASKS }
 }
 

@@ -7,10 +7,10 @@ import { can, rolesFor } from "@/lib/dal/permissions"
 import { getCurrentUser, requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
 import { getAvailability, getBusyEmployeeIds, getCalendarTasks, getOrderMechanics, type OrderMechanic, type Availability, type TaskRow } from "./scheduler.queries"
-import { cancelReasonSchema, createTaskSchema, orderOf, updateTaskSchema } from "./scheduler.schema"
+import { cancelReasonSchema, createTaskSchema, customerOf, orderOf, updateTaskSchema } from "./scheduler.schema"
 import { timeLabel } from "./week"
 
-const FIELDS = ["taskDate", "startTime", "endTime", "kind", "repairOrderId", "title", "location", "notes"] as const
+const FIELDS = ["taskDate", "startTime", "endTime", "kind", "repairOrderId", "customerId", "title", "location", "notes"] as const
 
 /** What the user typed, to refill the form after an error. The chosen employees are joined with commas. */
 function typed(formData: FormData): Record<string, string> {
@@ -25,7 +25,7 @@ type DbError = { code?: string; message: string }
 
 function dbProblem(error: DbError, values: Record<string, string>): ActionResult<never> {
   if (error.code === "42501") return { ok: false, error: "You are not allowed to do this, or the task is no longer pending.", values }
-  if (error.code === "23503") return { ok: false, error: "Choose the employee and the repair order from the lists.", values }
+  if (error.code === "23503") return { ok: false, error: "Choose the employee, repair order and customer from the lists.", values }
   if (error.code === "23514" && error.message.includes("system account")) return { ok: false, error: "A system account cannot be given a task. Choose a real employee.", values }
   if (error.code === "23514") return { ok: false, error: "The end time must be after the start time.", values }
   console.error(`task save failed: ${error.code ?? "unknown"}.`)
@@ -98,7 +98,7 @@ export async function createTasks(_prev: ActionResult<Saved> | null, formData: F
     .from("schedule_tasks")
     .insert(input.employeeIds.map((employee_id) => ({
       employee_id, task_date: input.taskDate, start_time: input.startTime, end_time: input.endTime,
-      repair_order_id: orderOf(input), title: input.title, location: input.location, notes: input.notes,
+      repair_order_id: orderOf(input), customer_id: customerOf(input), title: input.title, location: input.location, notes: input.notes,
     })))
     .select("id")
   if (error) return dbProblem(error, values)
@@ -128,7 +128,7 @@ export async function updateTask(_prev: ActionResult<Saved> | null, formData: Fo
     .from("schedule_tasks")
     .update({
       employee_id: input.employeeId, task_date: input.taskDate, start_time: input.startTime, end_time: input.endTime,
-      repair_order_id: orderOf(input), title: input.title, location: input.location, notes: input.notes,
+      repair_order_id: orderOf(input), customer_id: customerOf(input), title: input.title, location: input.location, notes: input.notes,
     })
     .eq("id", id.data).eq("status", "pending").is("deleted_at", null)
     .select("id")

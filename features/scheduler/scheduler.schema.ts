@@ -23,6 +23,8 @@ const fields = {
   kind: z.enum(["repair_order", "other"]),
   /** Used only when kind is "repair_order". */
   repairOrderId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)),
+  /** Optional, and only for a simple schedule or appointment: a repair order task takes its customer from the order. */
+  customerId: z.union([z.literal(""), z.uuid()]).optional().transform((v) => v || null),
   title: text(120).min(1, "Write what the task is."),
   location: optionalText(120),
   notes: optionalText(1000),
@@ -46,6 +48,9 @@ export type UpdateTaskInput = z.infer<typeof updateTaskSchema>
 
 /** The repair order a task belongs to: only when it is for a repair order. */
 export const orderOf = (input: { kind: "repair_order" | "other"; repairOrderId: string | null }) => (input.kind === "repair_order" ? input.repairOrderId : null)
+
+/** A task's own customer: only when it is not for a repair order. */
+export const customerOf = (input: { kind: "repair_order" | "other"; customerId: string | null }) => (input.kind === "other" ? input.customerId : null)
 
 /** Cancel needs a reason. */
 export const cancelReasonSchema = text(300).min(1, "Write why it is cancelled.")
