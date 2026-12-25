@@ -14,6 +14,15 @@
      (`npx supabase db push --remote --dry-run`); the cloud is the source of truth. Tell the user the list, or that there are none.
   2. **Check each one**: it has its tested `supabase/rollbacks/<version>_<name>.down.sql` and the database tests pass
      (`npx supabase db reset` then `npx supabase test db`). If something is missing, stop and tell the user.
+     **The reset wipes the local Docker data, logins included, so save it first and put it back after:**
+     - Before: `npx supabase db dump --data-only --use-copy -f backups/<timestamp>-docker-before-release-data.sql`. Check that the
+       file is not empty and holds rows; if not, do not reset.
+     - After the tests: load it with `psql` in the `supabase_db_pt-webapp` container as `supabase_admin`, in one transaction
+       (`--single-transaction -v ON_ERROR_STOP=1`). The file already switches triggers off for the load
+       (`SET session_replication_role = replica;`). Leave out its `COPY "storage"."buckets"` block (the migrations already add the bucket).
+     - Compare the row counts with the backup and tell the user. If the load fails (a new migration changed a table), nothing is loaded:
+       keep the file and tell the user.
+     - Same for any other `db reset`. Never run `npx supabase db reset --remote`: it wipes the live database.
   3. **Back up the cloud** (schema and data, `supabase.md`), then show the dry-run list.
   4. **Ask for the user's go-ahead before the real push** (it changes the live database) unless they already said to go ahead; stop on
      anything unexpected in the dry run. Then `npx supabase db push --remote --yes`, regenerate the types from the cloud and make sure
