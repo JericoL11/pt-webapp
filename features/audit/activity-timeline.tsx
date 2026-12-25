@@ -12,7 +12,7 @@ const WHEN = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: 
 
 /** Human wording for a column name: "job_title" becomes "Job title". */
 function fieldLabel(name: string) {
-  const text = name.replace(/_/g, " ")
+  const text = name.replace(/_id$/, "").replace(/_/g, " ")
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
@@ -26,7 +26,7 @@ function show(value: unknown) {
 /** Columns that carry no meaning for a reader (ids and bookkeeping). */
 const HIDDEN_ON_CREATE = new Set([
   "id", "created_at", "created_by", "updated_at", "updated_by", "deleted_at", "customer_id", "vip_updated_by", "vip_updated_at",
-  "expense_id", "storage_path",
+  "expense_id", "storage_path", "mechanic_id",
 ])
 
 function Changes({ entry, hideFields }: { entry: AuditEntry; hideFields: Set<string> }) {

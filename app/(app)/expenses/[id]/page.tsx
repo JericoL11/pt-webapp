@@ -16,7 +16,7 @@ import { ExpenseAttachments } from "@/features/expenses/components/expense-attac
 import { ExpenseStatusMenu } from "@/features/expenses/components/expense-status-buttons"
 import { SummaryNoteEditor } from "@/features/expenses/components/summary-note-editor"
 import { getExpense } from "@/features/expenses/expenses.queries"
-import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
+import { CATEGORY_LABELS, OVERTIME } from "@/features/expenses/expenses.schema"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { formatDate, formatMoney } from "@/lib/format"
@@ -50,7 +50,9 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
   const base = `/expenses/${expense.id}`
   const pending = expense.status === "pending"
   const name = CATEGORY_LABELS[expense.category]
-  const canEdit = pending && can(user.role, "expenses.edit")
+  // An overtime expense is changed only by those who may enter overtime (its amount comes from pay).
+  const canEdit = pending && can(user.role, "expenses.edit") && (expense.category !== "overtime" || can(user.role, "expenses.overtime"))
+  const canDelete = pending && can(user.role, "expenses.edit")
 
   return (
     <>
@@ -82,7 +84,7 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
             <ExpenseStatusMenu
               id={expense.id} status={expense.status}
               canComplete={can(user.role, "expenses.complete")} canCancel={can(user.role, "expenses.cancel")}
-              canDelete={canEdit} deleteNext={cameFromOrder ? backHref : undefined}
+              canDelete={canDelete} deleteNext={cameFromOrder ? backHref : undefined}
               canReopen={expense.roStatus !== "completed" && expense.roStatus !== "cancelled"}
             />
           </>
@@ -116,6 +118,12 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
                   </>
                 ) : "Shop overhead"}
               </Detail>
+              {expense.mechanicName ? <Detail label="Mechanic">{expense.mechanicName}</Detail> : null}
+              {expense.overtime ? (
+                <Detail label="Overtime">
+                  {expense.overtime.hours} h × {formatMoney(expense.overtime.dailyRate)} a day ÷ {OVERTIME.hoursPerDay} × {OVERTIME.premium}
+                </Detail>
+              ) : null}
               <Detail label="Description">{expense.description}</Detail>
               <Detail label="Entered by">{expense.enteredBy}</Detail>
             </dl>

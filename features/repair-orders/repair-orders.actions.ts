@@ -11,7 +11,7 @@ import { cancelReasonSchema, paymentSchema, repairOrderSchema } from "./repair-o
 
 const ORDER_FIELDS = [
   "customerId", "vehicleId", "roNo", "roDate", "docNo", "reportedProblem", "scopeOfRepair",
-  "laborCharge", "mobilization", "miscellaneous", "mechanicOvertime", "remarks",
+  "laborCharge", "mobilization", "miscellaneous", "remarks",
 ] as const
 const PAYMENT_FIELDS = ["paidOn", "amount", "reference", "notes"] as const
 
@@ -48,19 +48,14 @@ function orderValues(formData: FormData) {
   }
 }
 
-function parseOrder(values: Record<string, string>, canSeeCosts: boolean) {
-  return repairOrderSchema.safeParse({
-    ...values,
-    isWarranty: values.isWarranty === "on",
-    mechanicOvertime: canSeeCosts ? values.mechanicOvertime : null,
-  })
+function parseOrder(values: Record<string, string>) {
+  return repairOrderSchema.safeParse({ ...values, isWarranty: values.isWarranty === "on" })
 }
 
 type OrderInsert = Database["public"]["Tables"]["repair_orders"]["Insert"]
 
 export async function createRepairOrder(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
   const user = await requireRole(rolesFor("repairOrders.edit"))
-  const canSeeCosts = can(user.role, "repairOrders.costs")
   const values: Record<string, string> = orderValues(formData)
 
   // Mechanics ticked beside the form are scheduled on the order's date when it is saved (back office only).
@@ -72,7 +67,7 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
     return { ok: false, error: "You are not allowed to schedule mechanics. Save the order without them.", values }
   }
 
-  const parsed = parseOrder(values, canSeeCosts)
+  const parsed = parseOrder(values)
   if (!parsed.success) return invalid(parsed.error, values)
   const input = parsed.data
 
@@ -90,7 +85,6 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
     miscellaneous: input.miscellaneous,
     remarks: input.remarks,
   }
-  if (canSeeCosts && input.mechanicOvertime !== null) row.mechanic_overtime = input.mechanicOvertime
 
   // The RO number is typed from the paper repair order; the database refuses one already used by a live order and gives the
   // transaction number (2026-0001, …), which never changes.
@@ -117,14 +111,13 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
 }
 
 export async function updateRepairOrder(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
-  const user = await requireRole(rolesFor("repairOrders.edit"))
-  const canSeeCosts = can(user.role, "repairOrders.costs")
+  await requireRole(rolesFor("repairOrders.edit"))
   const values = orderValues(formData)
 
   const id = z.uuid().safeParse(formData.get("id"))
   if (!id.success) return { ok: false, error: "Repair order not found.", values }
 
-  const parsed = parseOrder(values, canSeeCosts)
+  const parsed = parseOrder(values)
   if (!parsed.success) return invalid(parsed.error, values)
   const input = parsed.data
 
@@ -142,7 +135,6 @@ export async function updateRepairOrder(_prev: ActionResult<Saved> | null, formD
     miscellaneous: input.miscellaneous,
     remarks: input.remarks,
   }
-  if (canSeeCosts && input.mechanicOvertime !== null) row.mechanic_overtime = input.mechanicOvertime
 
   const supabase = await createClient()
   // The database only lets a pending order be edited, so a completed or cancelled one returns no row here.

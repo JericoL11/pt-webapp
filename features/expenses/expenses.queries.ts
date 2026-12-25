@@ -190,16 +190,21 @@ export type ExpenseDetails = {
   customerName: string | null
   enteredBy: string | null
   attachments: AttachmentRow[]
+  /** Overtime only: whose it is. */
+  mechanicId: string | null
+  mechanicName: string | null
+  /** Hours and daily rate used; Admin and Service Admin only (pay), null for everyone else. */
+  overtime: { hours: number; dailyRate: number } | null
 }
 
 /** One expense with its attachments, or null when it does not exist or the role may not see it (Staff: only their own). */
 export async function getExpense(id: string): Promise<ExpenseDetails | null> {
-  await requireRole(rolesFor("expenses.view"))
+  const user = await requireRole(rolesFor("expenses.view"))
   const supabase = await createClient()
 
   const { data: e, error } = await supabase
     .from("expenses")
-    .select("id, expense_date, category, description, amount, status, summary_note, repair_order_id, created_by")
+    .select("id, expense_date, category, description, amount, status, summary_note, repair_order_id, created_by, mechanic_id")
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle()
@@ -227,6 +232,14 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
     : { data: null, error: null }
   if (customer.error) throw new Error(`Could not load the expense: ${customer.error.message}`)
 
+  const [mechanic, hours] = await Promise.all([
+    e.mechanic_id ? supabase.from("employees").select("first_name, last_name").eq("id", e.mechanic_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    e.mechanic_id && can(user.role, "expenses.overtime")
+      ? supabase.from("expense_overtime").select("hours, daily_rate").eq("expense_id", id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ])
+  for (const r of [mechanic, hours]) if (r.error) throw new Error(`Could not load the expense: ${r.error.message}`)
+
   const paths = (files.data ?? []).map((f) => f.storage_path)
   const signed = paths.length ? await supabase.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS) : { data: [], error: null }
   if (signed.error) console.error(`expense attachment links failed: ${signed.error.message}`)
@@ -245,6 +258,9 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
     roNo: order.data?.ro_no ?? null,
     customerName: customer.data?.name ?? null,
     enteredBy: creator.data?.full_name ?? null,
+    mechanicId: e.mechanic_id,
+    mechanicName: mechanic.data ? `${mechanic.data.first_name} ${mechanic.data.last_name}`.trim() : null,
+    overtime: hours.data ? { hours: hours.data.hours, dailyRate: hours.data.daily_rate } : null,
     attachments: (files.data ?? []).map((f) => ({
       id: f.id,
       fileName: f.file_name,
@@ -256,11 +272,15 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
   }
 }
 
-export type FormOptions = { repairOrders: { id: string; roNo: string; customerName: string }[] }
+export type FormOptions = {
+  repairOrders: { id: string; roNo: string; customerName: string }[]
+  /** Mechanics and helpers for overtime, with today's daily rate (null when none). Null when the person may not enter overtime. */
+  mechanics: { id: string; name: string; dailyRate: number | null }[] | null
+}
 
 /** The repair orders an expense can be tied to (not cancelled ones). Blank on the form means shop overhead. */
 export async function getFormOptions(): Promise<FormOptions> {
-  await requireRole(rolesFor("expenses.create"))
+  const user = await requireRole(rolesFor("expenses.create"))
   const supabase = await createClient()
   const orders = await supabase
     .from("repair_orders")
@@ -276,7 +296,19 @@ export async function getFormOptions(): Promise<FormOptions> {
   if (customers.error) throw new Error(`Could not load the form: ${customers.error.message}`)
   const name = new Map(customers.data.map((c) => [c.id, c.name]))
 
-  return { repairOrders: orders.data.map((o) => ({ id: o.id, roNo: o.ro_no, customerName: name.get(o.customer_id) ?? "—" })) }
+  let mechanics: FormOptions["mechanics"] = null
+  if (can(user.role, "expenses.overtime")) {
+    const [people, rates] = await Promise.all([
+      supabase.from("employees").select("id, first_name, last_name").eq("employee_type", "field").is("deleted_at", null).order("first_name").limit(MAX_ROWS),
+      supabase.rpc("field_daily_rates"),
+    ])
+    if (people.error) throw new Error(`Could not load the form: ${people.error.message}`)
+    if (rates.error) throw new Error(`Could not load the form: ${rates.error.message}`)
+    const rate = new Map(rates.data.map((r) => [r.employee_id, r.daily_rate]))
+    mechanics = people.data.map((p) => ({ id: p.id, name: `${p.first_name} ${p.last_name}`.trim(), dailyRate: rate.get(p.id) ?? null }))
+  }
+
+  return { repairOrders: orders.data.map((o) => ({ id: o.id, roNo: o.ro_no, customerName: name.get(o.customer_id) ?? "—" })), mechanics }
 }
 
 /** How many expenses of a repair order are still pending, and their total. */
@@ -288,7 +320,7 @@ export type RepairOrderExpenses = {
   completedTotal: number
   /** Expenses still waiting to be completed: they are not in the profit yet. */
   pending: PendingExpenses
-  /** Total quotation minus mechanic overtime minus completed expenses (the database view; back office only). */
+  /** Total quotation minus completed expenses, and minus overtime typed on the order before it became an expense (the database view; back office only). */
   profit: number | null
 }
 

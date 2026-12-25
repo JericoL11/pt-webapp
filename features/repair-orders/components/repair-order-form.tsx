@@ -20,14 +20,13 @@ import type { FormOptions, RepairOrderDetails } from "@/features/repair-orders/r
 
 /**
  * One form for adding and editing a pending repair order. Pass `order` to edit. Status and payment status are not
- * fields: they change only through the workflow buttons and the payments. Overtime (a cost) shows only when `canSeeCosts`.
+ * fields: they change only through the workflow buttons and the payments.
  */
 export function RepairOrderForm({
-  order, options, canSeeCosts, showAvailability, defaultDate, defaultCustomerId, cancelHref,
+  order, options, showAvailability, defaultDate, defaultCustomerId, cancelHref,
 }: {
   order?: RepairOrderDetails
   options: FormOptions
-  canSeeCosts: boolean
   /** Back office: show who is open for scheduling on the chosen date, beside the form. */
   showAvailability: boolean
   /** Today in Manila, for a new order. */
@@ -50,7 +49,6 @@ export function RepairOrderForm({
     laborCharge: money(order?.laborCharge),
     mobilization: money(order?.mobilization),
     miscellaneous: money(order?.miscellaneous),
-    mechanicOvertime: money(order?.mechanicOvertime),
     remarks: order?.remarks ?? "",
   }
 
@@ -146,9 +144,6 @@ export function RepairOrderForm({
             <FieldText name="laborCharge" label="Labor charge (₱)" inputMode="decimal" errors={errors} defaultValue={v.laborCharge} />
             <FieldText name="mobilization" label="Mobilization (₱)" inputMode="decimal" errors={errors} defaultValue={v.mobilization} />
             <FieldText name="miscellaneous" label="Miscellaneous (₱)" inputMode="decimal" errors={errors} defaultValue={v.miscellaneous} />
-            {canSeeCosts ? (
-              <FieldText name="mechanicOvertime" label="Mechanic overtime (₱)" inputMode="decimal" errors={errors} defaultValue={v.mechanicOvertime} description="A cost to the shop. It is not added to the quotation. Do not add the same overtime as an expense too." />
-            ) : null}
           </div>
           <p className="text-sm text-muted-foreground">The total quotation is labor, mobilization and miscellaneous added together.</p>
         </FieldGroup>

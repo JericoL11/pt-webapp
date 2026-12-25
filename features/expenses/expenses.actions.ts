@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server"
 import { attachmentSchema, cancelReasonSchema, expenseSchema, type AttachmentInput } from "./expenses.schema"
 
 const BUCKET = "expense-attachments"
-const EXPENSE_FIELDS = ["repairOrderId", "expenseDate", "category", "amount", "description"] as const
+const EXPENSE_FIELDS = ["repairOrderId", "expenseDate", "category", "amount", "description", "mechanicId", "hours"] as const
 
 /** What the user typed, to refill the form after an error. */
 function typed(formData: FormData): Record<string, string> {
@@ -27,6 +27,28 @@ function dbProblem(error: DbError, values: Record<string, string>): ActionResult
   return { ok: false, error: "The expense could not be saved. Try again.", values }
 }
 
+type ExpenseValues = z.infer<typeof expenseSchema>
+
+/** Overtime is written only by the database function, which works out the amount from the mechanic's daily rate. */
+async function saveOvertime(input: ExpenseValues, values: Record<string, string>, id?: string): Promise<{ id: string } | ActionResult<never>> {
+  await requireRole(rolesFor("expenses.overtime"))
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("save_overtime_expense", {
+    p_expense_date: input.expenseDate,
+    p_mechanic_id: input.mechanicId,
+    p_hours: input.hours,
+    p_repair_order_id: input.repairOrderId ?? undefined,
+    p_description: input.description ?? undefined,
+    p_id: id,
+  })
+  if (error) {
+    if (error.code === "P0001") return { ok: false, error: "Check the fields below.", fieldErrors: { mechanicId: ["This mechanic has no daily rate yet. Add it on their record first."] }, values }
+    if (error.code === "P0002") return { ok: false, error: "Only a pending expense can be edited. Refresh the page.", values }
+    return dbProblem(error, values)
+  }
+  return { id: data }
+}
+
 function invalid(error: z.ZodError, values: Record<string, string>): ActionResult<never> {
   return { ok: false, error: "Check the fields below.", fieldErrors: z.flattenError(error).fieldErrors, values }
 }
@@ -38,6 +60,14 @@ export async function createExpense(_prev: ActionResult<Saved> | null, formData:
   const parsed = expenseSchema.safeParse(values)
   if (!parsed.success) return invalid(parsed.error, values)
   const input = parsed.data
+
+  if (input.category === "overtime") {
+    const saved = await saveOvertime(input, values)
+    if ("ok" in saved) return saved
+    revalidatePath("/expenses")
+    if (input.repairOrderId) revalidatePath(`/repair-orders/${input.repairOrderId}`)
+    return { ok: true, data: { id: saved.id, message: "The expense was added.", next: `/expenses/${saved.id}` } }
+  }
 
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -66,6 +96,15 @@ export async function updateExpense(_prev: ActionResult<Saved> | null, formData:
   const parsed = expenseSchema.safeParse(values)
   if (!parsed.success) return invalid(parsed.error, values)
   const input = parsed.data
+
+  if (input.category === "overtime") {
+    const saved = await saveOvertime(input, values, id.data)
+    if ("ok" in saved) return saved
+    revalidatePath("/expenses")
+    revalidatePath(`/expenses/${id.data}`)
+    if (input.repairOrderId) revalidatePath(`/repair-orders/${input.repairOrderId}`)
+    return { ok: true, data: { message: "The expense was updated.", next: `/expenses/${id.data}` } }
+  }
 
   const supabase = await createClient()
   const { data, error } = await supabase

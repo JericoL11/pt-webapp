@@ -107,8 +107,12 @@ paths:
 - Hire date, attendance and payroll are left to a later HR module: forms do not ask for them and update actions do not touch the hire date.
 - **Transaction number** (`repair_orders.transaction_no`): `2026-0001`, the year the order is saved (Manila) and a count that restarts each year, given
   by `assign_transaction_no()` from `repair_order_transaction_counters`; never typed, changed or reused.
-- **Overtime** has two places: `repair_orders.mechanic_overtime` and the expense category `overtime`. Profit subtracts both, so the same overtime must
-  be entered once only; both forms say so.
+- **Overtime** is entered only as an expense (category `overtime`), by Admin and Service Admin: `save_overtime_expense()` picks the mechanic's daily rate
+  and saves `rate / 8 x hours x 1.25` (`OVERTIME` in `expenses.schema.ts` shows the same sum); `b_guard_overtime` refuses any other change of the
+  amount, mechanic, category, date or order. Hours and rate are pay: `expense_overtime`, readable (and its log) by Admin and Service Admin only.
+  A Manager sees the mechanic and amount and may complete or cancel it. `repair_orders.mechanic_overtime` is no longer typed; saved amounts stay, and the
+  report views add completed overtime expenses of the order to it and leave them out of `actual_expense`, so profit counts them once. Ordinary
+  workdays only (no rest day or holiday rates).
 - **Reports** (`/reports`, Excel) read the views `v_monthly_pnl`, `v_collectibles`, `v_mechanic_jobs`, `v_customer_revenue`,
   `v_warranty_summary`, which return nothing unless `is_back_office()`. They count completed repair orders only, by `ro_date`.
   `v_mechanic_jobs` comes from completed tasks of field employees on completed orders (the quotation is split equally between the people who

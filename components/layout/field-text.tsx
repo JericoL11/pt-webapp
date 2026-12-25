@@ -20,7 +20,7 @@ function numbersOnly(value: string, mode: "decimal" | "numeric", maxDigits?: num
 
 /** A labelled text input with its helper text and field error, for forms using useActionState. */
 export function FieldText({
-  name, label, errors, defaultValue, type = "text", autoComplete, description, required, inputMode, maxDigits,
+  name, label, errors, defaultValue, type = "text", autoComplete, description, required, inputMode, maxDigits, onValueChange,
 }: {
   name: string; label: string; errors: Errors; defaultValue?: string; type?: string
   autoComplete?: string; description?: string; required?: boolean
@@ -28,14 +28,19 @@ export function FieldText({
   inputMode?: "decimal" | "numeric" | "tel" | "email" | "text"
   /** With inputMode "numeric": the most digits the box keeps (a phone number: 11). Applied after spaces and dashes are removed, so a pasted "0917 123 4567" still fits. */
   maxDigits?: number
+  /** Told the box's value as it is typed, for a figure the form works out live. */
+  onValueChange?: (value: string) => void
 }) {
   return (
     <Field data-invalid={Boolean(errors?.[name])}>
       <FieldLabel htmlFor={name}>{label}{required ? <span className="text-destructive"> *</span> : null}</FieldLabel>
       <Input id={name} name={name} type={type} autoComplete={autoComplete ?? "off"} inputMode={inputMode} defaultValue={defaultValue} aria-invalid={Boolean(errors?.[name])}
-        onInput={inputMode === "decimal" || inputMode === "numeric" ? (e) => {
-          const clean = numbersOnly(e.currentTarget.value, inputMode, maxDigits)
-          if (clean !== e.currentTarget.value) e.currentTarget.value = clean
+        onInput={inputMode === "decimal" || inputMode === "numeric" || onValueChange ? (e) => {
+          if (inputMode === "decimal" || inputMode === "numeric") {
+            const clean = numbersOnly(e.currentTarget.value, inputMode, maxDigits)
+            if (clean !== e.currentTarget.value) e.currentTarget.value = clean
+          }
+          onValueChange?.(e.currentTarget.value)
         } : undefined}
       />
       {description ? <FieldDescription>{description}</FieldDescription> : null}

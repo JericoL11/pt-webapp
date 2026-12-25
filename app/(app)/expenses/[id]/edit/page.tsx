@@ -8,20 +8,20 @@ import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { ExpenseForm } from "@/features/expenses/components/expense-form"
 import { getExpense, getFormOptions } from "@/features/expenses/expenses.queries"
 import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
-import { rolesFor } from "@/lib/dal/permissions"
+import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { firstParam } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Edit expense" }
 
 async function EditExpenseContent({ params, searchParams }: PageProps<"/expenses/[id]/edit">) {
-  await requireRole(rolesFor("expenses.edit"))
+  const user = await requireRole(rolesFor("expenses.edit"))
   const id = z.uuid().safeParse((await params).id)
   if (!id.success) notFound()
   const [expense, options] = await Promise.all([getExpense(id.data), getFormOptions()])
   if (!expense) notFound()
   // Only a pending expense can be edited; a completed or cancelled one opens read-only on its details page.
-  if (expense.status !== "pending") redirect(`/expenses/${expense.id}`)
+  if (expense.status !== "pending" || (expense.category === "overtime" && !can(user.role, "expenses.overtime"))) redirect(`/expenses/${expense.id}`)
   const name = CATEGORY_LABELS[expense.category]
   // Came from a repair order: keep that thread, so the details page after saving still leads back to it.
   const from = firstParam((await searchParams).from)

@@ -104,6 +104,7 @@ Every phone number must be a Philippine mobile of 11 digits starting with 09 (em
 A login can be added later from an employee's edit page. Mechanics and helpers get a Mechanic login only; the username is
 suggested from first name + number (e.g. `felix212`) and can be changed before saving. Forms do not ask for hire date.
 The mechanic form has an optional daily rate that only Admin and Service Admin can see; attendance and payroll are a later HR module.
+Overtime is entered as an expense: pick the mechanic and hours, and the amount is daily rate / 8 x hours x 1.25.
 
 ## Logins and user settings
 - Sign in with a **username** + password. `profiles.username` is unique (case-insensitive) and cannot be changed.

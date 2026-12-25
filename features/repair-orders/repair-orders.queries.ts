@@ -213,7 +213,7 @@ export type RepairOrderDetails = {
   mobilization: number
   miscellaneous: number
   totalQuotation: number
-  /** Only filled for roles that may see costs; null for everyone else (never sent to their browser). */
+  /** Completed overtime expenses plus overtime typed on the order before. Only filled for roles that may see costs. */
   mechanicOvertime: number | null
   status: Workflow
   paymentStatus: Payment
@@ -255,7 +255,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
       .order("created_at", { ascending: false }),
     // A cost, read separately and only for the roles that may see it.
     canSeeCosts
-      ? supabase.from("repair_orders").select("mechanic_overtime").eq("id", id).maybeSingle()
+      ? supabase.from("v_repair_order_totals").select("mechanic_overtime").eq("repair_order_id", id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ])
   for (const r of [customer, vehicle, payments, costs]) {

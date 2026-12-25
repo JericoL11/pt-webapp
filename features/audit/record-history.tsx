@@ -3,7 +3,7 @@ import { getRecordHistory } from "@/features/audit/audit.queries"
 import { Card, CardContent } from "@/components/ui/card"
 
 /** Text shown elsewhere on the record's page, so the History does not repeat it: a task's service note (the Report summary). */
-const NOT_REPEATED = ["service_note", "summary_note"]
+const NOT_REPEATED = ["service_note", "summary_note", "mechanic_id"]
 
 const WHEN = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" })
 

@@ -37,7 +37,7 @@ export const PERMISSIONS = {
   "repairOrders.delete": BACK_OFFICE,
   "repairOrders.complete": ALL,
   "repairOrders.cancel": BACK_OFFICE, // a finished order is final: there is no reopen
-  "repairOrders.costs": BACK_OFFICE, // mechanic overtime (a cost, so it stays out of Staff's browser)
+  "repairOrders.costs": BACK_OFFICE, // costs such as mechanic overtime, so they stay out of Staff's browser
   "payments.edit": ALL,
   "payments.delete": BACK_OFFICE,
 
@@ -46,6 +46,7 @@ export const PERMISSIONS = {
   "expenses.create": ALL,
   "expenses.edit": BACK_OFFICE,
   "expenses.complete": BACK_OFFICE,
+  "expenses.overtime": ["admin", "service_admin"], // add and edit overtime, and see its hours and rate (pay)
   "expenses.cancel": BACK_OFFICE, // also reopen
   // Receipts: anyone who can see a pending expense adds a file; back office removes one.
   "expenseAttachments.add": ALL,

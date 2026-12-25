@@ -23,7 +23,6 @@ async function NewRepairOrderContent({ searchParams }: PageProps<"/repair-orders
       <PageHeader title="Add repair order" description="Type the RO number from the paper repair order. The transaction number (the year and a count, like 2026-0001) is given when you save." />
       <RepairOrderForm
         options={options}
-        canSeeCosts={can(user.role, "repairOrders.costs")}
         showAvailability={can(user.role, "scheduler.assign")}
         defaultDate={defaultDate}
         defaultCustomerId={options.customers.some((c) => c.id === customer) ? customer : undefined}

@@ -351,7 +351,7 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
   const orders = await readAll("the repair orders", (from, to) =>
     supabase
       .from("repair_orders")
-      .select("id, ro_no, ro_date, customer_id, vehicle_id, is_warranty, labor_charge, mobilization, miscellaneous, mechanic_overtime, payment_status, status")
+      .select("id, ro_no, ro_date, customer_id, vehicle_id, is_warranty, labor_charge, mobilization, miscellaneous, payment_status, status")
       .is("deleted_at", null)
       .gte("ro_date", fromDate)
       .lt("ro_date", nextMonth(toDate))
@@ -366,7 +366,7 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
   const [customers, vehicles, totals, tasks, payments] = await Promise.all([
     inChunks(customerIds, (c) => supabase.from("customers").select("id, name, is_vip").in("id", c)),
     inChunks(vehicleIds, (c) => supabase.from("vehicles").select("id, unit_type, plate_no, chassis_no, serial_no").in("id", c)),
-    inChunks(ids, (c) => supabase.from("v_repair_order_totals").select("repair_order_id, actual_expense, amount_paid").in("repair_order_id", c)),
+    inChunks(ids, (c) => supabase.from("v_repair_order_totals").select("repair_order_id, mechanic_overtime, actual_expense, amount_paid").in("repair_order_id", c)),
     inChunks(ids, (c) => supabase.from("schedule_tasks").select("repair_order_id, employee_id").eq("status", "completed").is("deleted_at", null).in("repair_order_id", c)),
     inChunks(ids, (c) => supabase.from("payments").select("repair_order_id, paid_on").is("deleted_at", null).in("repair_order_id", c)),
   ])
@@ -399,7 +399,7 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
     laborCharge: num(o.labor_charge),
     mobilization: num(o.mobilization),
     miscellaneous: num(o.miscellaneous),
-    mechanicOvertime: num(o.mechanic_overtime),
+    mechanicOvertime: num(total.get(o.id)?.mechanic_overtime),
     actualExpense: num(total.get(o.id)?.actual_expense),
     amountPaid: num(total.get(o.id)?.amount_paid),
     paymentStatus: o.payment_status,

@@ -19,8 +19,9 @@ import { OrderMechanics } from "@/features/scheduler/components/order-mechanics"
 import { saveExpenseFiles, useExpenseFiles } from "@/features/expenses/components/use-expense-files"
 import { createExpense, updateExpense } from "@/features/expenses/expenses.actions"
 import type { ExpenseDetails, FormOptions } from "@/features/expenses/expenses.queries"
-import { CATEGORY_LABELS, EXPENSE_CATEGORIES } from "@/features/expenses/expenses.schema"
+import { CATEGORY_LABELS, EXPENSE_CATEGORIES, OVERTIME, overtimeAmount } from "@/features/expenses/expenses.schema"
 import type { ActionResult, Saved } from "@/lib/action-result"
+import { formatMoney } from "@/lib/format"
 
 const readable = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
@@ -76,11 +77,22 @@ export function ExpenseForm({
     category: expense?.category ?? "",
     amount: expense ? String(expense.amount) : "",
     description: expense?.description ?? "",
+    mechanicId: expense?.mechanicId ?? "",
+    hours: expense?.overtime ? String(expense.overtime.hours) : "",
   }
   const [repairOrderId, setRepairOrderId] = useState(typed?.repairOrderId ?? expense?.repairOrderId ?? defaultRepairOrderId ?? "")
   // Kept in state so the "What is it?" box can appear. The dropdown reports an empty value when React resets the form after a refused save; the category is required and cannot be cleared by hand, so an empty report is ignored.
   const [category, setCategory] = useState(v.category)
   const isOther = category === "other"
+  const isOvertime = category === "overtime"
+  const [mechanicId, setMechanicId] = useState(v.mechanicId)
+  const [hours, setHours] = useState(v.hours)
+  const mechanic = options.mechanics?.find((m) => m.id === mechanicId)
+  // Editing keeps the rate that was used, unless the overtime moves to another mechanic (the database does the same).
+  const rate = expense?.overtime && expense.mechanicId === mechanicId ? expense.overtime.dailyRate : (mechanic?.dailyRate ?? null)
+  const overtime = rate !== null && Number(hours) > 0 && Number(hours) <= OVERTIME.maxHours ? overtimeAmount(rate, Number(hours)) : null
+  // An overtime expense stays overtime (delete it and add another instead); only Admin and Service Admin can add one.
+  const categories = expense?.category === "overtime" ? (["overtime"] as const) : EXPENSE_CATEGORIES.filter((c) => c !== "overtime" || options.mechanics)
 
   return (
     <form action={action} className="max-w-2xl space-y-6" noValidate>
@@ -94,13 +106,8 @@ export function ExpenseForm({
               <FieldLabel htmlFor="category">Category<span className="text-destructive"> *</span></FieldLabel>
               <SelectField
                 id="category" name="category" value={category} onValueChange={(c) => { if (c) setCategory(c) }} placeholder="Choose the category" invalid={Boolean(errors?.category)}
-                options={EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
+                options={categories.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
               />
-              {category === "overtime" ? (
-                <FieldDescription>
-                  Overtime already typed in the repair order as “Mechanic overtime” is counted there. Do not add it here too.
-                </FieldDescription>
-              ) : null}
               <FieldError errors={errors?.category?.map((message) => ({ message }))} />
             </Field>
             {isOther ? (
@@ -112,7 +119,34 @@ export function ExpenseForm({
                 />
               </div>
             ) : null}
-            <FieldText name="amount" label="Amount (₱)" inputMode="decimal" errors={errors} defaultValue={v.amount} required />
+            {isOvertime ? (
+              <>
+                <Field data-invalid={Boolean(errors?.mechanicId)}>
+                  <FieldLabel htmlFor="mechanicId">Mechanic<span className="text-destructive"> *</span></FieldLabel>
+                  <SearchSelectField
+                    id="mechanicId" name="mechanicId" value={mechanicId} onValueChange={setMechanicId} invalid={Boolean(errors?.mechanicId)}
+                    placeholder="Choose the mechanic" emptyText="No mechanic matches."
+                    options={(options.mechanics ?? []).map((m) => ({ value: m.id, label: m.name, description: m.dailyRate === null ? "No daily rate" : `${formatMoney(m.dailyRate)} a day` }))}
+                  />
+                  {mechanic && rate === null ? (
+                    <FieldDescription>
+                      No daily rate yet. <Link href={`/mechanics/${mechanic.id}/edit`} className="underline underline-offset-4">Add it on their record</Link> first.
+                    </FieldDescription>
+                  ) : null}
+                  <FieldError errors={errors?.mechanicId?.map((message) => ({ message }))} />
+                </Field>
+                <FieldText name="hours" label="Overtime hours" inputMode="decimal" errors={errors} defaultValue={v.hours} onValueChange={setHours} required />
+                <div className="sm:col-span-2" aria-live="polite">
+                  <p className="text-sm font-semibold text-primary">Amount</p>
+                  <p className="text-lg font-semibold tabular-nums">{overtime === null ? "—" : formatMoney(overtime)}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {rate !== null ? `${formatMoney(rate)} a day ÷ ${OVERTIME.hoursPerDay} × ${hours || "0"} h × ${OVERTIME.premium}` : "Daily rate ÷ 8 × hours × 1.25. Choose the mechanic and type the hours."}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <FieldText name="amount" label="Amount (₱)" inputMode="decimal" errors={errors} defaultValue={v.amount} required />
+            )}
             {lockRepairOrder ? (
               <Field>
                 <FieldLabel>Repair order</FieldLabel>

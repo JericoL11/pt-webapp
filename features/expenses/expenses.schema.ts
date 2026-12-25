@@ -18,22 +18,33 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   other: "Other",
 }
 
+/** Overtime pay: one day is 8 hours, and an overtime hour earns a quarter more. The database works out the saved amount the same way. */
+export const OVERTIME = { hoursPerDay: 8, premium: 1.25, maxHours: 24 } as const
+export const overtimeAmount = (dailyRate: number, hours: number) => Math.round((dailyRate / OVERTIME.hoursPerDay) * hours * OVERTIME.premium * 100 + 1e-7) / 100
+
 /** Add or edit an expense: the form input, validated on the server. Status is never a form field. */
 export const expenseSchema = z.object({
   /** Blank means shop overhead (not tied to a repair order). */
   repairOrderId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)),
   expenseDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date."),
   category: z.enum(EXPENSE_CATEGORIES, "Choose the category."),
-  amount: z
-    .string()
-    .trim()
-    .refine((v) => MONEY_PATTERN.test(v) && Number(v) > 0 && Number(v) <= MAX_AMOUNT, "Enter an amount above zero, in numbers only.")
-    .transform((v) => Math.round(Number(v) * 100) / 100),
+  /** Not typed for overtime: the database works it out from the mechanic's daily rate and the hours. */
+  amount: z.string().trim(),
+  mechanicId: z.string().trim(),
+  hours: z.string().trim(),
   description: optionalText(300),
 }).superRefine((data, ctx) => {
   // "Other" is a catch-all, so the person must say what the expense is (it shows under the category in every list).
   if (data.category === "other" && !data.description) ctx.addIssue({ code: "custom", path: ["description"], message: "Say what this expense is." })
-})
+  if (data.category === "overtime") {
+    if (!z.uuid().safeParse(data.mechanicId).success) ctx.addIssue({ code: "custom", path: ["mechanicId"], message: "Choose the mechanic." })
+    if (!(MONEY_PATTERN.test(data.hours) && Number(data.hours) > 0 && Number(data.hours) <= OVERTIME.maxHours)) {
+      ctx.addIssue({ code: "custom", path: ["hours"], message: "Enter the overtime hours, above 0 and at most 24, like 2 or 1.5." })
+    }
+  } else if (!(MONEY_PATTERN.test(data.amount) && Number(data.amount) > 0 && Number(data.amount) <= MAX_AMOUNT)) {
+    ctx.addIssue({ code: "custom", path: ["amount"], message: "Enter an amount above zero, in numbers only." })
+  }
+}).transform((data) => ({ ...data, amount: Math.round(Number(data.amount) * 100) / 100, hours: Number(data.hours) }))
 export type ExpenseInput = z.infer<typeof expenseSchema>
 
 /** Cancel needs a reason. */

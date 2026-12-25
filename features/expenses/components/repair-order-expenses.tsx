@@ -79,7 +79,7 @@ export async function RepairOrderExpenses({ repairOrderId, addHref, canComplete,
             This order cannot be completed until its {pending.count} pending {pending.count === 1 ? "expense" : "expenses"} ({formatMoney(pending.total)}) {pending.count === 1 ? "is" : "are"} completed or cancelled. Profit leaves {pending.count === 1 ? "it" : "them"} out until then.
           </p>
         ) : null}
-        <p className="text-xs text-muted-foreground">Profit is the total quotation, minus mechanic overtime, minus completed expenses.</p>
+        <p className="text-xs text-muted-foreground">Profit is the total quotation, minus completed expenses (overtime included) and any overtime typed on the order before.</p>
       </dl>
     </SectionCard>
   )

@@ -380,6 +380,43 @@ export type Database = {
           },
         ]
       }
+      expense_overtime: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          daily_rate: number
+          deleted_at: string | null
+          expense_id: string
+          hours: number
+          id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          daily_rate: number
+          deleted_at?: string | null
+          expense_id: string
+          hours: number
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          daily_rate?: number
+          deleted_at?: string | null
+          expense_id?: string
+          hours?: number
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
@@ -390,6 +427,7 @@ export type Database = {
           description: string | null
           expense_date: string
           id: string
+          mechanic_id: string | null
           repair_order_id: string | null
           status: Database["public"]["Enums"]["workflow_status"]
           summary_note: string | null
@@ -406,6 +444,7 @@ export type Database = {
           description?: string | null
           expense_date?: string
           id?: string
+          mechanic_id?: string | null
           repair_order_id?: string | null
           status?: Database["public"]["Enums"]["workflow_status"]
           summary_note?: string | null
@@ -421,6 +460,7 @@ export type Database = {
           description?: string | null
           expense_date?: string
           id?: string
+          mechanic_id?: string | null
           repair_order_id?: string | null
           status?: Database["public"]["Enums"]["workflow_status"]
           summary_note?: string | null
@@ -1514,6 +1554,17 @@ export type Database = {
           out_employee_id: string
           out_employee_no: string
         }[]
+      }
+      save_overtime_expense: {
+        Args: {
+          p_description?: string
+          p_expense_date: string
+          p_hours: number
+          p_id?: string
+          p_mechanic_id: string
+          p_repair_order_id?: string
+        }
+        Returns: string
       }
       set_repair_order_mechanics: {
         Args: { p_employee_ids: string[]; p_repair_order_id: string }
