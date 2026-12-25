@@ -2,6 +2,7 @@
 
 How every screen looks and behaves. Mechanics (`features/mechanics`, `app/(app)/mechanics`) is the reference module; copy its
 shape. Keep this file current: a new shared component or changed convention is updated here in the same commit.
+The living page `/design-system` (Admin) shows these pieces with sample data: add a sample there in the same commit.
 Related: `.claude/skills/shadcn/SKILL.md` (adding shadcn components), `module-checklist.md`. List tables use **TanStack Table** (v8, headless) drawn with shadcn parts through `DataTableList`;
 charts use **Chart.js** only (never Recharts or shadcn charts).
 
