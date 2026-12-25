@@ -1105,13 +1105,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "schedule_tasks_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "schedule_tasks_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
@@ -1124,6 +1117,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_user_names"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_tasks_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_revenue"
+            referencedColumns: ["customer_id"]
           },
           {
             foreignKeyName: "schedule_tasks_employee_id_fkey"
