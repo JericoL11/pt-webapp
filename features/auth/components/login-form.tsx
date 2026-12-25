@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState } from "react"
 import { toast } from "sonner"
 import type { ActionResult, Saved } from "@/lib/action-result"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -31,12 +32,13 @@ export function LoginForm({ next }: { next: string }) {
     }
     return result
   }, null)
+  const formRef = useFocusFirstError(state)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   // From the click until the dashboard is on screen: the action is pending, then the page is navigating away.
   const signingIn = pending || signedIn
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form ref={formRef} action={action} className="space-y-5" noValidate>
       <input type="hidden" name="next" value={next} />
       <FieldGroup>
         <Field data-invalid={Boolean(errors?.username)}>

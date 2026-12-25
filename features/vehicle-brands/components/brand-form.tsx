@@ -6,6 +6,7 @@ import { CircleCheck, Tag } from "lucide-react"
 import { FieldText } from "@/components/layout/field-text"
 import { SectionCard } from "@/components/layout/section-card"
 import { useResultKey } from "@/components/layout/use-result-key"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
@@ -17,6 +18,7 @@ import type { BrandDetails } from "@/features/vehicle-brands/vehicle-brands.quer
 /** One form for adding and editing a vehicle brand. Pass `brand` to edit. */
 export function BrandForm({ brand, cancelHref }: { brand?: BrandDetails; cancelHref: string }) {
   const [state, action, pending] = useActionState(brand ? updateBrand : createBrand, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const round = useResultKey(state)
   const errors = state && !state.ok ? state.fieldErrors : undefined
@@ -24,7 +26,7 @@ export function BrandForm({ brand, cancelHref }: { brand?: BrandDetails; cancelH
   const isActive = typed ? typed.isActive === "on" : (brand?.isActive ?? true)
 
   return (
-    <form action={action} className="max-w-2xl space-y-6" noValidate>
+    <form ref={formRef} action={action} className="max-w-2xl space-y-6" noValidate>
       {brand ? <input type="hidden" name="id" value={brand.id} /> : null}
 
       <SectionCard title="Brand" icon={Tag}>

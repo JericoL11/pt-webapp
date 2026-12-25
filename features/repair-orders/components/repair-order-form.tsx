@@ -7,6 +7,7 @@ import { useActionState, useState } from "react"
 import { DateField } from "@/components/layout/date-field"
 import { FieldText, FieldTextarea } from "@/components/layout/field-text"
 import { SearchSelectField } from "@/components/layout/search-select-field"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { VipStar } from "@/components/layout/vip-badge"
 import { Button } from "@/components/ui/button"
@@ -35,6 +36,7 @@ export function RepairOrderForm({
   cancelHref: string
 }) {
   const [state, action, pending] = useActionState(order ? updateRepairOrder : createRepairOrder, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
@@ -68,7 +70,7 @@ export function RepairOrderForm({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,42rem)_minmax(0,22rem)] lg:items-start">
-    <form action={action} className="max-w-2xl space-y-6" noValidate>
+    <form ref={formRef} action={action} className="max-w-2xl space-y-6" noValidate>
       {order ? <input type="hidden" name="id" value={order.id} /> : null}
       {!order && showAvailability ? picked.map((id) => <input key={id} type="hidden" name="mechanicIds" value={id} />) : null}
 

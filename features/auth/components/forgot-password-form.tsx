@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useActionState } from "react"
 import { MailCheck } from "lucide-react"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -11,6 +12,7 @@ import { requestPasswordReset } from "@/features/auth/auth.actions"
 
 export function ForgotPasswordForm() {
   const [state, action, pending] = useActionState(requestPasswordReset, null)
+  const formRef = useFocusFirstError(state)
   const errors = state && !state.ok ? state.fieldErrors : undefined
 
   if (state?.ok) {
@@ -35,7 +37,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form ref={formRef} action={action} className="space-y-5" noValidate>
       <FieldGroup>
         <Field data-invalid={Boolean(errors?.email)}>
           <FieldLabel htmlFor="email">Email</FieldLabel>

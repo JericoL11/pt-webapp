@@ -6,6 +6,7 @@ import { ComboboxField } from "@/components/layout/combobox-field"
 import { DateField } from "@/components/layout/date-field"
 import { FieldText, FieldTextarea } from "@/components/layout/field-text"
 import { SearchSelectField } from "@/components/layout/search-select-field"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -22,6 +23,7 @@ export function VehicleForm({
   customerId: string; vehicle?: VehicleRow; brands: BrandChoice[]; cancelHref: string
 }) {
   const [state, action, pending] = useActionState(vehicle ? updateVehicle : createVehicle, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
@@ -41,7 +43,7 @@ export function VehicleForm({
   const brandOptions = brands.filter((b) => b.isActive || b.id === vehicle?.brandId).map((b) => ({ value: b.id, label: b.name }))
 
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <form ref={formRef} action={action} className="space-y-6" noValidate>
       <input type="hidden" name="customerId" value={customerId} />
       {vehicle ? <input type="hidden" name="id" value={vehicle.id} /> : null}
 

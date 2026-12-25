@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useActionState } from "react"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -11,6 +12,7 @@ import { resetPassword } from "@/features/auth/auth.actions"
 
 export function ResetPasswordForm() {
   const [state, action, pending] = useActionState(resetPassword, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const expired = state && !state.ok && !errors && /expired/i.test(state.error)
@@ -21,7 +23,7 @@ export function ResetPasswordForm() {
   ] as const
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form ref={formRef} action={action} className="space-y-5" noValidate>
       <FieldGroup>
         {fields.map((f, i) => (
           <Field key={f.name} data-invalid={Boolean(errors?.[f.name])}>

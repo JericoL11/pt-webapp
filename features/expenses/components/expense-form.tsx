@@ -11,6 +11,7 @@ import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { SearchSelectField } from "@/components/layout/search-select-field"
 import { SectionCard } from "@/components/layout/section-card"
 import { SelectField } from "@/components/layout/select-field"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -68,6 +69,7 @@ export function ExpenseForm({
   }
 
   const [state, action, pending] = useActionState(submit, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
@@ -95,7 +97,7 @@ export function ExpenseForm({
   const categories = expense?.category === "overtime" ? (["overtime"] as const) : EXPENSE_CATEGORIES.filter((c) => c !== "overtime" || options.mechanics)
 
   return (
-    <form action={action} className="max-w-2xl space-y-6" noValidate>
+    <form ref={formRef} action={action} className="max-w-2xl space-y-6" noValidate>
       {expense ? <input type="hidden" name="id" value={expense.id} /> : null}
 
       <SectionCard title="Expense" icon={Receipt}>

@@ -8,6 +8,7 @@ import { MultiSelectField } from "@/components/layout/multi-select-field"
 import { SearchSelectField } from "@/components/layout/search-select-field"
 import { SelectField } from "@/components/layout/select-field"
 import { useResultKey } from "@/components/layout/use-result-key"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -41,6 +42,7 @@ export function TaskForm({
     return result.ok ? { ok: true, data: { message: result.data.message, next: nextHref } } : result
   }
   const [state, action, pending] = useActionState(submit, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
@@ -83,7 +85,7 @@ export function TaskForm({
   const whoText = forOrder ? "mechanics and helpers" : "people"
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form ref={formRef} action={action} className="space-y-5" noValidate>
       {task ? <input type="hidden" name="id" value={task.id} /> : null}
       <FieldGroup>
         <div className="grid gap-5 sm:grid-cols-2">

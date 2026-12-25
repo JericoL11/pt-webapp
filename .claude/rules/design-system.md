@@ -74,6 +74,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | VIP badge / lone ★ for dropdown rows (pass as `icon`, `"VIP"` as `keywords`) | `VipBadge`, `VipStar` |
 | Keep a form `Switch` from snapping back after an error (pass as `key`; on every `Switch`) | `useResultKey` |
 | Success toast then go next | `useSuccessToast` |
+| Jump to the first wrong field after a failed save (on every form; give the ref to `<form>`) | `useFocusFirstError` |
 | One-time temporary password | `TemporaryPasswordBox` |
 | The one grid every row of cards sits in: two columns on a phone, then equal columns at least 12rem wide with a 12px gap. Never a hand-written `grid` for cards | `StatGrid` | `components/layout/stat-grid.tsx` |
 | One headline number: navy label, large value, grey line under it; with `href` the whole tile is a link, `negative` turns the value red, `active` + `outline` give the colored fill and outline of a status card (Reports, the Dashboard, `StatusCards`) | `StatTile` | `components/layout/stat-tile.tsx` |
@@ -182,7 +183,7 @@ card above every list table (through `DataTableList`); the link form (`path`/`pa
 **Create/edit form:** one Client Component using `useActionState`. `SectionCard`s, `FieldGroup`, `sm:grid-cols-2`, required marked with a red
 `*`, helper text and errors under the field, a general error as `role="alert"` above the buttons. Footer: submit (disabled with `Spinner`
 while pending, label "Saving…") and an outline `Cancel` back to the list. The action returns `Saved`; call `useSuccessToast(state, (saved) => saved)`.
-Keep typed values after an error (`values` in the result) and give every `Switch` `key={useResultKey(state)}`. Status `Switch` on edit only.
+After a failed save the first wrong field scrolls into view and takes the cursor (`useFocusFirstError`); no toast or dialog for field errors. Keep typed values after an error (`values` in the result) and give every `Switch` `key={useResultKey(state)}`. Status `Switch` on edit only.
 
 **Edit page:** breadcrumb (list → record → Edit) and the form. History and Delete live on the details page.
 

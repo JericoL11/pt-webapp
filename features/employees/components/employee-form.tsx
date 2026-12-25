@@ -7,6 +7,7 @@ import { CircleCheck, Eye, KeyRound, UserPlus, UserRound } from "lucide-react"
 import { FieldText } from "@/components/layout/field-text"
 import { SelectField } from "@/components/layout/select-field"
 import { useResultKey } from "@/components/layout/use-result-key"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { TemporaryPasswordBox } from "@/components/layout/temporary-password-box"
 import { Button } from "@/components/ui/button"
@@ -58,6 +59,7 @@ function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) 
 
 function RegisterEmployeeFormInner({ onAnother, nextNumber }: { onAnother: () => void; nextNumber: number }) {
   const [state, action, pending] = useActionState(registerEmployee, null)
+  const formRef = useFocusFirstError(state)
   // With no password to hand over (and nothing that went wrong), go straight to the new employee. Otherwise the window stays: the
   // temporary password is shown only once. The hook acts once per result, so coming back to this page does not redirect again.
   useSuccessToast(state, (done) => ({
@@ -97,7 +99,7 @@ function RegisterEmployeeFormInner({ onAnother, nextNumber }: { onAnother: () =>
   }
 
   return (
-    <form
+    <form ref={formRef}
       action={action} className="max-w-2xl space-y-6" noValidate
       onChange={(event) => { const field = event.target as unknown as HTMLInputElement; if (field.name === "firstName") setFirstName(field.value) }}
     >
@@ -175,6 +177,7 @@ export function RegisterEmployeeForm({ nextNumber }: { nextNumber: number }) {
 
 export function EditEmployeeForm({ employee, cancelHref }: { employee: EmployeeDetails; cancelHref: string }) {
   const [state, action, pending] = useActionState(updateEmployee, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const round = useResultKey(state)
   const errors = state && !state.ok ? state.fieldErrors : undefined
@@ -187,7 +190,7 @@ export function EditEmployeeForm({ employee, cancelHref }: { employee: EmployeeD
   const isActive = typed ? typed.isActive === "on" : employee.isActive
 
   return (
-    <form action={action} className="max-w-2xl space-y-6" noValidate>
+    <form ref={formRef} action={action} className="max-w-2xl space-y-6" noValidate>
       <input type="hidden" name="id" value={employee.id} />
       <SectionCard title={`Employee ${employee.employeeNo}`} icon={UserRound}>
         <EmployeeFields errors={errors} values={values} />
@@ -258,6 +261,7 @@ export type LoginTarget = { id: string; firstName: string; lastName: string; isA
 
 export function EmployeeLoginSection({ employee, roles }: { employee: LoginTarget; roles?: readonly AppRole[] }) {
   const [state, action, pending] = useActionState(addEmployeeLogin, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, () => ({ message: `A login was created for ${employee.firstName} ${employee.lastName}.` }))
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const values = state && !state.ok ? state.values : undefined
@@ -285,7 +289,7 @@ export function EmployeeLoginSection({ employee, roles }: { employee: LoginTarge
   }
 
   return (
-    <form action={action} noValidate>
+    <form ref={formRef} action={action} noValidate>
       <input type="hidden" name="employeeId" value={employee.id} />
       <SectionCard title="Login" icon={KeyRound}>
         <p className="text-sm text-muted-foreground">

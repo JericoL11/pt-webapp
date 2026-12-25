@@ -6,6 +6,7 @@ import Link from "next/link"
 import { useActionState } from "react"
 import { FieldText, FieldTextarea } from "@/components/layout/field-text"
 import { useResultKey } from "@/components/layout/use-result-key"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
@@ -26,6 +27,7 @@ export function CustomerForm({
   cancelHref: string
 }) {
   const [state, action, pending] = useActionState(customer ? updateCustomer : createCustomer, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
@@ -41,7 +43,7 @@ export function CustomerForm({
   const round = useResultKey(state)
 
   return (
-    <form action={action} className="max-w-2xl space-y-6" noValidate>
+    <form ref={formRef} action={action} className="max-w-2xl space-y-6" noValidate>
       {customer ? <input type="hidden" name="id" value={customer.id} /> : null}
 
       <SectionCard title="Customer" icon={Building2}>

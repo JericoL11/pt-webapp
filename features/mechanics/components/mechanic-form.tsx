@@ -6,6 +6,7 @@ import Link from "next/link"
 import { useActionState, useState } from "react"
 import { FieldText } from "@/components/layout/field-text"
 import { useResultKey } from "@/components/layout/use-result-key"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { SelectField } from "@/components/layout/select-field"
 import { Button } from "@/components/ui/button"
@@ -19,6 +20,7 @@ import { POSITION_HELP, POSITION_LABELS, POSITION_VALUES } from "@/features/mech
 /** One form for adding and editing a mechanic or helper. Pass `mechanic` to edit. */
 export function MechanicForm({ mechanic, cancelHref }: { mechanic?: MechanicDetails; cancelHref: string }) {
   const [state, action, pending] = useActionState(mechanic ? updateMechanic : createMechanic, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const round = useResultKey(state)
   const errors = state && !state.ok ? state.fieldErrors : undefined
@@ -38,7 +40,7 @@ export function MechanicForm({ mechanic, cancelHref }: { mechanic?: MechanicDeta
   const isActive = typed ? typed.isActive === "on" : (mechanic?.isActive ?? true)
 
   return (
-    <form action={action} className="max-w-2xl space-y-6" noValidate>
+    <form ref={formRef} action={action} className="max-w-2xl space-y-6" noValidate>
       {mechanic ? <input type="hidden" name="id" value={mechanic.id} /> : null}
 
       <SectionCard title={mechanic ? `Mechanic ${mechanic.employeeNo}` : "Mechanic or helper"} icon={Wrench}>

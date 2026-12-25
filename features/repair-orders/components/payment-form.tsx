@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useActionState } from "react"
 import { DateField } from "@/components/layout/date-field"
 import { FieldText, FieldTextarea } from "@/components/layout/field-text"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
@@ -17,13 +18,14 @@ export function PaymentForm({
   repairOrderId: string; defaultDate: string; balance: number; cancelHref: string
 }) {
   const [state, action, pending] = useActionState(addPayment, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
   const v: Record<string, string> = typed ?? { paidOn: defaultDate, amount: balance > 0 ? String(balance) : "", reference: "", notes: "" }
 
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <form ref={formRef} action={action} className="space-y-6" noValidate>
       <input type="hidden" name="repairOrderId" value={repairOrderId} />
       <FieldGroup>
         <div className="grid gap-5 sm:grid-cols-2">

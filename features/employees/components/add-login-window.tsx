@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useActionState } from "react"
 import { KeyRound } from "lucide-react"
 import { TemporaryPasswordBox } from "@/components/layout/temporary-password-box"
+import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
@@ -17,6 +18,7 @@ import { LoginFields } from "@/features/employees/components/employee-form"
  */
 export function AddLoginWindow({ employee, closeHref }: { employee: { id: string; fullName: string; employeeNo: string; type: "office" | "field"; email: string; suggestedUsername: string }; closeHref: string }) {
   const [state, action, pending] = useActionState(addEmployeeLogin, null)
+  const formRef = useFocusFirstError(state)
   useSuccessToast(state, () => ({ message: `A login was created for ${employee.fullName}.` }))
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const values = state && !state.ok ? state.values : undefined
@@ -34,7 +36,7 @@ export function AddLoginWindow({ employee, closeHref }: { employee: { id: string
   }
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form ref={formRef} action={action} className="space-y-4" noValidate>
       <input type="hidden" name="employeeId" value={employee.id} />
       <FieldGroup>
         <LoginFields errors={errors} values={values} idPrefix="request" suggestedUsername={employee.suggestedUsername} roles={employee.type === "field" ? ["mechanic"] : undefined} askEmail={!employee.email.trim()} />
