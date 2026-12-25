@@ -15,12 +15,14 @@ const MAX_VEHICLES = 5000
 export type RepairOrderRow = {
   id: string
   roNo: string
-  /** TRN-0001, …: the order's identity number, given by the database; never changes. */
+  /** 2026-0001, …: the order's identity number, given by the database; never changes. */
   transactionNo: string
   roDate: string
   customerName: string
   /** What a person calls the unit: plate, else chassis or serial number; null when none was chosen. */
   vehicleLabel: string | null
+  /** The unit's chassis number, from its vehicle record. */
+  chassisNo: string | null
   isWarranty: boolean
   status: Workflow
   paymentStatus: Payment
@@ -77,6 +79,7 @@ export async function listRepairOrders(filters: RepairOrderFilters) {
         roDate: o.ro_date,
         customerName: customerName.get(o.customer_id) ?? "—",
         vehicleLabel: vehicleName(vehicle),
+        chassisNo: vehicle?.chassis_no ?? null,
         isWarranty: o.is_warranty,
         status: o.status,
         paymentStatus: o.payment_status,
@@ -121,7 +124,7 @@ export async function pageRepairOrders(p: ListParams) {
   const user = await requireRole(rolesFor("repairOrders.view"))
   const supabase = await createClient()
   const words = searchWords(p.q)
-  const columns = "id, ro_no, transaction_no, ro_date, customer_name, vehicle_label, is_warranty, status, payment_status, total_quotation"
+  const columns = "id, ro_no, transaction_no, ro_date, customer_name, vehicle_label, chassis_no, is_warranty, status, payment_status, total_quotation"
 
   const searched = <Q extends { ilike: (column: string, pattern: string) => Q }>(query: Q) => words.reduce((q, w) => q.ilike("search_text", w), query)
   const countOf = (status?: Workflow) => {
@@ -164,6 +167,7 @@ export async function pageRepairOrders(p: ListParams) {
       roDate: o.ro_date ?? "",
       customerName: o.customer_name ?? "—",
       vehicleLabel: o.vehicle_label,
+      chassisNo: o.chassis_no,
       isWarranty: o.is_warranty ?? false,
       status: o.status ?? "pending",
       paymentStatus: o.payment_status ?? "unpaid",
@@ -192,7 +196,7 @@ export type PaymentRow = { id: string; paidOn: string; amount: number; reference
 export type RepairOrderDetails = {
   id: string
   roNo: string
-  /** TRN-0001, …: given by the database; never changes. */
+  /** 2026-0001, …: given by the database; never changes. */
   transactionNo: string
   docNo: string | null
   roDate: string
@@ -201,6 +205,7 @@ export type RepairOrderDetails = {
   vehicleId: string | null
   vehicleLabel: string | null
   vehicleDetail: string | null
+  chassisNo: string | null
   reportedProblem: string | null
   scopeOfRepair: string | null
   isWarranty: boolean
@@ -274,6 +279,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
     vehicleId: o.vehicle_id,
     vehicleLabel: vehicleName(vehicle.data ?? undefined),
     vehicleDetail: vehicle.data ? [vehicle.data.unit_type, vehicle.data.make_model].filter(Boolean).join(" · ") || null : null,
+    chassisNo: vehicle.data?.chassis_no ?? null,
     reportedProblem: o.reported_problem,
     scopeOfRepair: o.scope_of_repair,
     isWarranty: o.is_warranty,
@@ -294,7 +300,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
 export type FormOptions = {
   customers: { id: string; name: string; isVip: boolean }[]
   /** `warrantyUntil` is the vehicle's last day under warranty (an ISO date), or null when none is set. */
-  vehicles: { id: string; customerId: string; label: string; detail: string | null; warrantyUntil: string | null }[]
+  vehicles: { id: string; customerId: string; label: string; detail: string | null; chassisNo: string | null; warrantyUntil: string | null }[]
 }
 
 /** The choices on the repair order form: customers and their vehicles. */
@@ -321,6 +327,7 @@ export async function getFormOptions(): Promise<FormOptions> {
       customerId: v.customer_id,
       label: vehicleName(v) ?? "Vehicle",
       detail: [v.unit_type, v.make_model].filter(Boolean).join(" · ") || null,
+      chassisNo: v.chassis_no,
       warrantyUntil: v.warranty_until,
     })),
   }

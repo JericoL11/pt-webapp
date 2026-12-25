@@ -3,7 +3,7 @@
 import { SectionCard } from "@/components/layout/section-card"
 import { CircleCheck, Wrench } from "lucide-react"
 import Link from "next/link"
-import { useActionState } from "react"
+import { useActionState, useState } from "react"
 import { FieldText } from "@/components/layout/field-text"
 import { useResultKey } from "@/components/layout/use-result-key"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
@@ -30,7 +30,11 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
     position: mechanic?.position ?? "",
     phone: mechanic?.phone ?? "",
     email: mechanic?.email ?? "",
+    dailyRate: mechanic?.dailyRate ?? "",
   }
+  // Kept in state: the dropdown reports an empty value when React resets the form after a refused save. The position is required and
+  // cannot be cleared by hand, so an empty report is ignored.
+  const [position, setPosition] = useState(v.position)
   const isActive = typed ? typed.isActive === "on" : (mechanic?.isActive ?? true)
 
   return (
@@ -45,7 +49,7 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
             <Field data-invalid={Boolean(errors?.position)}>
               <FieldLabel htmlFor="position">Position<span className="text-destructive"> *</span></FieldLabel>
               <SelectField
-                id="position" name="position" defaultValue={v.position} invalid={Boolean(errors?.position)}
+                id="position" name="position" value={position} onValueChange={(p) => { if (p) setPosition(p) }} invalid={Boolean(errors?.position)}
                 placeholder="Choose a position"
                 options={POSITION_VALUES.map((p) => ({ value: p, label: POSITION_LABELS[p], description: POSITION_HELP[p] }))}
               />
@@ -55,6 +59,10 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
             <FieldText
               name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={v.email}
               description="Optional. Each email can belong to one employee."
+            />
+            <FieldText
+              name="dailyRate" label="Daily rate (₱)" inputMode="decimal" errors={errors} defaultValue={v.dailyRate}
+              description="Optional. Pay for one day of work. Only Admin and Service Admin can see it."
             />
           </div>
         </FieldGroup>

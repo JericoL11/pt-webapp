@@ -76,7 +76,6 @@ export type EmployeeDetails = {
   phone: string
   email: string
   hireDate: string
-  dailyRate: string
   accountType: "user" | "system"
   isActive: boolean
   username: string | null
@@ -90,7 +89,7 @@ export async function getOfficeEmployee(id: string): Promise<EmployeeDetails | n
   const { data, error } = await supabase
     .from("employees")
     .select(
-      "id, employee_no, employee_type, field_position, first_name, last_name, job_title, phone, email, hire_date, daily_rate, is_active, account_type, profile:profiles!profiles_employee_id_fkey(username)"
+      "id, employee_no, employee_type, field_position, first_name, last_name, job_title, phone, email, hire_date, is_active, account_type, profile:profiles!profiles_employee_id_fkey(username)"
     )
     .eq("id", id)
     .eq("employee_type", "office")
@@ -109,7 +108,6 @@ export async function getOfficeEmployee(id: string): Promise<EmployeeDetails | n
     phone: data.phone ?? "",
     email: data.email ?? "",
     hireDate: data.hire_date ?? "",
-    dailyRate: data.daily_rate === null ? "" : String(data.daily_rate),
     isActive: data.is_active,
     accountType: data.account_type,
     username: profile?.username ?? null,

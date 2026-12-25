@@ -96,6 +96,11 @@ export function ExpenseForm({
                 id="category" name="category" value={category} onValueChange={(c) => { if (c) setCategory(c) }} placeholder="Choose the category" invalid={Boolean(errors?.category)}
                 options={EXPENSE_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
               />
+              {category === "overtime" ? (
+                <FieldDescription>
+                  Overtime already typed in the repair order as “Mechanic overtime” is counted there. Do not add it here too.
+                </FieldDescription>
+              ) : null}
               <FieldError errors={errors?.category?.map((message) => ({ message }))} />
             </Field>
             {isOther ? (

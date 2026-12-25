@@ -101,7 +101,14 @@ paths:
   (back office only, may be blank) writes, corrects or clears it on a completed expense. A reopened expense keeps it.
 - The History shows only "Service note was updated" / "Summary note was updated", never the text (the page shows it in Report summary; the
   Admin's Transaction logs keep the full text).
-- Hire date and daily rate are left to a later HR module: forms do not ask for them and update actions do not touch those columns.
+- **Daily rate** (`employees.daily_rate`, optional, mechanics and helpers): typed in the mechanic form, readable by Admin and Service Admin only. The
+  column cannot be selected by a login (column grant): read it with `field_daily_rates()`, never in a `select`. A new column on `employees` needs
+  its own `grant select (<column>)`. A Manager cannot read the log of employees, a Service Admin only that of field employees. It is not used in profit yet.
+- Hire date, attendance and payroll are left to a later HR module: forms do not ask for them and update actions do not touch the hire date.
+- **Transaction number** (`repair_orders.transaction_no`): `2026-0001`, the year the order is saved (Manila) and a count that restarts each year, given
+  by `assign_transaction_no()` from `repair_order_transaction_counters`; never typed, changed or reused.
+- **Overtime** has two places: `repair_orders.mechanic_overtime` and the expense category `overtime`. Profit subtracts both, so the same overtime must
+  be entered once only; both forms say so.
 - **Reports** (`/reports`, Excel) read the views `v_monthly_pnl`, `v_collectibles`, `v_mechanic_jobs`, `v_customer_revenue`,
   `v_warranty_summary`, which return nothing unless `is_back_office()`. They count completed repair orders only, by `ro_date`.
   `v_mechanic_jobs` comes from completed tasks of field employees on completed orders (the quotation is split equally between the people who

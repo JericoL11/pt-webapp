@@ -66,6 +66,7 @@ export function RepairOrderForm({
   const warrantyUntilOf = (id: string) => options.vehicles.find((x) => x.id === id)?.warrantyUntil ?? null
   const coveredOn = (id: string, date: string) => { const until = warrantyUntilOf(id); return Boolean(until && date && until >= date) }
   const warrantyUntil = warrantyUntilOf(vehicleId)
+  const vehicle = options.vehicles.find((x) => x.id === vehicleId)
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,42rem)_minmax(0,22rem)] lg:items-start">
@@ -99,11 +100,18 @@ export function RepairOrderForm({
                 id="vehicleId" name="vehicleId" value={vehicleId} onValueChange={(next) => { setVehicleId(next); setIsWarranty(coveredOn(next, roDate)) }} invalid={Boolean(errors?.vehicleId)}
                 placeholder={customerId ? "Choose the vehicle" : "Choose a customer first"} emptyLabel="No vehicle chosen" disabled={!customerId}
                 emptyText="No vehicle matches."
-                options={vehicles.map((x) => ({ value: x.id, label: x.label, description: x.detail ?? undefined }))}
+                options={vehicles.map((x) => ({ value: x.id, label: x.label, description: x.detail ?? undefined, keywords: x.chassisNo ?? undefined }))}
               />
               {customerId && vehicles.length === 0 ? (
                 <FieldDescription>
                   This customer has no vehicles yet. <Link href={`/customers/${customerId}?vehicle=new`} className="underline underline-offset-4">Add one on their page</Link>.
+                </FieldDescription>
+              ) : null}
+              {vehicle ? (
+                <FieldDescription>
+                  {vehicle.chassisNo ? <>Chassis number: <span className="font-mono text-xs">{vehicle.chassisNo}</span></> : (
+                    <>No chassis number yet. <Link href={`/customers/${customerId}?vehicle=${vehicle.id}`} className="underline underline-offset-4">Add it to the vehicle</Link>.</>
+                  )}
                 </FieldDescription>
               ) : null}
               <FieldError errors={errors?.vehicleId?.map((message) => ({ message }))} />
@@ -139,7 +147,7 @@ export function RepairOrderForm({
             <FieldText name="mobilization" label="Mobilization (₱)" inputMode="decimal" errors={errors} defaultValue={v.mobilization} />
             <FieldText name="miscellaneous" label="Miscellaneous (₱)" inputMode="decimal" errors={errors} defaultValue={v.miscellaneous} />
             {canSeeCosts ? (
-              <FieldText name="mechanicOvertime" label="Mechanic overtime (₱)" inputMode="decimal" errors={errors} defaultValue={v.mechanicOvertime} description="A cost to the shop. It is not added to the quotation." />
+              <FieldText name="mechanicOvertime" label="Mechanic overtime (₱)" inputMode="decimal" errors={errors} defaultValue={v.mechanicOvertime} description="A cost to the shop. It is not added to the quotation. Do not add the same overtime as an expense too." />
             ) : null}
           </div>
           <p className="text-sm text-muted-foreground">The total quotation is labor, mobilization and miscellaneous added together.</p>

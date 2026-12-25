@@ -102,8 +102,8 @@ Admin-only pages: `/admin/employees/new` (employee registration + login), `/admi
 in one list, Type filter), `/admin/users`, `/admin/login-requests` (active employees without a login, each with Add login).
 Every phone number must be a Philippine mobile of 11 digits starting with 09 (employees, mechanics and customers); an email can be any address in a valid format.
 A login can be added later from an employee's edit page. Mechanics and helpers get a Mechanic login only; the username is
-suggested from first name + number (e.g. `felix212`) and can be changed before saving. Forms no longer ask for hire date
-or daily rate.
+suggested from first name + number (e.g. `felix212`) and can be changed before saving. Forms do not ask for hire date.
+The mechanic form has an optional daily rate that only Admin and Service Admin can see; attendance and payroll are a later HR module.
 
 ## Logins and user settings
 - Sign in with a **username** + password. `profiles.username` is unique (case-insensitive) and cannot be changed.

@@ -108,5 +108,36 @@ select ok(
     order by id limit 1),
   'the edit lists the fields that changed');
 
+-- 5. The daily rate is for Admin and Service Admin only: the column, the reading function and the log
+select mc_tests.act_as('a3000000-0000-0000-0000-000000000003');
+select lives_ok(
+  $$ insert into public.employees (id, employee_type, employee_no, first_name, last_name, field_position, daily_rate)
+     values ('a5000000-0000-0000-0000-000000000002', 'field', '', 'Ray', 'Rate', 'mechanic', 650) $$,
+  'Service Admin can add a mechanic with a daily rate');
+select lives_ok(
+  $$ update public.employees set daily_rate = 700.50 where id = 'a5000000-0000-0000-0000-000000000002' $$, 'and change it');
+select throws_ok($$ update public.employees set daily_rate = -1 where id = 'a5000000-0000-0000-0000-000000000002' $$,
+  '23514', null, 'a negative rate is refused');
+select is((select daily_rate from public.field_daily_rates('a5000000-0000-0000-0000-000000000002')), 700.50, 'Service Admin reads the rate');
+select throws_ok($$ select daily_rate from public.employees $$, '42501', null, 'the column itself cannot be selected');
+select is((select count(*) from public.audit_logs where record_id = 'a5000000-0000-0000-0000-000000000002'), 2::bigint,
+  'Service Admin reads the log of a mechanic');
+select is((select count(*) from public.audit_logs where table_name = 'employees' and record_id = 'a4000000-0000-0000-0000-000000000004'), 0::bigint,
+  'but not the log of an office employee');
+select mc_tests.as_system();
+select mc_tests.act_as('a3000000-0000-0000-0000-000000000001');
+select is((select daily_rate from public.field_daily_rates('a5000000-0000-0000-0000-000000000002')), 700.50, 'Admin reads the rate');
+select mc_tests.as_system();
+select mc_tests.act_as('a3000000-0000-0000-0000-000000000002');
+select is_empty($$ select * from public.field_daily_rates() $$, 'Manager gets no rates');
+select throws_ok($$ select daily_rate from public.employees $$, '42501', null, 'Manager cannot select the column');
+select is((select count(*) from public.audit_logs where table_name = 'employees'), 0::bigint, 'Manager cannot read rates in the log');
+select is((select first_name from public.employees where id = 'a5000000-0000-0000-0000-000000000002'), 'Ray', 'Manager still reads the mechanic');
+select mc_tests.as_system();
+select mc_tests.act_as('a3000000-0000-0000-0000-000000000004');
+select is_empty($$ select * from public.field_daily_rates() $$, 'Staff get no rates');
+select throws_ok($$ select daily_rate from public.employees $$, '42501', null, 'Staff cannot select the column');
+select mc_tests.as_system();
+
 select * from finish();
 rollback;

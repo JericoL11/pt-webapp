@@ -45,7 +45,8 @@ insert into public.repair_orders (id, customer_id, vehicle_id, ro_no, doc_no, is
   ('c8000000-0000-0000-0000-000000000002', 'c7000000-0000-0000-0000-000000000001', null, 'LV-RO-2', null, false);
 insert into public.expenses (id, category, amount, description, repair_order_id, created_by) values
   ('ca000000-0000-0000-0000-000000000001', 'outsourced', 500, 'Listview welding', 'c8000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000001'),
-  ('ca000000-0000-0000-0000-000000000002', 'fuel', 300, 'Listview diesel', null, 'c5000000-0000-0000-0000-000000000002');
+  ('ca000000-0000-0000-0000-000000000002', 'fuel', 300, 'Listview diesel', null, 'c5000000-0000-0000-0000-000000000002'),
+  ('ca000000-0000-0000-0000-000000000003', 'overtime', 250, 'Listview late shift', 'c8000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000003');
 
 -- 1. Repair orders: one row per live order, with every searchable word in lower case
 select lv_tests.act_as('c5000000-0000-0000-0000-000000000001');
@@ -53,10 +54,12 @@ select is((select count(*)::int from public.v_repair_order_list where id in ('c8
   'Staff see both test orders in the list view');
 select is((select vehicle_label from public.v_repair_order_list where id = 'c8000000-0000-0000-0000-000000000001'), 'LVP 4821',
   'the vehicle label is the plate');
+select is((select chassis_no from public.v_repair_order_list where id = 'c8000000-0000-0000-0000-000000000001'), 'CHS-LV-77',
+  'the chassis number is shown, even when the unit has a plate');
 select is((select customer_name from public.v_repair_order_list where id = 'c8000000-0000-0000-0000-000000000001'), 'Listview Haulers',
   'the customer name is shown');
 select ok((select search_text from public.v_repair_order_list where id = 'c8000000-0000-0000-0000-000000000001')
-  like all (array['%lv-ro-1%', '%doc-lv-9%', '%trn-%', '%listview haulers%', '%lvp 4821%', '%chs-lv-77%', '%pending%', '%unpaid%', '%warranty%']),
+  like all (array['%lv-ro-1%', '%doc-lv-9%', to_char(now() at time zone 'Asia/Manila', '"%"YYYY"-%"'), '%listview haulers%', '%lvp 4821%', '%chs-lv-77%', '%pending%', '%unpaid%', '%warranty%']),
   'the search text holds the RO, transaction and document numbers, customer, plate, chassis, status, payment and warranty');
 select ok((select search_text from public.v_repair_order_list where id = 'c8000000-0000-0000-0000-000000000002') not like '%warranty%',
   'an order that is not under warranty does not match "warranty"');
@@ -80,6 +83,11 @@ select is((select ro_no || ' / ' || entered_by || ' / ' || category_label from p
 select ok((select search_text from public.v_expense_list where id = 'ca000000-0000-0000-0000-000000000002')
   like all (array['%listview diesel%', '%fuel%', '%overhead%', '%leo stafftwo%', '%pending%']),
   'the search text holds the description, category, "overhead", who entered it and the status');
+
+select is((select category_label from public.v_expense_list where id = 'ca000000-0000-0000-0000-000000000003'), 'Overtime',
+  'an overtime expense shows its category word');
+select ok((select search_text from public.v_expense_list where id = 'ca000000-0000-0000-0000-000000000003') like '%overtime%',
+  'and a search for overtime finds it');
 
 -- 4. Signed-out visitors cannot read either view
 select lv_tests.as_system();

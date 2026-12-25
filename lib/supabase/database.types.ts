@@ -809,6 +809,22 @@ export type Database = {
           },
         ]
       }
+      repair_order_transaction_counters: {
+        Row: {
+          last_no: number
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          last_no: number
+          year: number
+        }
+        Update: {
+          last_no?: number
+          year?: number
+        }
+        Relationships: []
+      }
       repair_orders: {
         Row: {
           created_at: string
@@ -1302,6 +1318,7 @@ export type Database = {
       }
       v_repair_order_list: {
         Row: {
+          chassis_no: string | null
           created_at: string | null
           customer_name: string | null
           id: string | null
@@ -1462,6 +1479,13 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["employee_type"] }
         Returns: boolean
       }
+      field_daily_rates: {
+        Args: { p_employee_id?: string }
+        Returns: {
+          daily_rate: number
+          employee_id: string
+        }[]
+      }
       finish_password_change: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1533,6 +1557,7 @@ export type Database = {
         | "transportation"
         | "tools"
         | "outsourced"
+        | "overtime"
         | "other"
       field_position: "mechanic" | "senior_mechanic" | "helper"
       password_reset_outcome:
@@ -1685,6 +1710,7 @@ export const Constants = {
         "transportation",
         "tools",
         "outsourced",
+        "overtime",
         "other",
       ],
       field_position: ["mechanic", "senior_mechanic", "helper"],

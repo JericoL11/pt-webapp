@@ -3,7 +3,7 @@ import { MONEY_PATTERN, optionalText, text } from "@/lib/zod-fields"
 
 const MAX_AMOUNT = 9_999_999_999.99
 
-export const EXPENSE_CATEGORIES = ["parts", "fuel", "meals", "transportation", "tools", "outsourced", "other"] as const
+export const EXPENSE_CATEGORIES = ["parts", "fuel", "meals", "transportation", "tools", "outsourced", "overtime", "other"] as const
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
 
 /** The words people see for each category. */
@@ -14,6 +14,7 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   transportation: "Transportation",
   tools: "Tools",
   outsourced: "Outsourced work",
+  overtime: "Overtime",
   other: "Other",
 }
 

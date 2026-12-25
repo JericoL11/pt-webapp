@@ -35,17 +35,12 @@ export async function listMechanics() {
     .limit(MAX_ROWS)
   if (error) throw new Error(`Could not load mechanics: ${error.message}`)
 
-  // Pay is read in a second query, and only for the roles that may see it.
-  const rates = new Map<string, number | null>()
+  // Pay is read separately, and only for the roles that may see it: the column itself cannot be selected by any login.
+  const rates = new Map<string, number>()
   if (canManage) {
-    const { data: pay, error: payError } = await supabase
-      .from("employees")
-      .select("id, daily_rate")
-      .eq("employee_type", "field")
-      .is("deleted_at", null)
-      .limit(MAX_ROWS)
+    const { data: pay, error: payError } = await supabase.rpc("field_daily_rates")
     if (payError) throw new Error(`Could not load mechanics: ${payError.message}`)
-    for (const row of pay) rates.set(row.id, row.daily_rate)
+    for (const row of pay) rates.set(row.employee_id, row.daily_rate)
   }
 
   const rows: MechanicRow[] = data.map((e) => ({
@@ -85,13 +80,16 @@ export async function getMechanic(id: string): Promise<MechanicDetails | null> {
 
   const { data, error } = await supabase
     .from("employees")
-    .select("id, employee_no, first_name, last_name, field_position, phone, email, hire_date, daily_rate, is_active, profile:profiles!profiles_employee_id_fkey(username)")
+    .select("id, employee_no, first_name, last_name, field_position, phone, email, hire_date, is_active, profile:profiles!profiles_employee_id_fkey(username)")
     .eq("id", id)
     .eq("employee_type", "field")
     .is("deleted_at", null)
     .maybeSingle()
   if (error) throw new Error(`Could not load the mechanic: ${error.message}`)
   if (!data) return null
+
+  const { data: pay, error: payError } = await supabase.rpc("field_daily_rates", { p_employee_id: id })
+  if (payError) throw new Error(`Could not load the mechanic: ${payError.message}`)
 
   return {
     id: data.id,
@@ -102,7 +100,7 @@ export async function getMechanic(id: string): Promise<MechanicDetails | null> {
     phone: data.phone ?? "",
     email: data.email ?? "",
     hireDate: data.hire_date ?? "",
-    dailyRate: data.daily_rate === null ? "" : String(data.daily_rate),
+    dailyRate: pay.length ? String(pay[0].daily_rate) : "",
     isActive: data.is_active,
     username: (Array.isArray(data.profile) ? data.profile[0] : data.profile)?.username ?? null,
   }

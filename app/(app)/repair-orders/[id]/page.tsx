@@ -121,6 +121,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
               <Detail label="Vehicle">
                 {order.vehicleLabel ? <><span className="font-mono text-xs">{order.vehicleLabel}</span>{order.vehicleDetail ? ` · ${order.vehicleDetail}` : ""}</> : null}
               </Detail>
+              <Detail label="Chassis number">{order.chassisNo ? <span className="font-mono text-xs">{order.chassisNo}</span> : null}</Detail>
               <Detail label="RO number">{order.roNo}</Detail>
               <Detail label="Transaction number"><span className="font-mono text-xs">{order.transactionNo}</span></Detail>
               <Detail label="Date">{formatDate(order.roDate)}</Detail>

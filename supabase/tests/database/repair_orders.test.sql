@@ -65,24 +65,40 @@ select lives_ok(
 select is((select ro_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'), 'TEST-RO-1A',
   'the corrected RO number is saved');
 
--- 5b. The transaction number is given by the database, unique, and can never be changed
-select matches((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'), '^TRN-\d{4,}$',
-  'a new order gets a TRN-#### transaction number');
-select isnt((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'),
-  (select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000002'),
-  'two orders get different transaction numbers');
-select ok(
-  (select substring(transaction_no from 5)::bigint from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000002')
-  > (select substring(transaction_no from 5)::bigint from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'),
-  'a later order gets a higher number');
+-- 5b. The transaction number is given by the database (year, then a count), unique, and can never be changed
+select matches((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'), '^\d{4}-\d{4,}$',
+  'a new order gets a transaction number like 2026-0001');
+select is((select split_part(transaction_no, '-', 1) from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'),
+  to_char(now() at time zone 'Asia/Manila', 'YYYY'), 'it starts with the current year in the Philippines');
+select is(
+  (select split_part(transaction_no, '-', 2)::int from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000002'),
+  (select split_part(transaction_no, '-', 2)::int + 1 from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000001'),
+  'the next order gets the next number (a refused one uses none up)');
 select lives_ok(
-  $$ insert into public.repair_orders (id, customer_id, ro_no, transaction_no) values ('b8000000-0000-0000-0000-000000000003', 'b7000000-0000-0000-0000-000000000001', 'TEST-RO-3', 'TRN-0001') $$,
+  $$ insert into public.repair_orders (id, customer_id, ro_no, transaction_no) values ('b8000000-0000-0000-0000-000000000003', 'b7000000-0000-0000-0000-000000000001', 'TEST-RO-3', '1999-0001') $$,
   'an insert that sends its own transaction number still saves');
-select isnt((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000003'), 'TRN-0001',
+select isnt((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000003'), '1999-0001',
   'but the database gives its own number instead');
 select throws_ok(
-  $$ update public.repair_orders set transaction_no = 'TRN-9999' where id = 'b8000000-0000-0000-0000-000000000001' $$,
+  $$ update public.repair_orders set transaction_no = '1999-9999' where id = 'b8000000-0000-0000-0000-000000000001' $$,
   null, null, 'the transaction number cannot be changed');
+select throws_ok($$ select * from public.repair_order_transaction_counters $$, '42501', null, 'nobody signed in can read the counters');
+select throws_ok($$ update public.repair_order_transaction_counters set last_no = 1 $$, '42501', null, 'or change them');
+
+-- The first order of a year is 0001, and a count above 9999 is not cut short. (Orders already in this database are moved out of
+-- the way first; everything here is rolled back.)
+select ro_tests.as_system();
+alter table public.repair_orders disable trigger user;
+update public.repair_orders set transaction_no = '1900' || substring(transaction_no from 5);
+alter table public.repair_orders enable trigger user;
+delete from public.repair_order_transaction_counters;
+insert into public.repair_orders (id, customer_id, ro_no) values ('b8000000-0000-0000-0000-000000000005', 'b7000000-0000-0000-0000-000000000001', 'TEST-RO-5');
+select is((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000005'),
+  to_char(now() at time zone 'Asia/Manila', 'YYYY') || '-0001', 'the first order of a year is number 0001');
+update public.repair_order_transaction_counters set last_no = 9999;
+insert into public.repair_orders (id, customer_id, ro_no) values ('b8000000-0000-0000-0000-000000000006', 'b7000000-0000-0000-0000-000000000001', 'TEST-RO-6');
+select is((select transaction_no from public.repair_orders where id = 'b8000000-0000-0000-0000-000000000006'),
+  to_char(now() at time zone 'Asia/Manila', 'YYYY') || '-10000', 'the count goes on after 9999');
 
 -- 6. Mechanics are set in one call, and Staff can take one off again
 select ro_tests.as_system();

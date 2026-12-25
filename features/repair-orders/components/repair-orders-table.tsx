@@ -34,7 +34,9 @@ export function RepairOrdersTable({ rows, showReport, paging }: { rows: RepairOr
       cell: (r) => (
         <>
           <div className="font-medium">{r.customerName}</div>
-          {r.vehicleLabel ? <div className="font-mono text-xs text-muted-foreground">{r.vehicleLabel}</div> : null}
+          {/* A unit without a plate is already called by its chassis number: do not show it twice. */}
+          {r.vehicleLabel && r.vehicleLabel !== r.chassisNo ? <div className="font-mono text-xs text-muted-foreground">{r.vehicleLabel}</div> : null}
+          {r.chassisNo ? <div className="text-xs text-muted-foreground">Chassis <span className="font-mono">{r.chassisNo}</span></div> : null}
         </>
       ),
     },
@@ -68,7 +70,7 @@ export function RepairOrdersTable({ rows, showReport, paging }: { rows: RepairOr
   ]
   return (
     <DataTableList
-      rows={rows} columns={columns} noun="repair orders" searchHint="RO or transaction no., customer, plate or status"
+      rows={rows} columns={columns} noun="repair orders" searchHint="RO or transaction no., customer, plate, chassis or status"
       cards={{ of: (r) => r.status, options: [{ value: "pending", label: "Pending" }, { value: "completed", label: "Completed" }, { value: "cancelled", label: "Cancelled" }] }} server={paging}
     />
   )
