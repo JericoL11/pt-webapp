@@ -16,7 +16,7 @@ const Pending = createContext(false)
  * see that something is happening. Fields left empty are not added to the address.
  *
  *   <ListFilters action="/mechanics" controls={<> inputs, <FilterSubmit>Search</FilterSubmit> </>}>
- *     table + LoadMore
+ *     the filtered table
  *   </ListFilters>
  */
 export function ListFilters({

@@ -52,6 +52,8 @@ export type TableCards<T> = {
 export type ServerPaging = ListParams & {
   /** The list's path, for the URLs of the next page, search or sort: "/repair-orders". */
   path: string
+  /** The page's own filters (a date range, say), kept in those URLs. */
+  extra?: Record<string, string | undefined>
   /** Rows that match the search and the chosen card. */
   total: number
   /** Rows per card value that match the search (not the card), so the cards add up to "All". */
@@ -114,7 +116,7 @@ export function DataTableList<T>({ rows, columns, noun, searchHint, emptyText, i
 
   const go = (next: Partial<ListParams>) => {
     if (!server) return
-    const href = listParamsHref(server.path, { ...server, ...next })
+    const href = listParamsHref(server.path, { ...server, ...next }, server.extra)
     startTransition(() => router.push(href, { scroll: false }))
   }
 

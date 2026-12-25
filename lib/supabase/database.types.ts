@@ -1298,6 +1298,26 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_audit_log_list: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"] | null
+          action_label: string | null
+          actor_name: string | null
+          actor_role: Database["public"]["Enums"]["app_role"] | null
+          changed_fields: string[] | null
+          created_at: string | null
+          id: number | null
+          module_label: string | null
+          new_data: Json | null
+          old_data: Json | null
+          record_id: string | null
+          record_label: string | null
+          remarks: string | null
+          search_text: string | null
+          table_name: string | null
+        }
+        Relationships: []
+      }
       v_expense_list: {
         Row: {
           amount: number | null

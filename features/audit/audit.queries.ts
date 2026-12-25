@@ -3,7 +3,8 @@ import { requireRole, requireUser } from "@/lib/dal/user"
 import { rolesFor } from "@/lib/dal/permissions"
 import { createClient } from "@/lib/supabase/server"
 import type { Json } from "@/lib/supabase/database.types"
-import { LIST_MAX_ROWS, LIST_PAGE_SIZE } from "@/lib/search-params"
+import { LIST_MAX_ROWS, type ListParams, listParams, searchWords } from "@/lib/search-params"
+import { ACTION_VALUES } from "./audit.labels"
 
 
 export type AuditAction = "create" | "update" | "delete" | "status_change"
@@ -71,47 +72,116 @@ async function withBrandNames(supabase: Awaited<ReturnType<typeof createClient>>
   return entries.map((e) => (e.tableName === "vehicles" ? { ...e, oldData: named(e.oldData), newData: named(e.newData) } : e))
 }
 
-export type AuditFilters = { table?: string; action?: AuditAction; limit?: number }
+const ACTIONS = [...ACTION_VALUES]
+/** Column ids of the table (`?sort=`) and the view column each one sorts by. */
+const SORT_COLUMNS = { when: "created_at", action: "action_label", module: "module_label", record: "record_label", who: "actor_name" } as const
 
-/** Admin's Transaction logs page: every change on every table, newest first. */
-export async function listAuditLogs(filters: AuditFilters) {
-  await requireRole(rolesFor("auditLogs.view"))
-  const supabase = await createClient()
+export const auditListParams = (sp: Record<string, string | string[] | undefined>) =>
+  listParams(sp, { cards: ACTIONS, sortable: Object.keys(SORT_COLUMNS) })
 
-  const limit = Math.min(Math.max(1, filters.limit ?? LIST_PAGE_SIZE), LIST_MAX_ROWS)
-  let query = supabase
-    .from("audit_logs")
-    .select(COLUMNS, { count: "exact" })
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .range(0, limit - 1)
-  if (filters.table) query = query.eq("table_name", filters.table)
-  if (filters.action) query = query.eq("action", filters.action)
+/** The module and date range of the page, on top of the table's own search, card, sort and page. Dates are Manila days. */
+export type AuditFilters = { table?: string; from?: string; to?: string }
 
-  // The action cards count the entries of the chosen table for each action, whatever action is chosen (see StatusCards). One cheap
-  // count per action: the log is append-only and can be long, so it is counted by the database, not read.
-  const ACTIONS: AuditAction[] = ["create", "update", "status_change", "delete"]
-  const counted = ACTIONS.map(async (a) => {
-    let q = supabase.from("audit_logs").select("id", { count: "exact", head: true }).eq("action", a)
-    if (filters.table) q = q.eq("table_name", filters.table)
-    const { count: n, error: countError } = await q
-    if (countError) throw new Error(`Could not load the transaction logs: ${countError.message}`)
-    return [a, n ?? 0] as const
-  })
-
-  const [{ data, error, count }, counts] = await Promise.all([query, Promise.all(counted)])
-  if (error) throw new Error(`Could not load the transaction logs: ${error.message}`)
-
-  return { entries: await withBrandNames(supabase, (data as Row[]).map(toEntry)), total: count ?? 0, counts: Object.fromEntries(counts) as Record<string, number> }
+export type AuditRow = {
+  id: number
+  at: string
+  action: AuditAction
+  moduleLabel: string
+  recordLabel: string | null
+  actorName: string | null
+  actorRole: string | null
+  /** What changed, in a few words. */
+  summary: string
 }
 
-/** Tables that appear in the log, for the filter. */
-export async function listAuditTables(): Promise<string[]> {
+const words = (field: string) => field.replace(/_id$/, "").replace(/_/g, " ")
+
+function summaryOf(action: AuditAction, changed: string[] | null, before: Json | null, after: Json | null) {
+  if (action === "status_change") {
+    const from = asObject(before)?.status
+    const to = asObject(after)?.status
+    return typeof from === "string" && typeof to === "string" ? `${from} → ${to}` : "Status"
+  }
+  if (action === "create") return "New record"
+  if (action === "delete") return "Removed"
+  const list = (changed ?? []).map(words).join(", ")
+  return list ? list.charAt(0).toUpperCase() + list.slice(1) : "—"
+}
+
+/** The start of a Manila day, or of the day after it. */
+const manila = (day: string, addDays = 0) => new Date(new Date(`${day}T00:00:00+08:00`).getTime() + addDays * 86_400_000).toISOString()
+
+/**
+ * One page of Admin's Transaction logs, newest first unless a column is sorted. Search, the action card, the module and the date
+ * range are applied in the database (`v_audit_log_list`). Also returns the matching total and the count per action for the cards.
+ */
+export async function pageAuditLogs(p: ListParams, f: AuditFilters) {
   await requireRole(rolesFor("auditLogs.view"))
   const supabase = await createClient()
-  const { data, error } = await supabase.from("audit_logs").select("table_name").limit(5000)
+  const found = searchWords(p.q)
+
+  type Filterable<Q> = { ilike: (c: string, v: string) => Q; eq: (c: string, v: string) => Q; gte: (c: string, v: string) => Q; lt: (c: string, v: string) => Q }
+  const filtered = <Q extends Filterable<Q>>(query: Q) => {
+    let q = found.reduce((acc, w) => acc.ilike("search_text", w), query)
+    if (f.table) q = q.eq("table_name", f.table)
+    if (f.from) q = q.gte("created_at", manila(f.from))
+    if (f.to) q = q.lt("created_at", manila(f.to, 1))
+    return q
+  }
+  const countOf = (action?: AuditAction) => {
+    const q = filtered(supabase.from("v_audit_log_list").select("id", { count: "exact", head: true }))
+    return action ? q.eq("action", action) : q
+  }
+
+  const [counted, all, ...perAction] = await Promise.all([
+    p.card ? countOf(p.card as AuditAction) : countOf(),
+    supabase.from("audit_logs").select("id", { count: "exact", head: true }),
+    ...ACTIONS.map((a) => countOf(a)),
+  ])
+  for (const r of [counted, all, ...perAction]) if (r.error) throw new Error(`Could not load the transaction logs: ${r.error.message}`)
+  const total = counted.count ?? 0
+  const page = Math.min(p.page, Math.max(1, Math.ceil(total / p.size)))
+
+  let query = filtered(
+    supabase.from("v_audit_log_list").select("id, created_at, action, module_label, record_label, actor_name, actor_role, changed_fields, old_data, new_data")
+  )
+  if (p.card) query = query.eq("action", p.card as AuditAction)
+  if (p.sort) query = query.order(SORT_COLUMNS[p.sort as keyof typeof SORT_COLUMNS], { ascending: !p.desc, nullsFirst: false })
+  const { data, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).range((page - 1) * p.size, page * p.size - 1)
   if (error) throw new Error(`Could not load the transaction logs: ${error.message}`)
-  return [...new Set(data.map((r) => r.table_name))].sort()
+
+  const rows: AuditRow[] = data.map((r) => ({
+    id: r.id ?? 0,
+    at: r.created_at ?? "",
+    action: r.action ?? "update",
+    moduleLabel: r.module_label ?? "",
+    recordLabel: r.record_label,
+    actorName: r.actor_name,
+    actorRole: r.actor_role,
+    summary: summaryOf(r.action ?? "update", r.changed_fields, r.old_data, r.new_data),
+  }))
+
+  return {
+    rows,
+    paging: {
+      ...p,
+      page,
+      path: "/admin/audit-logs",
+      extra: { table: f.table, from: f.from, to: f.to },
+      total,
+      counts: Object.fromEntries(ACTIONS.map((a, i) => [a, perAction[i].count ?? 0])),
+      any: (all.count ?? 0) > 0,
+    },
+  }
+}
+
+/** One entry with its old and new values, for the window. Null when it does not exist. */
+export async function getAuditEntry(id: number): Promise<AuditEntry | null> {
+  await requireRole(rolesFor("auditLogs.view"))
+  const supabase = await createClient()
+  const { data, error } = await supabase.from("audit_logs").select(COLUMNS).eq("id", id).maybeSingle()
+  if (error) throw new Error(`Could not load the transaction logs: ${error.message}`)
+  return data ? (await withBrandNames(supabase, [toEntry(data as Row)]))[0] : null
 }
 
 /**

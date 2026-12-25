@@ -9,17 +9,10 @@ export const LIST_PAGE_SIZE = 20
 /** Most rows a list will ever load; the lists read at most this many from the database. */
 export const LIST_MAX_ROWS = 500
 
-/** How many rows to show (?limit=40): at least one page, at most LIST_MAX_ROWS. */
-export function limitParam(value: string | string[] | undefined): number {
-  const n = Number(firstParam(value))
-  return Number.isInteger(n) ? Math.min(Math.max(n, LIST_PAGE_SIZE), LIST_MAX_ROWS) : LIST_PAGE_SIZE
-}
-
 /** Builds "/path?x=1&limit=40" from the active filters, leaving out empty values. */
-export function listHref(path: string, params: Record<string, string | undefined>, limit?: number) {
+export function listHref(path: string, params: Record<string, string | undefined>) {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) if (value) search.set(key, value)
-  if (limit && limit > LIST_PAGE_SIZE) search.set("limit", String(Math.min(limit, LIST_MAX_ROWS)))
   const query = search.toString()
   return query ? `${path}?${query}` : path
 }
@@ -61,8 +54,9 @@ export function listParams(sp: Record<string, string | string[] | undefined>, op
 }
 
 /** The URL of a server-paged list at the given place, leaving out the defaults: "/repair-orders?status=pending&page=2". */
-export function listParamsHref(path: string, p: ListParams) {
+export function listParamsHref(path: string, p: ListParams, extra?: Record<string, string | undefined>) {
   return listHref(path, {
+    ...extra,
     q: p.q.trim() || undefined,
     status: p.card || undefined,
     page: p.page > 1 ? String(p.page) : undefined,

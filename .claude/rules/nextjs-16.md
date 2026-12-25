@@ -95,5 +95,5 @@ This Next.js version differs from older training data. Before using an API you a
   Next keeps the old page on screen until the new one is ready, so skeletons alone do not show on navigation. Keep it the only
   spinner for navigation. `usePathname()` and `useSearchParams()` need their own `<Suspense>`; reset state on a path change while rendering, not in an
   effect (lint rule `set-state-in-effect`).
-- Browser lists read at most `LIST_MAX_ROWS` rows (500) and hand them all to the table. Transaction logs still uses `LoadMore`, which raises
-  `?limit=` by `LIST_PAGE_SIZE` as the person scrolls.
+- Browser lists read at most `LIST_MAX_ROWS` rows (500) and hand them all to the table. Lists that keep growing (Repair orders,
+  Expenses, Transaction logs) are paged on the server.

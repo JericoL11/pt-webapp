@@ -61,7 +61,6 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | Titled section of a form or details page (navy header band, icon, title, header actions as `variant="secondary"`). Use for every section. A table inside gets a muted header row; inside a window (`UrlDialog`, `Dialog`) it drops band and border and shows a plain title | `SectionCard` |
 | Every list page's table: TanStack Table (v8, MIT) drawn with shadcn `Table`, `Input`, `SelectField`, `DropdownMenu` and `Button`: a search box, sorting by column header, page numbers, rows per page and a Columns menu. Columns are `DataColumn`s: `id` (the column's name in `?sort=` for a server-paged list), `value` (sorted and searched), `cell` (React shown), `search` (extra words such as a status word, VIP, or a row's `keywords`), `numeric`, `className` (`hidden md:table-cell`), `sortable`/`hideable: false` for name and action columns. `cards` adds the status cards above it (see List page). Two ways of loading, same look: in the browser (default; `initialCard` from `?status=`, `initialSearch` from `?q=`) or on the server (`server`, see List page) | `DataTableList` (`components/layout/data-table.tsx`) |
 | Filters that are not a table search (Scheduler, Reports, Transaction logs; Search spinner, fading content, no page reload; never a plain `<form>`) | `ListFilters` + `FilterSubmit` |
-| Rows loading as you scroll via `?limit=` (Transaction logs only) | `LoadMore` + `limitParam`, `listHref` (`lib/search-params.ts`) |
 | Tabs in the URL (`?tab=history`) | `RecordTabs` |
 | History tab (`childLabels` tags child-table rows) | `RecordHistory` (`features/audit/record-history.tsx`) |
 | Window (modal) whose state is in the URL (`?edit=1`, `?vehicle=new`); closing shows the Loading pill | `UrlDialog` |
@@ -78,7 +77,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | The one grid every row of cards sits in: two columns on a phone, then equal columns at least 12rem wide with a 12px gap. Never a hand-written `grid` for cards | `StatGrid` | `components/layout/stat-grid.tsx` |
 | One headline number: navy label, large value, grey line under it; with `href` the whole tile is a link, `negative` turns the value red, `active` + `outline` give the colored fill and outline of a status card (Reports, the Dashboard, `StatusCards`) | `StatTile` | `components/layout/stat-tile.tsx` |
 | "▲ 12.4% from before" for a tile's hint line: arrow and sign carry the meaning, green good and red bad (`lowerIsBetter` for a cost); one line | `TrendChange` | `components/layout/trend-change.tsx` |
-| Status cards: one card per value with its count, plus "All", each with a light fill and outline in its status color. With `onSelect` the cards are buttons (list tables, through `DataTableList`'s `cards`); with `path`/`params` they are links (Transaction logs) | `StatusCards` | `components/layout/status-cards.tsx` |
+| Status cards: one card per value with its count, plus "All", each with a light fill and outline in its status color. With `onSelect` the cards are buttons (list tables, through `DataTableList`'s `cards`); with `path`/`params` they are links | `StatusCards` | `components/layout/status-cards.tsx` |
 | Chart for Reports and Dashboard (see Charts) | `ReportChart` |
 | Loading: pill, full-screen page | `PageLoading`, `LoadingPill`, `FullScreenLoading` (see Loading) |
 | Money, dates | `formatMoney`, `formatDate` (`lib/format.ts`) |
@@ -155,11 +154,15 @@ placeholder saying what it looks in), sorting by header, page numbers (20 a page
 - Windows opened from a row (`?report=`, `?employee=`) are plain links with `scroll={false}`; the table keeps its page and search behind them.
 - Empty: the table's own message ("No <things> yet." or `emptyText`; "No <things> match." after a search), never a blank table.
 
-**Card rows (Dashboard, Reports, Transaction logs):** every row of cards is a `StatGrid` of `StatTile`s: columns of at least 12rem (never
+**Transaction logs** is a server-paged table too (`pageAuditLogs`, `v_audit_log_list`): action cards, search, a module dropdown and a
+date range (`DateRangeField` with `unit="day"`) in `ListFilters`, and an eye icon that opens one entry's old and new values in a
+`UrlDialog` (`?entry=<id>`). A server-paged page with filters of its own passes them as `paging.extra` so the table's URLs keep them.
+
+**Card rows (Dashboard, Reports, list tables):** every row of cards is a `StatGrid` of `StatTile`s: columns of at least 12rem (never
 stretched to fill the line), a 112px minimum height, a 12px gap, the same padding and type (navy label, `text-2xl` number, grey hint). A new card
 row uses these two components, never its own grid, size or spacing. `StatusCards` (a card per status plus "All", a thin outline and light fill in the
-status color, tokens in its `TONES`, never a hex; add a new status there) is a link per card on Transaction logs (`?action=`) and a button per
-card above every list table (through `DataTableList`).
+status color, tokens in its `TONES`, never a hex; add a new status there) is a button per
+card above every list table (through `DataTableList`); the link form (`path`/`params`) is there for a page without a table.
 
 **Date range picker:** every date range is `DateRangeField` (`components/layout/date-range-field.tsx`), which wraps the `daterangepicker` npm package.
 - **Client only.** The package reads `document`, so it is loaded with a dynamic `import()` inside an effect and removed (`picker.remove()`) when the field goes away.
@@ -171,6 +174,7 @@ card above every list table (through `DataTableList`).
 - **Quick ranges live in the popup** (This month, Last 3 months, ...), not as a row of pills beside it. The page passes them as `presets`.
 - **Snap to the unit the report counts.** Reports use whole months, so the picker turns any chosen days into whole months before it posts them
   and shows "Oct 2026 – Dec 2026"; `min` and `max` bound it and the range is at most 36 months.
+- **Days or months.** Reports count months (the default); `unit="day"` posts ISO dates and may be empty ("All dates"), as on Transaction logs.
 - **It sends the form itself** when Apply is pressed (`form.requestSubmit()`), so a page with only a range has no Show button.
 - **Phone:** the package stacks the quick ranges above the calendars (under 564px); check it fits 390px with no sideways scroll.
 
@@ -203,7 +207,7 @@ clickable that takes time shows feedback at once, with **exactly one indicator p
 2. `LoadingPill`: changing page inside the app. `PageLoading` (in the layout) shows it from the click on any link that changes the address,
    including `?…`-only changes (`?payment=new`, `?tab=history`); links inside `data-no-page-loading` (Load more) are skipped. `PageSkeleton`
    shows the same pill while the data loads. Add no second spinner (none on the sidebar item, no top bar, none beside skeletons).
-3. Inline spinners for one control: submit `Button` with `Spinner` and disabled; `FilterSubmit` and faded content (`aria-busy`); `LoadMore` "Loading…".
+3. Inline spinners for one control: submit `Button` with `Spinner` and disabled; `FilterSubmit` and faded content (`aria-busy`).
    A browser list's search, sort and paging are instant (no request), so they show no indicator; a server-paged list fades its rows (`aria-busy`).
 
 **Role-aware UI:** hide with `can(role, permission)`, enforce with `requireRole(rolesFor(permission))` in the page, query and action; RLS

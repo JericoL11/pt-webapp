@@ -29,7 +29,7 @@ const HIDDEN_ON_CREATE = new Set([
   "expense_id", "storage_path", "mechanic_id",
 ])
 
-function Changes({ entry, hideFields }: { entry: AuditEntry; hideFields: Set<string> }) {
+function Changes({ entry, hideFields, expanded }: { entry: AuditEntry; hideFields: Set<string>; expanded?: boolean }) {
   if (entry.action === "update" || entry.action === "status_change") {
     const shown = entry.changedFields.filter((f) => !hideFields.has(f))
     // A field kept out of this list (it is shown elsewhere) still gets a line saying it changed, without its text.
@@ -55,7 +55,7 @@ function Changes({ entry, hideFields }: { entry: AuditEntry; hideFields: Set<str
   const fields = Object.entries(source).filter(([key, value]) => !HIDDEN_ON_CREATE.has(key) && !hideFields.has(key) && value !== null && value !== "")
   if (fields.length === 0) return null
   return (
-    <details className="mt-1 text-sm">
+    <details className="mt-1 text-sm" open={expanded}>
       <summary className="cursor-pointer text-muted-foreground">Show details</summary>
       <dl className="mt-1 grid grid-cols-[10rem_1fr] gap-x-3 gap-y-0.5">
         {fields.map(([key, value]) => (
@@ -74,9 +74,11 @@ function Changes({ entry, hideFields }: { entry: AuditEntry; hideFields: Set<str
  * History tab on details pages. Pass showRecord to name the table and record on each line.
  */
 export function ActivityTimeline({
-  entries, showRecord = false, tableLabels, hideFields,
+  entries, showRecord = false, tableLabels, hideFields, expanded,
 }: {
   entries: AuditEntry[]; showRecord?: boolean
+  /** Show the values of a created or deleted record at once (the window of one entry). */
+  expanded?: boolean
   /** Columns whose text is not repeated here because the page shows it elsewhere (a task's service note): the line says it changed, nothing more. */
   hideFields?: string[]
   /** Friendly names for child records in a History tab, e.g. { vehicles: "Vehicle" }: such a line gets a small tag. */
@@ -106,7 +108,7 @@ export function ActivityTimeline({
               </p>
               <p className="text-xs text-muted-foreground">{WHEN.format(new Date(entry.at))}</p>
               {entry.remarks ? <p className="mt-1 text-sm italic">“{entry.remarks}”</p> : null}
-              <Changes entry={entry} hideFields={hidden} />
+              <Changes entry={entry} hideFields={hidden} expanded={expanded} />
             </div>
           </li>
         )
