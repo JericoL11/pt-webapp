@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react"
 import {
-  BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, LineElement, PointElement, Tooltip,
+  BarController, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, LineController, LineElement, PointElement, Tooltip,
   type ChartData, type ChartOptions,
 } from "chart.js"
 import { Chart } from "react-chartjs-2"
@@ -10,7 +10,7 @@ import { formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 // Register only the parts used (tree-shaking), once for every chart in the app.
-ChartJS.register(BarElement, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend)
+ChartJS.register(BarController, LineController, BarElement, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend)
 
 /** The chart colors of the theme (`--chart-1` … `--chart-5`: navy, amber, blue, green, grey). Never a hex in a caller. */
 export type ChartColor = "chart-1" | "chart-2" | "chart-3" | "chart-4" | "chart-5"
