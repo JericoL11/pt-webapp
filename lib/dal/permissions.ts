@@ -31,6 +31,9 @@ export const PERMISSIONS = {
   "customers.delete": BACK_OFFICE, // soft delete
   "customers.vip": ["admin", "service_admin"],
 
+  // Vehicle brands: back office keeps the list; everyone who edits a vehicle chooses from it
+  "vehicleBrands.manage": BACK_OFFICE,
+
   // Repair orders and payments
   "repairOrders.view": ALL,
   "repairOrders.edit": ALL, // create and edit while pending

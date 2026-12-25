@@ -19,6 +19,7 @@ import { VehicleForm } from "@/features/customers/components/vehicle-form"
 import { VehiclesTable } from "@/features/customers/components/vehicles-table"
 import { VipSwitch } from "@/features/customers/components/vip-switch"
 import { getCustomer } from "@/features/customers/customers.queries"
+import { listBrandChoices } from "@/features/vehicle-brands/vehicle-brands.queries"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { firstParam, oneOf } from "@/lib/search-params"
@@ -53,6 +54,7 @@ async function CustomerContent({ params, searchParams }: PageProps<"/customers/[
   const vehicleParam = canEdit && tab !== "history" ? firstParam(sp.vehicle) : undefined
   const editingVehicle = vehicleParam && vehicleParam !== "new" ? customer.vehicles.find((v) => v.id === vehicleParam) : undefined
   const vehicleOpen = vehicleParam === "new" || Boolean(editingVehicle)
+  const brands = vehicleOpen ? await listBrandChoices() : []
 
   return (
     <>
@@ -120,7 +122,7 @@ async function CustomerContent({ params, searchParams }: PageProps<"/customers/[
             title={editingVehicle ? "Edit vehicle" : "Add vehicle"}
             description={`For ${customer.name}.`}
           >
-            {vehicleOpen ? <VehicleForm key={editingVehicle?.id ?? "new"} customerId={customer.id} vehicle={editingVehicle} cancelHref={base} /> : null}
+            {vehicleOpen ? <VehicleForm key={editingVehicle?.id ?? "new"} customerId={customer.id} vehicle={editingVehicle} brands={brands} cancelHref={base} /> : null}
           </UrlDialog>
         </>
       ) : null}

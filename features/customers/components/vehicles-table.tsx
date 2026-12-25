@@ -25,6 +25,7 @@ export function VehiclesTable({
         <TableHeader>
           <TableRow>
             <TableHead>Unit</TableHead>
+            <TableHead className="hidden sm:table-cell">Brand</TableHead>
             <TableHead>Plate</TableHead>
             <TableHead className="hidden md:table-cell">Chassis no.</TableHead>
             <TableHead className="hidden lg:table-cell">Serial no.</TableHead>
@@ -37,8 +38,10 @@ export function VehiclesTable({
             <TableRow key={v.id}>
               <TableCell>
                 <div className="font-medium">{v.unitType ?? "Unit"}</div>
+                {v.brand ? <div className="text-xs text-muted-foreground sm:hidden">{v.brand}</div> : null}
                 {v.makeModel ? <div className="text-xs text-muted-foreground">{v.makeModel}</div> : null}
               </TableCell>
+              <TableCell className="hidden sm:table-cell">{v.brand ?? "—"}</TableCell>
               <TableCell className="font-mono text-xs">{v.plateNo ?? "—"}</TableCell>
               <TableCell className="hidden font-mono text-xs md:table-cell">{v.chassisNo ?? "—"}</TableCell>
               <TableCell className="hidden font-mono text-xs lg:table-cell">{v.serialNo ?? "—"}</TableCell>

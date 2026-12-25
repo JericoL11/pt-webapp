@@ -160,3 +160,8 @@ clicking through the app as each role.
 ## Build steps (one commit each, named after the feature)
 0 Project setup · 1 Database schema · 2 Authentication (login, sign out, /settings) · 3 Employee registration · 4 Mechanics · 5 Customers and Fleet ·
 6 Repair Orders · 7 Expenses · 8 Scheduler · 9 Reports (with Excel export) · 10 Dashboard · 11 Excel data import
+
+## Vehicle brands
+
+Vehicles > Brands (`/vehicles/brands`, Admin, Manager and Service Admin) is the shop's list of truck and equipment brands. A vehicle chooses
+one (optional) and has its own Model field. Brands are switched off, never deleted; renaming one renames it on every vehicle.

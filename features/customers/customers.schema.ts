@@ -23,6 +23,7 @@ export const vehicleSchema = z
   .object({
     customerId: z.uuid(),
     unitType: optionalText(60),
+    brandId: z.union([z.literal(""), z.uuid()], { error: "Choose a brand from the list." }).transform((v) => v || null),
     makeModel: optionalText(120),
     plateNo: optionalText(30),
     chassisNo: optionalText(60),

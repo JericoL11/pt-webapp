@@ -9,6 +9,8 @@ import {
   type LucideIcon,
   ReceiptText,
   ShieldCheck,
+  Tag,
+  Truck,
   Users,
   UsersRound,
   Wallet,
@@ -53,6 +55,11 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Customers & fleet", href: "/customers", icon: Users, permission: "customers.view", ready: true },
       { title: "Mechanics", href: "/mechanics", icon: Wrench, permission: "mechanics.view", ready: true },
     ],
+  },
+  {
+    label: "Vehicles",
+    icon: Truck,
+    items: [{ title: "Brands", href: "/vehicles/brands", icon: Tag, permission: "vehicleBrands.manage", ready: true }],
   },
   {
     label: "Finance",

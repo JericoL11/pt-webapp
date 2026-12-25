@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server"
 import { customerSchema, vehicleLabel, vehicleSchema } from "./customers.schema"
 
 const CUSTOMER_FIELDS = ["name", "contactPerson", "phone", "email", "address"] as const
-const VEHICLE_FIELDS = ["unitType", "makeModel", "plateNo", "chassisNo", "serialNo", "warrantyUntil", "notes"] as const
+const VEHICLE_FIELDS = ["unitType", "brandId", "makeModel", "plateNo", "chassisNo", "serialNo", "warrantyUntil", "notes"] as const
 
 /** What the user typed, to refill the form after an error. */
 function typed(formData: FormData, keys: readonly string[]): Record<string, string> {
@@ -22,6 +22,9 @@ function typed(formData: FormData, keys: readonly string[]): Record<string, stri
 type DbError = { code?: string; message: string }
 
 function dbProblem(error: DbError, what: string, values: Record<string, string>): ActionResult<never> {
+  if (error.code === "23514" && error.message.includes("brand is switched off")) {
+    return { ok: false, error: "Check the fields below.", fieldErrors: { brandId: ["This brand is switched off. Choose another."] }, values }
+  }
   if (error.code === "42501") return { ok: false, error: "You are not allowed to do this.", values }
   console.error(`${what} save failed: ${error.code ?? "unknown"}.`)
   return { ok: false, error: `The ${what} could not be saved. Try again.`, values }
@@ -159,6 +162,7 @@ export async function createVehicle(_prev: ActionResult<Saved> | null, formData:
   const { error } = await supabase.from("vehicles").insert({
     customer_id: input.customerId,
     unit_type: input.unitType,
+    brand_id: input.brandId,
     make_model: input.makeModel,
     plate_no: input.plateNo,
     chassis_no: input.chassisNo,
@@ -189,6 +193,7 @@ export async function updateVehicle(_prev: ActionResult<Saved> | null, formData:
     .from("vehicles")
     .update({
       unit_type: input.unitType,
+      brand_id: input.brandId,
       make_model: input.makeModel,
       plate_no: input.plateNo,
       chassis_no: input.chassisNo,

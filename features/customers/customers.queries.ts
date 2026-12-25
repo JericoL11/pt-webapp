@@ -66,6 +66,8 @@ export async function listCustomers() {
 export type VehicleRow = {
   id: string
   unitType: string | null
+  brandId: string | null
+  brand: string | null
   makeModel: string | null
   plateNo: string | null
   chassisNo: string | null
@@ -101,7 +103,7 @@ export async function getCustomer(id: string): Promise<CustomerDetails | null> {
       .maybeSingle(),
     supabase
       .from("vehicles")
-      .select("id, unit_type, make_model, plate_no, chassis_no, serial_no, warranty_until, notes")
+      .select("id, unit_type, brand_id, vehicle_brands(name), make_model, plate_no, chassis_no, serial_no, warranty_until, notes")
       .eq("customer_id", id)
       .is("deleted_at", null)
       .order("created_at"),
@@ -126,6 +128,8 @@ export async function getCustomer(id: string): Promise<CustomerDetails | null> {
     vehicles: vehicles.data.map((v) => ({
       id: v.id,
       unitType: v.unit_type,
+      brandId: v.brand_id,
+      brand: v.vehicle_brands?.name ?? null,
       makeModel: v.make_model,
       plateNo: v.plate_no,
       chassisNo: v.chassis_no,
