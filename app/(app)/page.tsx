@@ -24,7 +24,7 @@ async function Greeting() {
   const actions = (
     <>
       {can(user.role, "repairOrders.edit") ? <Button asChild><Link href="/repair-orders/new"><Plus /> Add repair order</Link></Button> : null}
-      {can(user.role, "expenses.create") ? <Button asChild variant="outline"><Link href="/expenses/new"><Receipt /> Add expense</Link></Button> : null}
+      {can(user.role, "expenses.create") ? <Button asChild variant="outline"><Link href="/expenses?new=1"><Receipt /> Add expense</Link></Button> : null}
       {can(user.role, "scheduler.assign") ? <Button asChild variant="outline"><Link href={listHref("/scheduler", { task: "new", date: today })}><CalendarPlus /> Add task</Link></Button> : null}
     </>
   )

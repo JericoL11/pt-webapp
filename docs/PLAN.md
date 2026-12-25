@@ -30,7 +30,7 @@ Rules that span rows live in Postgres:
 | Route | Page |
 |---|---|
 | `/x` | List — the module's main page (search, filters, "Add" button) |
-| `/x/new` | Create form |
+| `/x?new=1` | Create window on the list (Repair orders and Scheduler use their own `/new` page) |
 | `/x/[id]/edit` | Update form — the same form component as create (Customers: edit in a modal on the details page instead) |
 | `/x/[id]` | Details — Customers and Repair Orders only. Tabs: **Details** (read-only + actions) and **History** |
 
@@ -98,7 +98,7 @@ Code: `components/layout/data-table.tsx` (`DataTableList`). Transaction logs kee
 | staff | Data entry, own schedule; no reports |
 | mechanic | Login of a mechanic or helper only: their own tasks (complete with a service note, correct the note). No repair orders, customers, payments or expenses; home is `/scheduler` |
 
-Admin-only pages: `/admin/employees/new` (employee registration + login), `/admin/employees` (office staff and mechanics
+Admin-only pages: `/admin/employees?new=1` (employee registration + login), `/admin/employees` (office staff and mechanics
 in one list, Type filter), `/admin/users`, `/admin/login-requests` (active employees without a login, each with Add login).
 Every phone number must be a Philippine mobile of 11 digits starting with 09 (employees, mechanics and customers); an email can be any address in a valid format.
 A login can be added later from an employee's edit page. Mechanics and helpers get a Mechanic login only; the username is

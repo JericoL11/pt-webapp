@@ -73,9 +73,9 @@ export type MechanicDetails = {
   username: string | null
 }
 
-/** One mechanic for the edit form. Null when it does not exist. */
+/** One mechanic for the details page and the edit form. Null when it does not exist. The daily rate is read only for those who manage mechanics. */
 export async function getMechanic(id: string): Promise<MechanicDetails | null> {
-  await requireRole(rolesFor("mechanics.manage"))
+  const user = await requireRole(rolesFor("mechanics.view"))
   const supabase = await createClient()
 
   const { data, error } = await supabase
@@ -88,7 +88,9 @@ export async function getMechanic(id: string): Promise<MechanicDetails | null> {
   if (error) throw new Error(`Could not load the mechanic: ${error.message}`)
   if (!data) return null
 
-  const { data: pay, error: payError } = await supabase.rpc("field_daily_rates", { p_employee_id: id })
+  const { data: pay, error: payError } = can(user.role, "mechanics.manage")
+    ? await supabase.rpc("field_daily_rates", { p_employee_id: id })
+    : { data: [], error: null }
   if (payError) throw new Error(`Could not load the mechanic: ${payError.message}`)
 
   return {

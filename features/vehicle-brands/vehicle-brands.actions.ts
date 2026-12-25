@@ -36,11 +36,11 @@ export async function createBrand(_prev: ActionResult<Saved> | null, formData: F
   if (!parsed.success) return invalid(parsed.error, values)
 
   const supabase = await createClient()
-  const { error } = await supabase.from("vehicle_brands").insert({ name: parsed.data.name })
+  const { data, error } = await supabase.from("vehicle_brands").insert({ name: parsed.data.name }).select("id").single()
   if (error) return dbProblem(error, values)
 
   revalidatePath("/vehicles/brands")
-  return { ok: true, data: { message: `${parsed.data.name} was added.`, next: "/vehicles/brands" } }
+  return { ok: true, data: { message: `${parsed.data.name} was added.`, next: `/vehicles/brands/${data.id}` } }
 }
 
 export async function updateBrand(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
@@ -64,5 +64,6 @@ export async function updateBrand(_prev: ActionResult<Saved> | null, formData: F
   if (!data?.length) return { ok: false, error: "Brand not found.", values }
 
   revalidatePath("/vehicles/brands")
-  return { ok: true, data: { message: `${input.name} was updated.`, next: "/vehicles/brands" } }
+  revalidatePath(`/vehicles/brands/${id.data}`)
+  return { ok: true, data: { message: `${input.name} was updated.`, next: `/vehicles/brands/${id.data}` } }
 }

@@ -190,7 +190,7 @@ export async function updateEmployee(
 
   revalidatePath("/admin/employees")
   revalidatePath("/admin/users")
-  return { ok: true, data: { message: `${input.firstName} ${input.lastName} was updated.`, next: "/admin/employees" } }
+  return { ok: true, data: { message: `${input.firstName} ${input.lastName} was updated.`, next: `/admin/employees/${id.data}` } }
 }
 
 /** Gives a registered employee (office, or a mechanic or helper) a login. Admin only; the temporary password is shown once. */

@@ -5,6 +5,7 @@ import { Pencil } from "lucide-react"
 import { type DataColumn, DataTableList } from "@/components/layout/data-table"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
+import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { Button } from "@/components/ui/button"
 import type { EmployeeRow } from "@/features/employees/employees.queries"
 import { ROLE_LABELS } from "@/lib/auth/roles"
@@ -12,13 +13,16 @@ import { ROLE_LABELS } from "@/lib/auth/roles"
 const loginDetail = (e: EmployeeRow) =>
   e.login ? `${ROLE_LABELS[e.login.role]}${!e.login.isActive ? " · switched off" : ""}${e.login.mustChangePassword ? " · temporary password" : ""}` : ""
 
+/** Mechanics and helpers have their own pages. */
+const detailsHref = (e: EmployeeRow) => (e.type === "field" ? `/mechanics/${e.id}` : `/admin/employees/${e.id}`)
+
 const columns: DataColumn<EmployeeRow>[] = [
   { title: "No.", value: (e) => e.employeeNo, cell: (e) => <span className="font-mono text-xs">{e.employeeNo}</span> },
   {
     title: "Name", value: (e) => e.fullName, search: (e) => `${e.phone ?? ""} ${e.accountType === "system" ? "System account" : ""}`, hideable: false,
     cell: (e) => (
       <span className="font-medium">
-        {e.fullName}
+        <Link href={detailsHref(e)} className="underline-offset-4 hover:underline">{e.fullName}</Link>
         {e.accountType === "system" ? <span className="block text-xs font-normal text-muted-foreground">System account</span> : null}
       </span>
     ),
@@ -38,13 +42,16 @@ const columns: DataColumn<EmployeeRow>[] = [
   },
   { title: "Status", value: (e) => (e.isActive ? "active" : "inactive"), cell: (e) => <StatusBadge status={e.isActive ? "active" : "inactive"} /> },
   {
-    title: "Edit", value: () => "", sortable: false, hideable: false, className: "w-12",
+    title: "Action", value: () => "", sortable: false, hideable: false, className: "w-20 text-right",
     cell: (e) => (
-      <IconTooltip label="Edit">
-        <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${e.fullName}`}>
-          <Link href={e.type === "field" ? `/mechanics/${e.id}/edit` : `/admin/employees/${e.id}/edit`}><Pencil /></Link>
-        </Button>
-      </IconTooltip>
+      <div className="flex items-center justify-end gap-1">
+        <ViewDetailsButton href={detailsHref(e)} name={e.fullName} />
+        <IconTooltip label="Edit">
+          <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${e.fullName}`}>
+            <Link href={`${detailsHref(e)}/edit`}><Pencil /></Link>
+          </Button>
+        </IconTooltip>
+      </div>
     ),
   },
 ]

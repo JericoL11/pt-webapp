@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { ClipboardCheck, Paperclip, Pencil, Receipt } from "lucide-react"
 import { z } from "zod"
+import { Detail } from "@/components/layout/detail"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
@@ -23,15 +24,6 @@ import { formatDate, formatMoney } from "@/lib/format"
 import { firstParam, oneOf } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Expense" }
-
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-sm font-semibold text-primary">{label}</dt>
-      <dd className="text-sm whitespace-pre-line">{children || "—"}</dd>
-    </div>
-  )
-}
 
 async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id]">) {
   const user = await requireRole(rolesFor("expenses.view"))

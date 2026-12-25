@@ -54,7 +54,7 @@ export async function createMechanic(_prev: ActionResult<Saved> | null, formData
   const input = parsed.data
 
   const supabase = await createClient()
-  const { error } = await supabase.from("employees").insert({
+  const { data, error } = await supabase.from("employees").insert({
     employee_type: "field",
     employee_no: "", // the database fills in the next MEC- number
     first_name: input.firstName,
@@ -63,11 +63,11 @@ export async function createMechanic(_prev: ActionResult<Saved> | null, formData
     phone: input.phone,
     email: input.email,
     daily_rate: input.dailyRate,
-  })
+  }).select("id").single()
   if (error) return dbProblem(error, values)
 
   revalidatePath("/mechanics")
-  return { ok: true, data: { message: `${input.firstName} ${input.lastName} was added.`, next: "/mechanics" } }
+  return { ok: true, data: { message: `${input.firstName} ${input.lastName} was added.`, next: `/mechanics/${data.id}` } }
 }
 
 export async function updateMechanic(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
@@ -102,8 +102,9 @@ export async function updateMechanic(_prev: ActionResult<Saved> | null, formData
   if (!input.isActive) await switchOffLogin(supabase, id.data)
 
   revalidatePath("/mechanics")
+  revalidatePath(`/mechanics/${id.data}`)
   revalidatePath("/admin/users")
-  return { ok: true, data: { message: `${input.firstName} ${input.lastName} was updated.`, next: "/mechanics" } }
+  return { ok: true, data: { message: `${input.firstName} ${input.lastName} was updated.`, next: `/mechanics/${id.data}` } }
 }
 
 /** Soft delete: the record stays (repair orders and the history still point at it) but disappears from the lists. */

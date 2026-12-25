@@ -17,7 +17,7 @@ import type { MechanicDetails } from "@/features/mechanics/mechanics.queries"
 import { POSITION_HELP, POSITION_LABELS, POSITION_VALUES } from "@/features/mechanics/mechanics.schema"
 
 /** One form for adding and editing a mechanic or helper. Pass `mechanic` to edit. */
-export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
+export function MechanicForm({ mechanic, cancelHref }: { mechanic?: MechanicDetails; cancelHref: string }) {
   const [state, action, pending] = useActionState(mechanic ? updateMechanic : createMechanic, null)
   useSuccessToast(state, (saved) => saved)
   const round = useResultKey(state)
@@ -89,7 +89,7 @@ export function MechanicForm({ mechanic }: { mechanic?: MechanicDetails }) {
           {pending ? <Spinner /> : null}
           {pending ? "Saving…" : mechanic ? "Save changes" : "Add mechanic"}
         </Button>
-        <Button asChild variant="outline"><Link href="/mechanics">Cancel</Link></Button>
+        <Button asChild variant="outline"><Link href={cancelHref}>Cancel</Link></Button>
       </div>
     </form>
   )

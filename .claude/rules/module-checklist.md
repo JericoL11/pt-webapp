@@ -14,8 +14,8 @@ Build every module the same way. Mechanics (build step 4) is the reference modul
    `safeParse`s input, returns `ActionResult`, revalidates the list path. Status changes call `rpc('transition_status', …)`.
 6. **Components** `features/<module>/components/` (follow `design-system.md`): `<module>-table.tsx` (a Client Component: its `DataColumn`s and `DataTableList`), `-form.tsx` (one form
    for create and edit), `-details.tsx` if it has a details page.
-7. **Pages** under `app/(app)/<module>/`: `page.tsx` (list: `PageHeader` and the table; the table's `cards` give the status cards), `new/page.tsx`, `[id]/edit/page.tsx`, and `[id]/page.tsx` with **Details ·
-   History** tabs where the module has a details page. Data inside `<Suspense>`.
+7. **Pages** under `app/(app)/<module>/`: `page.tsx` (list: `PageHeader`, the table and the create window `?new=1`; the table's `cards` give the status
+   cards), `[id]/page.tsx` details with **Details · History** tabs, and `[id]/edit/page.tsx`. Saving goes to the details page. Data inside `<Suspense>`.
 8. **Navigation**: add the item to the sidebar config with its icon, group and allowed roles.
 9. **Permissions**: add the module's entries to the `can()` map in `lib/dal/permissions.ts`.
 10. **Verify**: `npm run lint` and `npm run build` pass; click through as each role (Admin, Manager, Service Admin, Staff); confirm RLS blocks

@@ -20,10 +20,10 @@ async function EditContent({ params }: PageProps<"/admin/employees/[id]/edit">) 
   if (!employee) notFound()
   return (
     <>
-      <PageBreadcrumb items={[{ label: "Employees", href: "/admin/employees" }, { label: `${employee.firstName} ${employee.lastName}` }]} />
+      <PageBreadcrumb items={[{ label: "Employees", href: "/admin/employees" }, { label: `${employee.firstName} ${employee.lastName}`, href: `/admin/employees/${employee.id}` }, { label: "Edit" }]} />
       <PageHeader title={`${employee.firstName} ${employee.lastName}`} description="Edit the employee's details." />
       <div className="max-w-2xl space-y-6">
-        <EditEmployeeForm employee={employee} />
+        <EditEmployeeForm employee={employee} cancelHref={`/admin/employees/${employee.id}`} />
         <EmployeeLoginSection employee={{ ...employee, suggestedUsername: employee.username ? "" : await suggestedUsernameFor(employee.firstName, employee.employeeNo) }} />
       </div>
     </>

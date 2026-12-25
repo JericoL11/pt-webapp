@@ -44,3 +44,28 @@ export async function listBrandChoices(): Promise<BrandChoice[]> {
   if (error) throw new Error(`Could not load the brands: ${error.message}`)
   return data.map((b) => ({ id: b.id, name: b.name, isActive: b.is_active }))
 }
+
+export type BrandVehicle = { id: string; customerId: string; customerName: string; label: string; unitType: string | null; model: string | null }
+
+/** The vehicles that have this brand, for its details page. */
+export async function listBrandVehicles(brandId: string): Promise<BrandVehicle[]> {
+  await requireRole(rolesFor("vehicleBrands.manage"))
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("vehicles")
+    .select("id, customer_id, unit_type, make_model, plate_no, chassis_no, serial_no, customers!inner(name)")
+    .eq("brand_id", brandId)
+    .is("deleted_at", null)
+    .is("customers.deleted_at", null)
+    .order("created_at")
+    .limit(LIST_MAX_ROWS)
+  if (error) throw new Error(`Could not load the vehicles: ${error.message}`)
+  return data.map((v) => ({
+    id: v.id,
+    customerId: v.customer_id,
+    customerName: v.customers.name,
+    label: v.plate_no ?? v.chassis_no ?? v.serial_no ?? "—",
+    unitType: v.unit_type,
+    model: v.make_model,
+  }))
+}

@@ -3,7 +3,7 @@
 import { SectionCard } from "@/components/layout/section-card"
 import Link from "next/link"
 import { useActionState, useState } from "react"
-import { CircleCheck, KeyRound, UserPlus, UserRound } from "lucide-react"
+import { CircleCheck, Eye, KeyRound, UserPlus, UserRound } from "lucide-react"
 import { FieldText } from "@/components/layout/field-text"
 import { SelectField } from "@/components/layout/select-field"
 import { useResultKey } from "@/components/layout/use-result-key"
@@ -58,7 +58,12 @@ function EmployeeFields({ errors, values }: { errors: Errors; values: Values }) 
 
 function RegisterEmployeeFormInner({ onAnother, nextNumber }: { onAnother: () => void; nextNumber: number }) {
   const [state, action, pending] = useActionState(registerEmployee, null)
-  useSuccessToast(state, (done) => ({ message: `${done.fullName} was registered as ${done.employeeNo}.` }))
+  // With no password to hand over (and nothing that went wrong), go straight to the new employee. Otherwise the window stays: the
+  // temporary password is shown only once. The hook acts once per result, so coming back to this page does not redirect again.
+  useSuccessToast(state, (done) => ({
+    message: `${done.fullName} was registered as ${done.employeeNo}.`,
+    next: done.temporaryPassword || done.loginProblem ? undefined : `/admin/employees/${done.employeeId}`,
+  }))
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const values = state && !state.ok ? state.values : undefined
   const [createLogin, setCreateLogin] = useState(true)
@@ -84,8 +89,8 @@ function RegisterEmployeeFormInner({ onAnother, nextNumber }: { onAnother: () =>
           <TemporaryPasswordBox username={done.username} password={done.temporaryPassword} />
         ) : null}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={onAnother}><UserPlus /> Register another employee</Button>
-          <Button asChild variant="outline"><Link href="/admin/employees">Back to employees</Link></Button>
+          <Button asChild><Link href={`/admin/employees/${done.employeeId}`}><Eye /> View details</Link></Button>
+          <Button type="button" variant="outline" onClick={onAnother}><UserPlus /> Register another employee</Button>
         </div>
       </div>
     )
@@ -168,7 +173,7 @@ export function RegisterEmployeeForm({ nextNumber }: { nextNumber: number }) {
 
 /* ---------------------------------------------------------------------- edit */
 
-export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
+export function EditEmployeeForm({ employee, cancelHref }: { employee: EmployeeDetails; cancelHref: string }) {
   const [state, action, pending] = useActionState(updateEmployee, null)
   useSuccessToast(state, (saved) => saved)
   const round = useResultKey(state)
@@ -208,7 +213,7 @@ export function EditEmployeeForm({ employee }: { employee: EmployeeDetails }) {
           {pending ? <Spinner /> : null}
           {pending ? "Saving…" : "Save changes"}
         </Button>
-        <Button asChild variant="outline"><Link href="/admin/employees">Cancel</Link></Button>
+        <Button asChild variant="outline"><Link href={cancelHref}>Cancel</Link></Button>
       </div>
     </form>
   )

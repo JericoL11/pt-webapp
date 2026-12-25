@@ -4,17 +4,23 @@ import { Suspense } from "react"
 import { Plus } from "lucide-react"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
+import { UrlDialog } from "@/components/layout/url-dialog"
 import { Button } from "@/components/ui/button"
 import { CustomersTable } from "@/features/customers/components/customers-table"
 import { listCustomers } from "@/features/customers/customers.queries"
-import { rolesFor } from "@/lib/dal/permissions"
+import { can, rolesFor } from "@/lib/dal/permissions"
+import { CustomerForm } from "@/features/customers/components/customer-form"
 import { requireRole } from "@/lib/dal/user"
+import { firstParam } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Customers" }
 
-async function CustomersContent() {
-  await requireRole(rolesFor("customers.view"))
+async function CustomersContent({ searchParams }: PageProps<"/customers">) {
+  const user = await requireRole(rolesFor("customers.view"))
   const result = await listCustomers()
+
+  // The create window lives in the URL (?new=1).
+  const adding = result.canEdit && firstParam((await searchParams).new) === "1"
 
   return (
     <>
@@ -24,20 +30,23 @@ async function CustomersContent() {
         actions={
           result.canEdit ? (
             <Button asChild>
-              <Link href="/customers/new"><Plus /> Add customer</Link>
+              <Link href="/customers?new=1" scroll={false}><Plus /> Add customer</Link>
             </Button>
           ) : null
         }
       />
       <CustomersTable rows={result.rows} />
+      <UrlDialog open={adding} closeHref="/customers" title="Add customer" description="You can add their vehicles on the next page.">
+        {adding ? <CustomerForm canSetVip={can(user.role, "customers.vip")} cancelHref="/customers" /> : null}
+      </UrlDialog>
     </>
   )
 }
 
-export default function CustomersPage() {
+export default function CustomersPage(props: PageProps<"/customers">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <CustomersContent />
+      <CustomersContent {...props} />
     </Suspense>
   )
 }

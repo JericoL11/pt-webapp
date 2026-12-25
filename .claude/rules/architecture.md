@@ -11,8 +11,8 @@ app/
   (auth)/login/                 public pages
   (app)/                        signed-in pages (layout renders the sidebar)
     <module>/page.tsx           list (the module's main page)
-    <module>/new/page.tsx       create form
-    <module>/[id]/page.tsx      details: tabs Details | History (Customers, Repair orders)
+    <module>/new/page.tsx       create form (Repair orders only; others create in a window on the list, ?new=1)
+    <module>/[id]/page.tsx      details: tabs Details | History
     <module>/[id]/edit/page.tsx update form (same form component as create)
   forbidden.tsx                 shown by forbidden()
 features/<module>/

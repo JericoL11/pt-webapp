@@ -15,7 +15,7 @@ import { createBrand, updateBrand } from "@/features/vehicle-brands/vehicle-bran
 import type { BrandDetails } from "@/features/vehicle-brands/vehicle-brands.queries"
 
 /** One form for adding and editing a vehicle brand. Pass `brand` to edit. */
-export function BrandForm({ brand }: { brand?: BrandDetails }) {
+export function BrandForm({ brand, cancelHref }: { brand?: BrandDetails; cancelHref: string }) {
   const [state, action, pending] = useActionState(brand ? updateBrand : createBrand, null)
   useSuccessToast(state, (saved) => saved)
   const round = useResultKey(state)
@@ -54,7 +54,7 @@ export function BrandForm({ brand }: { brand?: BrandDetails }) {
           {pending ? <Spinner /> : null}
           {pending ? "Saving…" : brand ? "Save changes" : "Add brand"}
         </Button>
-        <Button asChild variant="outline"><Link href="/vehicles/brands">Cancel</Link></Button>
+        <Button asChild variant="outline"><Link href={cancelHref}>Cancel</Link></Button>
       </div>
     </form>
   )
