@@ -80,7 +80,7 @@ export function RepairOrderForm({
               description={order ? `Transaction ${order.transactionNo}.` : "From the paper repair order. The transaction number is given when you save."}
             />
             <DateField
-              name="roDate" label="Date" errors={errors} defaultValue={v.roDate} required
+              name="roDate" label="Service date" errors={errors} defaultValue={v.roDate} required
               onValueChange={(next) => { setRoDate(next); setIsWarranty(coveredOn(vehicleId, next)) }}
             />
             <Field data-invalid={Boolean(errors?.customerId)}>

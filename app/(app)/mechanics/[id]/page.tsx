@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { Pencil, Wrench } from "lucide-react"
 import { z } from "zod"
+import { CreatedAt } from "@/components/layout/created-at"
 import { Detail } from "@/components/layout/detail"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
@@ -18,7 +19,7 @@ import { getMechanic } from "@/features/mechanics/mechanics.queries"
 import { POSITION_LABELS } from "@/features/mechanics/mechanics.schema"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
-import { formatDate, formatMoney } from "@/lib/format"
+import { formatMoney } from "@/lib/format"
 import { oneOf } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Mechanic" }
@@ -72,7 +73,7 @@ async function MechanicContent({ params, searchParams }: PageProps<"/mechanics/[
             <Detail label="Position">{POSITION_LABELS[mechanic.position]}</Detail>
             <Detail label="Phone">{mechanic.phone}</Detail>
             <Detail label="Email">{mechanic.email}</Detail>
-            <Detail label="Hired">{mechanic.hireDate ? formatDate(mechanic.hireDate) : null}</Detail>
+            <Detail label="Created"><CreatedAt value={mechanic.createdAt} /></Detail>
             {canManage ? <Detail label="Daily rate">{mechanic.dailyRate ? formatMoney(Number(mechanic.dailyRate)) : null}</Detail> : null}
           </dl>
         </SectionCard>

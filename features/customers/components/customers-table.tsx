@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import { formatDate, manilaDay } from "@/lib/format"
+import { CreatedAt } from "@/components/layout/created-at"
 import { type DataColumn, DataTableList } from "@/components/layout/data-table"
 import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { VipBadge } from "@/components/layout/vip-badge"
@@ -18,6 +20,7 @@ const columns: DataColumn<CustomerRow>[] = [
   },
   { title: "Contact person", value: (c) => c.contactPerson, className: "hidden md:table-cell" },
   { title: "Phone", value: (c) => c.phone, className: "hidden md:table-cell" },
+  { title: "Created", value: (c) => c.createdAt, search: (c) => formatDate(manilaDay(c.createdAt)), cell: (c) => <CreatedAt value={c.createdAt} />, className: "hidden lg:table-cell" },
   { title: "Vehicles", value: (c) => c.vehicleCount, numeric: true },
   {
     title: "Action", value: () => "", sortable: false, hideable: false, className: "w-20 text-right",

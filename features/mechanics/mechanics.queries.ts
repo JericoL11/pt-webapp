@@ -15,6 +15,8 @@ export type MechanicRow = {
   position: FieldPosition
   phone: string | null
   hireDate: string | null
+  /** When the record was added (a database timestamp). */
+  createdAt: string
   isActive: boolean
   /** Only filled for roles that manage mechanics; null for everyone else (never sent to their browser). */
   dailyRate: number | null
@@ -28,7 +30,7 @@ export async function listMechanics() {
 
   const { data, error } = await supabase
     .from("employees")
-    .select("id, employee_no, first_name, last_name, field_position, phone, hire_date, is_active")
+    .select("id, employee_no, first_name, last_name, field_position, phone, hire_date, is_active, created_at")
     .eq("employee_type", "field")
     .is("deleted_at", null)
     .order("employee_no")
@@ -51,6 +53,7 @@ export async function listMechanics() {
     position: e.field_position as FieldPosition,
     phone: e.phone,
     hireDate: e.hire_date,
+    createdAt: e.created_at,
     isActive: e.is_active,
     dailyRate: rates.get(e.id) ?? null,
   }))
@@ -67,6 +70,8 @@ export type MechanicDetails = {
   phone: string
   email: string
   hireDate: string
+  /** When the record was added (a database timestamp). */
+  createdAt: string
   dailyRate: string
   isActive: boolean
   /** The login name, when the mechanic has one. Only Admin can read it. */
@@ -80,7 +85,7 @@ export async function getMechanic(id: string): Promise<MechanicDetails | null> {
 
   const { data, error } = await supabase
     .from("employees")
-    .select("id, employee_no, first_name, last_name, field_position, phone, email, hire_date, is_active, profile:profiles!profiles_employee_id_fkey(username)")
+    .select("id, employee_no, first_name, last_name, field_position, phone, email, hire_date, is_active, created_at, profile:profiles!profiles_employee_id_fkey(username)")
     .eq("id", id)
     .eq("employee_type", "field")
     .is("deleted_at", null)
@@ -102,6 +107,7 @@ export async function getMechanic(id: string): Promise<MechanicDetails | null> {
     phone: data.phone ?? "",
     email: data.email ?? "",
     hireDate: data.hire_date ?? "",
+    createdAt: data.created_at,
     dailyRate: pay.length ? String(pay[0].daily_rate) : "",
     isActive: data.is_active,
     username: (Array.isArray(data.profile) ? data.profile[0] : data.profile)?.username ?? null,

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { ClipboardCheck, Paperclip, Pencil, Receipt } from "lucide-react"
 import { z } from "zod"
+import { CreatedAt } from "@/components/layout/created-at"
 import { Detail } from "@/components/layout/detail"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
@@ -117,6 +118,7 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
                 </Detail>
               ) : null}
               <Detail label="Description">{expense.description}</Detail>
+              <Detail label="Created"><CreatedAt value={expense.createdAt} /></Detail>
               <Detail label="Entered by">{expense.enteredBy}</Detail>
             </dl>
           </SectionCard>

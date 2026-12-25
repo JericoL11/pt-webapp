@@ -19,6 +19,8 @@ export type EmployeeRow = {
   jobTitle: string | null
   phone: string | null
   email: string | null
+  /** When the record was added (a database timestamp). */
+  createdAt: string
   isActive: boolean
   accountType: "user" | "system"
   login: { username: string; role: AppRole; isActive: boolean; mustChangePassword: boolean } | null
@@ -38,7 +40,7 @@ export async function listEmployees() {
   const { data, error } = await supabase
     .from("employees")
     .select(
-      "id, employee_no, employee_type, field_position, first_name, last_name, job_title, phone, email, is_active, account_type, profile:profiles!profiles_employee_id_fkey(username, role, is_active, must_change_password)"
+      "id, employee_no, employee_type, field_position, first_name, last_name, job_title, phone, email, is_active, account_type, created_at, profile:profiles!profiles_employee_id_fkey(username, role, is_active, must_change_password)"
     )
     .is("deleted_at", null)
     .order("employee_type", { ascending: false })
@@ -56,6 +58,7 @@ export async function listEmployees() {
       jobTitle: e.employee_type === "field" && e.field_position ? POSITION_LABELS[e.field_position as FieldPosition] : e.job_title,
       phone: e.phone,
       email: e.email,
+      createdAt: e.created_at,
       isActive: e.is_active,
       accountType: e.account_type,
       login: profile
@@ -76,6 +79,8 @@ export type EmployeeDetails = {
   phone: string
   email: string
   hireDate: string
+  /** When the record was added (a database timestamp). */
+  createdAt: string
   accountType: "user" | "system"
   isActive: boolean
   username: string | null
@@ -89,7 +94,7 @@ export async function getOfficeEmployee(id: string): Promise<EmployeeDetails | n
   const { data, error } = await supabase
     .from("employees")
     .select(
-      "id, employee_no, employee_type, field_position, first_name, last_name, job_title, phone, email, hire_date, is_active, account_type, profile:profiles!profiles_employee_id_fkey(username)"
+      "id, employee_no, employee_type, field_position, first_name, last_name, job_title, phone, email, hire_date, is_active, account_type, created_at, profile:profiles!profiles_employee_id_fkey(username)"
     )
     .eq("id", id)
     .eq("employee_type", "office")
@@ -108,6 +113,7 @@ export async function getOfficeEmployee(id: string): Promise<EmployeeDetails | n
     phone: data.phone ?? "",
     email: data.email ?? "",
     hireDate: data.hire_date ?? "",
+    createdAt: data.created_at,
     isActive: data.is_active,
     accountType: data.account_type,
     username: profile?.username ?? null,

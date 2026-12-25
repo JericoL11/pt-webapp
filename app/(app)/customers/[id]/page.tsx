@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { Contact, Pencil, Plus, Truck } from "lucide-react"
 import { z } from "zod"
+import { CreatedAt } from "@/components/layout/created-at"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
@@ -92,6 +93,7 @@ async function CustomerContent({ params, searchParams }: PageProps<"/customers/[
               <Detail label="Phone">{customer.phone}</Detail>
               <Detail label="Email">{customer.email}</Detail>
               <Detail label="Address">{customer.address}</Detail>
+              <Detail label="Created"><CreatedAt value={customer.createdAt} /></Detail>
             </dl>
           </SectionCard>
 

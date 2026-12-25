@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { Banknote, ClipboardList, HandCoins, Pencil, Plus } from "lucide-react"
 import { z } from "zod"
+import { CreatedAt } from "@/components/layout/created-at"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
@@ -124,7 +125,8 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
               <Detail label="Chassis number">{order.chassisNo ? <span className="font-mono text-xs">{order.chassisNo}</span> : null}</Detail>
               <Detail label="RO number">{order.roNo}</Detail>
               <Detail label="Transaction number"><span className="font-mono text-xs">{order.transactionNo}</span></Detail>
-              <Detail label="Date">{formatDate(order.roDate)}</Detail>
+              <Detail label="Service date">{formatDate(order.roDate)}</Detail>
+              <Detail label="Created"><CreatedAt value={order.createdAt} /></Detail>
               <Detail label="Document number">{order.docNo}</Detail>
               <Detail label="Reported problem">{order.reportedProblem}</Detail>
               <Detail label="Scope of repair">{order.scopeOfRepair}</Detail>

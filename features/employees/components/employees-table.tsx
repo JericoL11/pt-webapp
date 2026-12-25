@@ -2,6 +2,8 @@
 
 import Link from "next/link"
 import { Pencil } from "lucide-react"
+import { formatDate, manilaDay } from "@/lib/format"
+import { CreatedAt } from "@/components/layout/created-at"
 import { type DataColumn, DataTableList } from "@/components/layout/data-table"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
@@ -40,6 +42,7 @@ const columns: DataColumn<EmployeeRow>[] = [
         </div>
       ) : <span className="text-muted-foreground">No login</span>,
   },
+  { title: "Created", value: (e) => e.createdAt, search: (e) => formatDate(manilaDay(e.createdAt)), cell: (e) => <CreatedAt value={e.createdAt} />, className: "hidden lg:table-cell" },
   { title: "Status", value: (e) => (e.isActive ? "active" : "inactive"), cell: (e) => <StatusBadge status={e.isActive ? "active" : "inactive"} /> },
   {
     title: "Action", value: () => "", sortable: false, hideable: false, className: "w-20 text-right",

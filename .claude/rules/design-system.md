@@ -49,6 +49,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 |---|---|
 | Page title row + actions | `PageHeader` |
 | Label and value on a details page | `Detail` |
+| When a record was added: date with the 12-hour time in small text, as a "Created" column and Detail | `CreatedAt` (`formatTime`, `manilaDay`) |
 | Path above the title on create/edit/details pages (last item navy semibold; none on list pages) | `PageBreadcrumb` |
 | Loading shape inside `<Suspense>` | `PageSkeleton` |
 | Dropdown (never a native `<select>`) | `SelectField` |

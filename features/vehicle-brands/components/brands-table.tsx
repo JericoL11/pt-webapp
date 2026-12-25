@@ -2,6 +2,8 @@
 
 import Link from "next/link"
 import { Pencil } from "lucide-react"
+import { formatDate, manilaDay } from "@/lib/format"
+import { CreatedAt } from "@/components/layout/created-at"
 import { type DataColumn, DataTableList } from "@/components/layout/data-table"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
@@ -14,6 +16,7 @@ export function BrandsTable({ rows, canManage }: { rows: BrandRow[]; canManage: 
   const columns: DataColumn<BrandRow>[] = [
     { title: "Brand", value: (b) => b.name, cell: (b) => <Link href={`/vehicles/brands/${b.id}`} className="font-medium underline-offset-4 hover:underline">{b.name}</Link>, hideable: false },
     { title: "Vehicles", value: (b) => b.vehicles, numeric: true },
+    { title: "Created", value: (b) => b.createdAt, search: (b) => formatDate(manilaDay(b.createdAt)), cell: (b) => <CreatedAt value={b.createdAt} />, className: "hidden lg:table-cell" },
     { title: "Status", value: (b) => (b.isActive ? "active" : "inactive"), cell: (b) => <StatusBadge status={b.isActive ? "active" : "inactive"} /> },
     ...(canManage
       ? [{

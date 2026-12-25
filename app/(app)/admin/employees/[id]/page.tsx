@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { Pencil, UserRound } from "lucide-react"
 import { z } from "zod"
+import { CreatedAt } from "@/components/layout/created-at"
 import { Detail } from "@/components/layout/detail"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
@@ -16,7 +17,6 @@ import { RecordHistory } from "@/features/audit/record-history"
 import { getOfficeEmployee } from "@/features/employees/employees.queries"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
-import { formatDate } from "@/lib/format"
 import { oneOf } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Employee" }
@@ -60,7 +60,7 @@ async function EmployeeContent({ params, searchParams }: PageProps<"/admin/emplo
             <Detail label="Type">{employee.accountType === "system" ? "System account" : "Employee"}</Detail>
             <Detail label="Phone">{employee.phone}</Detail>
             <Detail label="Email">{employee.email}</Detail>
-            <Detail label="Hired">{employee.hireDate ? formatDate(employee.hireDate) : null}</Detail>
+            <Detail label="Created"><CreatedAt value={employee.createdAt} /></Detail>
             <Detail label="Login">{employee.username ?? "No login"}</Detail>
           </dl>
         </SectionCard>

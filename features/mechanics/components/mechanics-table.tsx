@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { Pencil } from "lucide-react"
+import { CreatedAt } from "@/components/layout/created-at"
 import { type DataColumn, DataTableList } from "@/components/layout/data-table"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
@@ -9,7 +10,7 @@ import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { Button } from "@/components/ui/button"
 import type { MechanicRow } from "@/features/mechanics/mechanics.queries"
 import { POSITION_LABELS } from "@/features/mechanics/mechanics.schema"
-import { formatDate, formatMoney } from "@/lib/format"
+import { formatDate, formatMoney, manilaDay } from "@/lib/format"
 
 /** The Mechanics list. Pay and the edit icon only appear for roles that manage mechanics (pay is not even sent to anyone else). */
 export function MechanicsTable({ rows, canManage }: { rows: MechanicRow[]; canManage: boolean }) {
@@ -19,6 +20,7 @@ export function MechanicsTable({ rows, canManage }: { rows: MechanicRow[]; canMa
     { title: "Position", value: (m) => POSITION_LABELS[m.position] },
     { title: "Phone", value: (m) => m.phone, className: "hidden md:table-cell" },
     { title: "Hired", value: (m) => m.hireDate, cell: (m) => formatDate(m.hireDate), className: "hidden lg:table-cell" },
+    { title: "Created", value: (m) => m.createdAt, search: (m) => formatDate(manilaDay(m.createdAt)), cell: (m) => <CreatedAt value={m.createdAt} />, className: "hidden lg:table-cell" },
     ...(canManage
       ? [{ title: "Daily rate", value: (m: MechanicRow) => m.dailyRate, cell: (m: MechanicRow) => formatMoney(m.dailyRate), numeric: true, className: "hidden md:table-cell" }]
       : []),

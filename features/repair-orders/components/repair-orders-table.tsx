@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { ClipboardCheck } from "lucide-react"
+import { CreatedAt } from "@/components/layout/created-at"
 import { type DataColumn, DataTableList, type ServerPaging } from "@/components/layout/data-table"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
@@ -28,7 +29,7 @@ export function RepairOrdersTable({ rows, showReport, paging }: { rows: RepairOr
     {
       id: "roNo", title: "RO No.", value: (r) => r.roNo, cell: (r) => <span className="font-mono text-xs">{r.roNo}</span>,
     },
-    { id: "date", title: "Date", value: (r) => r.roDate, cell: (r) => formatDate(r.roDate), className: "hidden md:table-cell" },
+    { id: "date", title: "Service date", value: (r) => r.roDate, cell: (r) => formatDate(r.roDate), className: "hidden md:table-cell" },
     {
       id: "customer", title: "Customer", value: (r) => r.customerName,
       cell: (r) => (
@@ -50,6 +51,7 @@ export function RepairOrdersTable({ rows, showReport, paging }: { rows: RepairOr
         </div>
       ),
     },
+    { id: "created", title: "Created", value: (r) => r.createdAt, cell: (r) => <CreatedAt value={r.createdAt} />, className: "hidden lg:table-cell" },
     { id: "payment", title: "Payment", value: (r) => r.paymentStatus, cell: (r) => <StatusBadge status={r.paymentStatus} />, className: "hidden md:table-cell" },
     { id: "total", title: "Total", value: (r) => r.totalQuotation, cell: (r) => formatMoney(r.totalQuotation), numeric: true, className: "hidden md:table-cell" },
     {

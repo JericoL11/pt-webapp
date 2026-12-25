@@ -16,6 +16,8 @@ const SIGNED_URL_SECONDS = 60 * 60
 export type ExpenseRow = {
   id: string
   expenseDate: string
+  /** When the record was added (a database timestamp). */
+  createdAt: string
   category: ExpenseCategory
   description: string | null
   amount: number
@@ -36,7 +38,7 @@ export async function listExpenses(filters: ExpenseFilters) {
 
   let query = supabase
     .from("expenses")
-    .select("id, expense_date, category, description, amount, status, repair_order_id, created_by")
+    .select("id, expense_date, category, description, amount, status, repair_order_id, created_by, created_at")
     .is("deleted_at", null)
     .order("expense_date", { ascending: false })
     .order("created_at", { ascending: false })
@@ -62,6 +64,7 @@ export async function listExpenses(filters: ExpenseFilters) {
     row: {
       id: e.id,
       expenseDate: e.expense_date,
+      createdAt: e.created_at,
       category: e.category,
       description: e.description,
       amount: e.amount,
@@ -95,7 +98,7 @@ export async function listExpenses(filters: ExpenseFilters) {
 const STATUSES = ["pending", "completed", "cancelled"] as const satisfies readonly Workflow[]
 
 /** The list's sortable columns: the id in the URL (`?sort=`) and the column of `v_expense_list` it sorts by. */
-const SORT_COLUMNS = { date: "expense_date", expense: "category_label", repairOrder: "ro_no", enteredBy: "entered_by", status: "status", amount: "amount" } as const
+const SORT_COLUMNS = { date: "expense_date", expense: "category_label", repairOrder: "ro_no", enteredBy: "entered_by", status: "status", amount: "amount", created: "created_at" } as const
 
 /** Reads the Expenses list's place from the page's search params. */
 export const expenseListParams = (sp: Record<string, string | string[] | undefined>) =>
@@ -128,7 +131,7 @@ export async function pageExpenses(p: ListParams) {
   const total = counted.count ?? 0
   const page = Math.min(p.page, Math.max(1, Math.ceil(total / p.size)))
 
-  let query = searched(supabase.from("v_expense_list").select("id, expense_date, category, description, amount, status, repair_order_id, ro_no, entered_by"))
+  let query = searched(supabase.from("v_expense_list").select("id, expense_date, category, description, amount, status, repair_order_id, ro_no, entered_by, created_at"))
   if (p.card) query = query.eq("status", p.card as Workflow)
   if (sort) query = query.order(SORT_COLUMNS[sort as keyof typeof SORT_COLUMNS], { ascending: !p.desc, nullsFirst: false })
   const expenses = await query.order("expense_date", { ascending: false }).order("created_at", { ascending: false }).range((page - 1) * p.size, page * p.size - 1)
@@ -138,6 +141,7 @@ export async function pageExpenses(p: ListParams) {
     (e): ExpenseRow => ({
       id: e.id ?? "",
       expenseDate: e.expense_date ?? "",
+      createdAt: e.created_at ?? "",
       category: e.category ?? "other",
       description: e.description,
       amount: e.amount ?? 0,
@@ -179,6 +183,8 @@ export type ExpenseDetails = {
   /** The status of the repair order it belongs to (null for overhead): a finished order locks its expenses, so they cannot be reopened. */
   roStatus: Workflow | null
   expenseDate: string
+  /** When the record was added (a database timestamp). */
+  createdAt: string
   category: ExpenseCategory
   description: string | null
   amount: number
@@ -204,7 +210,7 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
 
   const { data: e, error } = await supabase
     .from("expenses")
-    .select("id, expense_date, category, description, amount, status, summary_note, repair_order_id, created_by, mechanic_id")
+    .select("id, expense_date, category, description, amount, status, summary_note, repair_order_id, created_by, mechanic_id, created_at")
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle()
@@ -249,6 +255,7 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
     id: e.id,
     roStatus: order.data?.status ?? null,
     expenseDate: e.expense_date,
+    createdAt: e.created_at,
     category: e.category,
     description: e.description,
     amount: e.amount,

@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { CreatedAt } from "@/components/layout/created-at"
 import { type DataColumn, DataTableList, type ServerPaging } from "@/components/layout/data-table"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { ViewDetailsButton } from "@/components/layout/view-details-button"
@@ -33,6 +34,7 @@ export function ExpensesTable({ rows, showEnteredBy, paging }: { rows: ExpenseRo
         ) : <span className="text-muted-foreground">Overhead</span>,
     },
     ...(showEnteredBy ? [{ id: "enteredBy", title: "Entered by", value: (r: ExpenseRow) => r.enteredBy, className: "hidden lg:table-cell" }] : []),
+    { id: "created", title: "Created", value: (r) => r.createdAt, cell: (r) => <CreatedAt value={r.createdAt} />, className: "hidden lg:table-cell" },
     { id: "status", title: "Status", value: (r) => r.status, cell: (r) => <StatusBadge status={r.status} /> },
     { id: "amount", title: "Amount", value: (r) => r.amount, cell: (r) => formatMoney(r.amount), numeric: true },
     {

@@ -14,6 +14,8 @@ export type CustomerRow = {
   name: string
   contactPerson: string | null
   phone: string | null
+  /** When the record was added (a database timestamp). */
+  createdAt: string
   isVip: boolean
   vehicleCount: number
   /** Words the search box should also find that are not shown: email, and each vehicle's plate, chassis and serial number. */
@@ -28,7 +30,7 @@ export async function listCustomers() {
   const [customers, vehicles] = await Promise.all([
     supabase
       .from("customers")
-      .select("id, name, contact_person, phone, email, is_vip")
+      .select("id, name, contact_person, phone, email, is_vip, created_at")
       .is("deleted_at", null)
       .order("name")
       .limit(MAX_ROWS),
@@ -55,6 +57,7 @@ export async function listCustomers() {
     name: c.name,
     contactPerson: c.contact_person,
     phone: c.phone,
+    createdAt: c.created_at,
     isVip: c.is_vip,
     vehicleCount: counts.get(c.id) ?? 0,
     keywords: [c.email, ...(identifiers.get(c.id) ?? [])].filter(Boolean).join(" "),
@@ -85,6 +88,8 @@ export type CustomerDetails = {
   phone: string | null
   email: string | null
   address: string | null
+  /** When the record was added (a database timestamp). */
+  createdAt: string
   isVip: boolean
   vehicles: VehicleRow[]
 }
@@ -97,7 +102,7 @@ export async function getCustomer(id: string): Promise<CustomerDetails | null> {
   const [customer, vehicles] = await Promise.all([
     supabase
       .from("customers")
-      .select("id, name, contact_person, phone, email, address, is_vip")
+      .select("id, name, contact_person, phone, email, address, is_vip, created_at")
       .eq("id", id)
       .is("deleted_at", null)
       .maybeSingle(),
@@ -124,6 +129,7 @@ export async function getCustomer(id: string): Promise<CustomerDetails | null> {
     phone: c.phone,
     email: c.email,
     address: c.address,
+    createdAt: c.created_at,
     isVip: c.is_vip,
     vehicles: vehicles.data.map((v) => ({
       id: v.id,

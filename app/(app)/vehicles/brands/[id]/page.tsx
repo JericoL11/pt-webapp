@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { Pencil, Truck } from "lucide-react"
 import { z } from "zod"
+import { formatDate, formatTime, manilaDay } from "@/lib/format"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
@@ -36,7 +37,7 @@ async function BrandContent({ params, searchParams }: PageProps<"/vehicles/brand
       <PageBreadcrumb items={[{ label: "Brands", href: "/vehicles/brands" }, { label: brand.name }]} />
       <PageHeader
         title={brand.name}
-        description="A vehicle brand and the vehicles that have it."
+        description={<>Created {formatDate(manilaDay(brand.createdAt))} <span className="text-xs">{formatTime(brand.createdAt)}</span></>}
         actions={<Button asChild variant="outline"><Link href={`${base}/edit`}><Pencil /> Edit</Link></Button>}
       />
       <div className="flex flex-wrap items-center gap-2">
