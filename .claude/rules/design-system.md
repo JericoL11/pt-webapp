@@ -64,7 +64,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | Filters that are not a table search (Scheduler, Reports, Transaction logs; Search spinner, fading content, no page reload; never a plain `<form>`) | `ListFilters` + `FilterSubmit` |
 | Tabs in the URL (`?tab=history`) | `RecordTabs` |
 | History tab (`childLabels` tags child-table rows) | `RecordHistory` (`features/audit/record-history.tsx`) |
-| Window (modal) whose state is in the URL (`?edit=1`, `?vehicle=new`); closing shows the Loading pill | `UrlDialog` |
+| Window (modal) whose state is in the URL (`?edit=1`, `?vehicle=new`); closing (also a Cancel or Done link to `closeHref` inside) is instant: only the address changes, nothing is reloaded | `UrlDialog` |
 | Eye icon, first in a row's Action column, opens the details page (adds `?from=<order id>` inside a repair order's sections) | `ViewDetailsButton` |
 | Title on hover/focus of an icon-only button | `IconTooltip` |
 | Every status (never color a `Badge` by hand) | `StatusBadge` |
