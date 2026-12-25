@@ -10,6 +10,7 @@ import { FieldText, FieldTextarea } from "@/components/layout/field-text"
 import { LoadingPill } from "@/components/layout/loading-pill"
 import { MultiSelectField } from "@/components/layout/multi-select-field"
 import { ReportNoteEditor } from "@/components/layout/report-note-editor"
+import { PasswordInput } from "@/components/layout/password-input"
 import { SearchSelectField } from "@/components/layout/search-select-field"
 import { SelectField } from "@/components/layout/select-field"
 import { StatusBadge } from "@/components/layout/status-badge"
@@ -44,6 +45,10 @@ export function FormSamples() {
           <FieldText name="sample-error" label="Field with an error" errors={{ "sample-error": ["This is what an error looks like."] }} />
           <FieldText name="sample-money" label="Money (₱)" errors={undefined} inputMode="decimal" description="Accepts numbers only and opens the number keyboard." />
           <FieldText name="sample-phone" label="Phone" type="tel" errors={undefined} inputMode="numeric" maxDigits={11} description="11 digits starting with 09." />
+          <Field>
+            <FieldLabel htmlFor="sample-password">Password</FieldLabel>
+            <PasswordInput id="sample-password" />
+          </Field>
           <Field>
             <FieldLabel htmlFor="sample-select">Dropdown (short list)</FieldLabel>
             <SelectField

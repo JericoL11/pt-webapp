@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState } from "react"
 import { toast } from "sonner"
 import type { ActionResult, Saved } from "@/lib/action-result"
+import { PasswordInput } from "@/components/layout/password-input"
 import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -57,10 +58,9 @@ export function LoginForm({ next }: { next: string }) {
         </Field>
         <Field data-invalid={Boolean(errors?.password)}>
           <FieldLabel htmlFor="password">Password</FieldLabel>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete="current-password"
             aria-invalid={Boolean(errors?.password)}
           />
