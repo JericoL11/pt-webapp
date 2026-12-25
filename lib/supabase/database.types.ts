@@ -415,7 +415,50 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "expense_overtime_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_overtime_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_overtime_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: true
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_overtime_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: true
+            referencedRelation: "v_expense_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_overtime_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_overtime_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       expenses: {
         Row: {
@@ -480,6 +523,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_mechanic_id_fkey"
+            columns: ["mechanic_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
             referencedColumns: ["id"]
           },
           {
@@ -1126,6 +1176,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1144,7 +1195,36 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_brands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_brands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_brands_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_brands_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vehicles: {
         Row: {
@@ -1253,6 +1333,27 @@ export type Database = {
       }
     }
     Views: {
+      v_audit_log_list: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"] | null
+          action_label: string | null
+          actor_name: string | null
+          actor_role: Database["public"]["Enums"]["app_role"] | null
+          changed_fields: string[] | null
+          created_at: string | null
+          id: number | null
+          module_label: string | null
+          new_data: Json | null
+          old_data: Json | null
+          record_id: string | null
+          record_label: string | null
+          remarks: string | null
+          search_text: string | null
+          table_name: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_collectibles: {
         Row: {
           amount_paid: number | null
@@ -1296,26 +1397,6 @@ export type Database = {
           total_quotation: number | null
         }
         ComputedFields: never
-        Relationships: []
-      }
-      v_audit_log_list: {
-        Row: {
-          action: Database["public"]["Enums"]["audit_action"] | null
-          action_label: string | null
-          actor_name: string | null
-          actor_role: Database["public"]["Enums"]["app_role"] | null
-          changed_fields: string[] | null
-          created_at: string | null
-          id: number | null
-          module_label: string | null
-          new_data: Json | null
-          old_data: Json | null
-          record_id: string | null
-          record_label: string | null
-          remarks: string | null
-          search_text: string | null
-          table_name: string | null
-        }
         Relationships: []
       }
       v_expense_list: {
