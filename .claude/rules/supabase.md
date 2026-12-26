@@ -16,7 +16,8 @@ paths:
 - `SUPABASE_SECRET_KEY` bypasses RLS. Read only in `lib/supabase/admin.ts` (starts with `import 'server-only'`), only for `auth.admin.*`
   (creating, banning users) and the forgot-password flow (`begin_password_reset` / `finish_password_reset`, `generateLink`). Never `NEXT_PUBLIC_`.
 - Password-reset email: `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, read only in `lib/email/` and the
-  reset action (Gmail app password for now). Never log recipients, links or tokens.
+  reset action (Gmail app password for now). The link's address comes from `appUrl()` (`lib/email/app-url.ts`): Vercel's own production
+  address when hosted there, else `APP_URL`. Never log recipients, links or tokens.
 - Never print, log, commit or paste env values. To check config, report only which names are set.
 
 ## Migrations (`supabase/migrations/*.sql`)
