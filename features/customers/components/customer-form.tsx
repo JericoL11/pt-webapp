@@ -1,7 +1,7 @@
 "use client"
 
 import { SectionCard } from "@/components/layout/section-card"
-import { Building2, Star } from "lucide-react"
+import { Building2, Star, Users } from "lucide-react"
 import Link from "next/link"
 import { useActionState } from "react"
 import { FieldText, FieldTextarea } from "@/components/layout/field-text"
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
+import { type ContactInput, ContactsField } from "@/features/customers/components/contacts-field"
 import { createCustomer, updateCustomer } from "@/features/customers/customers.actions"
 import type { CustomerDetails } from "@/features/customers/customers.queries"
 
@@ -22,7 +23,7 @@ import type { CustomerDetails } from "@/features/customers/customers.queries"
 export function CustomerForm({
   customer, canSetVip, cancelHref,
 }: {
-  customer?: Pick<CustomerDetails, "id" | "name" | "contactPerson" | "phone" | "email" | "address" | "isVip">
+  customer?: Pick<CustomerDetails, "id" | "name" | "tin" | "contacts" | "phone" | "email" | "address" | "isVip">
   canSetVip: boolean
   cancelHref: string
 }) {
@@ -34,11 +35,14 @@ export function CustomerForm({
 
   const v: Record<string, string> = typed ?? {
     name: customer?.name ?? "",
-    contactPerson: customer?.contactPerson ?? "",
+    tin: customer?.tin ?? "",
     phone: customer?.phone ?? "",
     email: customer?.email ?? "",
     address: customer?.address ?? "",
   }
+  const contacts: ContactInput[] = typed
+    ? JSON.parse(typed.contacts || "[]")
+    : (customer?.contacts ?? []).map((c) => ({ id: c.id, position: c.position ?? "", name: c.name, phone: c.phone ?? "", isMain: c.isMain }))
   const isVip = typed ? typed.isVip === "on" : (customer?.isVip ?? false)
   const round = useResultKey(state)
 
@@ -52,7 +56,7 @@ export function CustomerForm({
             <div className="sm:col-span-2">
               <FieldText name="name" label="Customer name" errors={errors} defaultValue={v.name} required description="The company or person you service." />
             </div>
-            <FieldText name="contactPerson" label="Contact person" errors={errors} defaultValue={v.contactPerson} />
+            <FieldText name="tin" label="TIN number" errors={errors} defaultValue={v.tin} />
             <FieldText name="phone" label="Phone" type="tel" inputMode="numeric" maxDigits={11} autoComplete="tel" errors={errors} defaultValue={v.phone} description="11 digits starting with 09, like 09171234567." />
             <div className="sm:col-span-2">
               <FieldText name="email" label="Email" type="email" autoComplete="email" errors={errors} defaultValue={v.email} />
@@ -62,6 +66,10 @@ export function CustomerForm({
             </div>
           </div>
         </FieldGroup>
+      </SectionCard>
+
+      <SectionCard title="Contact persons" icon={Users}>
+        <ContactsField defaultValue={contacts} errors={errors} />
       </SectionCard>
 
       {canSetVip ? (

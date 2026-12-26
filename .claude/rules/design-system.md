@@ -55,7 +55,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | Password box with a show/hide eye button (sign-in, changing a password). Sign-in passes `skipEyeOnTab` so Tab goes from the password to "Sign in" | `PasswordInput` |
 | Dropdown (never a native `<select>`) | `SelectField` |
 | Text input with label, helper, error (`inputMode="decimal"` money, `"numeric"` counts); textarea | `FieldText`, `FieldTextarea` |
-| Searchable dropdown with an "Others" entry for a custom name | `ComboboxField` |
+| Searchable dropdown with an "Others" entry for a custom name (`onValueChange` for a form that keeps a list of rows, like a customer's contacts in `ContactsField`) | `ComboboxField` |
 | Search one item in a long list (customers, vehicles); short lists use `SelectField` | `SearchSelectField` |
 | Choose several (chips, search; one hidden input per value, read with `formData.getAll`) | `MultiSelectField` |
 | Date (never `type="date"`); posts an ISO date | `DateField` |

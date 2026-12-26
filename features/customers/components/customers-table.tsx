@@ -18,7 +18,10 @@ const columns: DataColumn<CustomerRow>[] = [
       </div>
     ),
   },
-  { title: "Contact person", value: (c) => c.contactPerson, className: "hidden md:table-cell" },
+  {
+    title: "Contact person", value: (c) => c.contactPerson, className: "hidden md:table-cell",
+    cell: (c) => (c.contactPerson ? <>{c.contactPerson}{c.otherContacts > 0 ? <span className="text-xs text-muted-foreground"> +{c.otherContacts} more</span> : null}</> : "—"),
+  },
   { title: "Phone", value: (c) => c.phone, className: "hidden md:table-cell" },
   { title: "Created", value: (c) => c.createdAt, search: (c) => formatDate(manilaDay(c.createdAt)), cell: (c) => <CreatedAt value={c.createdAt} />, className: "hidden lg:table-cell" },
   { title: "Vehicles", value: (c) => c.vehicleCount, numeric: true },
@@ -36,7 +39,7 @@ const columns: DataColumn<CustomerRow>[] = [
 export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
   return (
     <DataTableList
-      rows={rows} columns={columns} noun="customers" searchHint="Name, contact, phone, plate or VIP"
+      rows={rows} columns={columns} noun="customers" searchHint="Name, contact, TIN, phone, plate or VIP"
       cards={{ of: (c) => (c.isVip ? "vip" : "regular"), options: [{ value: "vip", label: "VIP" }, { value: "regular", label: "Regular" }] }}
     />
   )

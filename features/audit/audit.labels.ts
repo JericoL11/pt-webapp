@@ -1,6 +1,7 @@
 /** Plain words for the log's table and action names. The same words are in the database view `v_audit_log_list`. */
 export const MODULE_LABELS: Record<string, string> = {
   customers: "Customers",
+  customer_contacts: "Customer contacts",
   vehicles: "Vehicles",
   vehicle_brands: "Vehicle brands",
   employees: "Employees",

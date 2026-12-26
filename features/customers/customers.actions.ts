@@ -5,11 +5,10 @@ import { z } from "zod"
 import type { ActionResult, Saved } from "@/lib/action-result"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
-import type { Database } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
-import { customerSchema, vehicleLabel, vehicleSchema } from "./customers.schema"
+import { type CustomerInput, customerSchema, vehicleLabel, vehicleSchema } from "./customers.schema"
 
-const CUSTOMER_FIELDS = ["name", "contactPerson", "phone", "email", "address"] as const
+const CUSTOMER_FIELDS = ["name", "tin", "phone", "email", "address", "contacts"] as const
 const VEHICLE_FIELDS = ["unitType", "brandId", "makeModel", "plateNo", "chassisNo", "serialNo", "warrantyUntil", "notes"] as const
 
 /** What the user typed, to refill the form after an error. */
@@ -30,36 +29,54 @@ function dbProblem(error: DbError, what: string, values: Record<string, string>)
   return { ok: false, error: `The ${what} could not be saved. Try again.`, values }
 }
 
+/** Errors are keyed by the field's name in the form, so a contact's is "contacts.0.name". */
 function invalid(error: z.ZodError, values: Record<string, string>): ActionResult<never> {
-  return { ok: false, error: "Check the fields below.", fieldErrors: z.flattenError(error).fieldErrors, values }
+  const fieldErrors: Record<string, string[]> = {}
+  for (const issue of error.issues) (fieldErrors[issue.path.join(".")] ??= []).push(issue.message)
+  return { ok: false, error: "Check the fields below.", fieldErrors, values }
 }
 
-type CustomerInsert = Database["public"]["Tables"]["customers"]["Insert"]
+/** The contacts arrive as one JSON field: the whole list, in the order shown. */
+function parseCustomer(values: Record<string, string>) {
+  let contacts: unknown
+  try {
+    contacts = JSON.parse(values.contacts || "[]")
+  } catch {
+    contacts = null
+  }
+  return customerSchema.safeParse({ ...values, contacts, isVip: values.isVip === "on" })
+}
+
+/** Saves the customer and its contacts together (`save_customer` in the database). */
+async function saveCustomer(input: CustomerInput, canSetVip: boolean, id?: string) {
+  const supabase = await createClient()
+  return supabase.rpc("save_customer", {
+    p_name: input.name,
+    p_contacts: input.contacts,
+    // Left out, a value is saved as empty.
+    p_tin: input.tin ?? undefined,
+    p_phone: input.phone ?? undefined,
+    p_email: input.email ?? undefined,
+    p_address: input.address ?? undefined,
+    // Only Admin and Service Admin set VIP; everyone else never sends it (the database refuses it anyway).
+    p_is_vip: canSetVip ? input.isVip : undefined,
+    p_id: id,
+  })
+}
 
 export async function createCustomer(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
   const user = await requireRole(rolesFor("customers.edit"))
   const values = { ...typed(formData, CUSTOMER_FIELDS), isVip: formData.get("isVip") === "on" ? "on" : "" }
 
-  const parsed = customerSchema.safeParse({ ...values, isVip: values.isVip === "on" })
+  const parsed = parseCustomer(values)
   if (!parsed.success) return invalid(parsed.error, values)
   const input = parsed.data
 
-  const row: CustomerInsert = {
-    name: input.name,
-    contact_person: input.contactPerson,
-    phone: input.phone,
-    email: input.email,
-    address: input.address,
-  }
-  // Only Admin and Service Admin set VIP; everyone else never sends it (the database refuses it anyway).
-  if (can(user.role, "customers.vip")) row.is_vip = input.isVip
-
-  const supabase = await createClient()
-  const { data, error } = await supabase.from("customers").insert(row).select("id").single()
+  const { data, error } = await saveCustomer(input, can(user.role, "customers.vip"))
   if (error) return dbProblem(error, "customer", values)
 
   revalidatePath("/customers")
-  return { ok: true, data: { message: `${input.name} was added.`, next: `/customers/${data.id}` } }
+  return { ok: true, data: { message: `${input.name} was added.`, next: `/customers/${data}` } }
 }
 
 export async function updateCustomer(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
@@ -69,23 +86,13 @@ export async function updateCustomer(_prev: ActionResult<Saved> | null, formData
   const id = z.uuid().safeParse(formData.get("id"))
   if (!id.success) return { ok: false, error: "Customer not found.", values }
 
-  const parsed = customerSchema.safeParse({ ...values, isVip: values.isVip === "on" })
+  const parsed = parseCustomer(values)
   if (!parsed.success) return invalid(parsed.error, values)
   const input = parsed.data
 
-  const row: Database["public"]["Tables"]["customers"]["Update"] = {
-    name: input.name,
-    contact_person: input.contactPerson,
-    phone: input.phone,
-    email: input.email,
-    address: input.address,
-  }
-  if (can(user.role, "customers.vip")) row.is_vip = input.isVip
-
-  const supabase = await createClient()
-  const { data, error } = await supabase.from("customers").update(row).eq("id", id.data).is("deleted_at", null).select("id")
+  const { error } = await saveCustomer(input, can(user.role, "customers.vip"), id.data)
+  if (error?.code === "P0002") return { ok: false, error: "The customer or a contact was changed by someone else. Refresh the page.", values }
   if (error) return dbProblem(error, "customer", values)
-  if (!data?.length) return { ok: false, error: "Customer not found.", values }
 
   revalidatePath("/customers")
   revalidatePath(`/customers/${id.data}`)

@@ -106,6 +106,70 @@ export type Database = {
           },
         ]
       }
+      customer_contacts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          deleted_at: string | null
+          id: string
+          is_main: boolean
+          name: string
+          phone: string | null
+          position: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          deleted_at?: string | null
+          id?: string
+          is_main?: boolean
+          name: string
+          phone?: string | null
+          position?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          deleted_at?: string | null
+          id?: string
+          is_main?: boolean
+          name?: string
+          phone?: string | null
+          position?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_contacts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_contacts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_contacts_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address: string | null
@@ -118,6 +182,7 @@ export type Database = {
           is_vip: boolean
           name: string
           phone: string | null
+          tin: string | null
           updated_at: string
           updated_by: string | null
           vip_updated_at: string | null
@@ -135,6 +200,7 @@ export type Database = {
           is_vip?: boolean
           name: string
           phone?: string | null
+          tin?: string | null
           updated_at?: string
           updated_by?: string | null
           vip_updated_at?: string | null
@@ -151,6 +217,7 @@ export type Database = {
           is_vip?: boolean
           name?: string
           phone?: string | null
+          tin?: string | null
           updated_at?: string
           updated_by?: string | null
           vip_updated_at?: string | null
@@ -1712,6 +1779,19 @@ export type Database = {
           out_employee_id: string
           out_employee_no: string
         }[]
+      }
+      save_customer: {
+        Args: {
+          p_address?: string
+          p_contacts: Json
+          p_email?: string
+          p_id?: string
+          p_is_vip?: boolean
+          p_name: string
+          p_phone?: string
+          p_tin?: string
+        }
+        Returns: string
       }
       save_overtime_expense: {
         Args: {

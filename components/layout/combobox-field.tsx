@@ -17,7 +17,7 @@ const OTHERS = "__others__"
  * the list opens as "Others" with the text filled in.
  */
 export function ComboboxField({
-  name, label, options, errors, defaultValue = "", description, required, othersLabel = "Others", othersPlaceholder = "Type the name",
+  name, label, options, errors, defaultValue = "", description, required, othersLabel = "Others", othersPlaceholder = "Type the name", onValueChange,
 }: {
   name: string
   label: string
@@ -28,6 +28,8 @@ export function ComboboxField({
   required?: boolean
   othersLabel?: string
   othersPlaceholder?: string
+  /** Told the value as it is chosen or typed, for a form that keeps a list of rows. */
+  onValueChange?: (value: string) => void
 }) {
   const known = defaultValue === "" || options.includes(defaultValue)
   const [choice, setChoice] = useState(known ? defaultValue : OTHERS)
@@ -40,6 +42,7 @@ export function ComboboxField({
   function pick(value: string) {
     setChoice(value)
     setOpen(false)
+    onValueChange?.(value === OTHERS ? custom : value)
   }
 
   return (
@@ -80,7 +83,7 @@ export function ComboboxField({
       </Popover>
       {isOthers ? (
         <Input
-          value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={othersPlaceholder}
+          value={custom} onChange={(e) => { setCustom(e.target.value); onValueChange?.(e.target.value) }} placeholder={othersPlaceholder}
           aria-label={`${label}, custom name`} autoComplete="off" aria-invalid={Boolean(errors?.[name])}
         />
       ) : null}

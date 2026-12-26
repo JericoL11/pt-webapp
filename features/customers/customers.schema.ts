@@ -6,10 +6,20 @@ const email = optionalText(160).refine(
   "Enter a valid email address."
 )
 
+/** One contact person of a customer. `id` is blank for a new one. */
+export const contactSchema = z.object({
+  id: z.union([z.literal(""), z.uuid()]),
+  position: optionalText(60),
+  name: text(120).min(1, "Enter the contact person's name."),
+  phone: optionalPhone,
+  isMain: z.boolean(),
+})
+
 /** Add or edit a customer: the form input, validated on the server. */
 export const customerSchema = z.object({
   name: text(120).min(1, "Enter the customer name."),
-  contactPerson: optionalText(120),
+  tin: optionalText(30),
+  contacts: z.array(contactSchema).max(30, "A customer can have at most 30 contacts."),
   phone: optionalPhone,
   email,
   address: optionalText(300),

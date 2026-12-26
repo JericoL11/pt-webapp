@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { Contact, Pencil, Plus, Truck } from "lucide-react"
+import { Contact, Pencil, Plus, Truck, Users } from "lucide-react"
 import { z } from "zod"
 import { CreatedAt } from "@/components/layout/created-at"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
@@ -14,6 +14,7 @@ import { UrlDialog } from "@/components/layout/url-dialog"
 import { VipBadge } from "@/components/layout/vip-badge"
 import { Button } from "@/components/ui/button"
 import { RecordHistory } from "@/features/audit/record-history"
+import { ContactsTable } from "@/features/customers/components/contacts-table"
 import { CustomerForm } from "@/features/customers/components/customer-form"
 import { DeleteCustomerButton } from "@/features/customers/components/delete-customer-button"
 import { VehicleForm } from "@/features/customers/components/vehicle-form"
@@ -83,18 +84,22 @@ async function CustomerContent({ params, searchParams }: PageProps<"/customers/[
       />
       {tab === "history" ? (
         <Suspense fallback={<PageSkeleton />}>
-          <RecordHistory tableName="customers" recordId={customer.id} childLabels={{ vehicles: "Vehicle" }} />
+          <RecordHistory tableName="customers" recordId={customer.id} childLabels={{ customer_contacts: "Contact", vehicles: "Vehicle" }} />
         </Suspense>
       ) : (
         <div className="space-y-6">
-          <SectionCard title="Contact details" icon={Contact}>
+          <SectionCard title="Customer details" icon={Contact}>
             <dl className="grid gap-4 sm:grid-cols-2">
-              <Detail label="Contact person">{customer.contactPerson}</Detail>
+              <Detail label="TIN number">{customer.tin}</Detail>
               <Detail label="Phone">{customer.phone}</Detail>
               <Detail label="Email">{customer.email}</Detail>
               <Detail label="Address">{customer.address}</Detail>
               <Detail label="Created"><CreatedAt value={customer.createdAt} /></Detail>
             </dl>
+          </SectionCard>
+
+          <SectionCard title={`Contact persons (${customer.contacts.length})`} icon={Users}>
+            <ContactsTable rows={customer.contacts} />
           </SectionCard>
 
           <SectionCard
