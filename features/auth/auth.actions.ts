@@ -7,6 +7,7 @@ import type { ActionResult, Saved } from "@/lib/action-result"
 import { ACTIVITY_COOKIE, ACTIVITY_COOKIE_OPTIONS } from "@/lib/auth/idle"
 import { usernameToEmail } from "@/lib/auth/username"
 import { loadUser, requireUser } from "@/lib/dal/user"
+import { appUrl } from "@/lib/email/app-url"
 import { passwordResetEmail } from "@/lib/email/password-reset-email"
 import { sendEmail } from "@/lib/email/send"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -157,9 +158,9 @@ export async function requestPasswordReset(
 /** Runs after the response. Sends nothing unless exactly one active login has this email. */
 async function sendPasswordResetEmail(typedEmail: string, clientIp: string | null) {
   try {
-    const appUrl = process.env.APP_URL?.replace(/\/+$/, "")
-    if (!appUrl) {
-      console.error("Password reset not sent: APP_URL is missing in .env.local.")
+    const baseUrl = appUrl()
+    if (!baseUrl) {
+      console.error("Password reset not sent: APP_URL is missing.")
       return
     }
 
@@ -186,7 +187,7 @@ async function sendPasswordResetEmail(typedEmail: string, clientIp: string | nul
     if (linkError || !tokenHash) {
       console.error(`Password reset link not created: ${linkError?.code ?? "no token"}.`)
     } else {
-      const url = `${appUrl}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=recovery`
+      const url = `${baseUrl}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=recovery`
       sent = await sendEmail(passwordResetEmail({ to: request.email, firstName: request.first_name, link: url }))
     }
 
