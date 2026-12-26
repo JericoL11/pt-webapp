@@ -91,6 +91,16 @@ const compare = (a: unknown, b: unknown) => {
 }
 
 /**
+ * What a cell shows. Called as a plain function, never through flexRender: flexRender treats it as a component, and columns
+ * built during render would then recreate every cell on each refresh, closing a window opened from a row.
+ */
+function cellContent<T>(column: DataColumn<T>, row: T): React.ReactNode {
+  if (column.cell) return column.cell(row)
+  const v = column.value(row)
+  return v === null || v === undefined || v === "" ? "—" : String(v)
+}
+
+/**
  * Every list page's table: TanStack Table drawn with shadcn parts. A search box, status cards, sorting by column header,
  * page numbers, rows per page and a Columns menu. Two ways of loading, same look:
  * - **In the browser** (default): `rows` holds every row the role may see (up to LIST_MAX_ROWS); everything is instant.
@@ -166,11 +176,6 @@ export function DataTableList<T>({ rows, columns, noun, searchHint, emptyText, i
         enableHiding: c.hideable !== false,
         sortingFn: (a, b, id) => compare(a.getValue(id), b.getValue(id)),
         sortDescFirst: false,
-        cell: ({ row }) => {
-          if (c.cell) return c.cell(row.original)
-          const v = c.value(row.original)
-          return v === null || v === undefined || v === "" ? "—" : String(v)
-        },
       })),
     [columns]
   )
@@ -310,7 +315,7 @@ export function DataTableList<T>({ rows, columns, noun, searchHint, emptyText, i
                     const col = columns[ids.indexOf(cell.column.id)]
                     return (
                       <TableCell key={cell.id} className={cn("py-2.5", col?.numeric && "text-right tabular-nums", col?.className)}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {col ? cellContent(col, row.original) : null}
                       </TableCell>
                     )
                   })}
