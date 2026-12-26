@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react"
 import { useRef, useState } from "react"
 import { ComboboxField } from "@/components/layout/combobox-field"
 import { FieldText } from "@/components/layout/field-text"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge } from "@/components/layout/status-badge"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
 import { CONTACT_POSITIONS } from "@/features/customers/contact-positions"
@@ -39,7 +39,7 @@ export function ContactsField({ defaultValue, errors }: { defaultValue: ContactI
           <legend className="sr-only">Contact {i + 1}</legend>
           <div className="flex flex-wrap items-center justify-between gap-2">
             {i === mainIndex ? (
-              <Badge variant="secondary">Main contact</Badge>
+              <StatusBadge status="main-contact" />
             ) : (
               <Button type="button" variant="outline" size="sm" onClick={() => setRows((all) => all.map((r) => ({ ...r, isMain: r.key === row.key })))}>
                 Make main contact

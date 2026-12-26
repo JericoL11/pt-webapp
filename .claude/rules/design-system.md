@@ -30,7 +30,7 @@ charts use **Chart.js** only (never Recharts or shadcn charts).
   items filtered by `can()`. An item can carry a small caption (`section`) above it; Reports uses it for "By period" and "Overall", and its items
   are matched on `?tab=` as well as the path.
 - **Status colors** (same in the app and Excel): Pending amber · Completed green · Cancelled red · Active green · Inactive grey · Paid green ·
-  Partial orange · Unpaid red · Warranty blue · Expenses pending amber ("2 expenses pending", repair order row, back office only) ·
+  Partial orange · Unpaid red · Warranty blue · Main contact blue · Expenses pending amber ("2 expenses pending", repair order row, back office only) ·
   VIP "★ VIP" yellow outline (lone yellow ★ in dropdown rows). Always show the word.
 
 ## 3. Language and formats

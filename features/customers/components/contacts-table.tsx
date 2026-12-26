@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge } from "@/components/layout/status-badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { ContactRow } from "@/features/customers/customers.queries"
 
@@ -19,7 +19,7 @@ export function ContactsTable({ rows }: { rows: ContactRow[] }) {
           {rows.map((c) => (
             <TableRow key={c.id}>
               <TableCell className="whitespace-normal">
-                <span className="font-medium">{c.name}</span> {c.isMain ? <Badge variant="secondary">Main</Badge> : null}
+                <span className="font-medium">{c.name}</span> {c.isMain ? <StatusBadge status="main-contact" /> : null}
               </TableCell>
               <TableCell className="whitespace-normal">{c.position ?? "—"}</TableCell>
               <TableCell>{c.phone ?? "—"}</TableCell>

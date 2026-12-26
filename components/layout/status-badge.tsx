@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils"
 
 type Enums = Database["public"]["Enums"]
 
-/** Every status the app shows: the workflow and payment values from the database, plus warranty, expenses pending and active/inactive. */
-export type Status = Enums["workflow_status"] | Enums["payment_status"] | "warranty" | "expenses-pending" | "active" | "inactive"
+/** Every status the app shows: the workflow and payment values from the database, plus warranty, expenses pending, active/inactive and a customer's main contact. */
+export type Status = Enums["workflow_status"] | Enums["payment_status"] | "warranty" | "expenses-pending" | "active" | "inactive" | "main-contact"
 
 const STATUSES: Record<Status, { label: string; className: string }> = {
   pending: { label: "Pending", className: "bg-status-pending text-status-pending-foreground" },
@@ -18,6 +18,7 @@ const STATUSES: Record<Status, { label: string; className: string }> = {
   "expenses-pending": { label: "Expenses pending", className: "bg-status-pending text-status-pending-foreground" },
   active: { label: "Active", className: "bg-status-completed text-status-completed-foreground" },
   inactive: { label: "Inactive", className: "bg-muted text-muted-foreground" },
+  "main-contact": { label: "Main contact", className: "bg-status-warranty text-status-warranty-foreground" },
 }
 
 /**
