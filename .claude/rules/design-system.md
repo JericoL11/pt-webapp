@@ -77,7 +77,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | Success toast then go next | `useSuccessToast` |
 | Jump to the first wrong field after a failed save (on every form; give the ref to `<form>`) | `useFocusFirstError` |
 | One-time temporary password | `TemporaryPasswordBox` |
-| Sign out after 30 minutes without a click, key, scroll or touch (warns 1 minute before; `proxy.ts` also refuses a session left idle while the browser was closed). Mounted once in `AppShell`; the times are in `lib/auth/idle.ts` | `IdleTimeout` |
+| Sign out after 30 minutes without a click, key, scroll or touch (warns 1 minute before; `proxy.ts` also refuses a session left idle while the browser was closed). Mounted once in `AppShell`, which passes `serverNow`: every time is by the server's clock, never the device's own `Date.now()` (a phone set 30 minutes ahead reloaded without end); the times are in `lib/auth/idle.ts` | `IdleTimeout` |
 | The one grid every row of cards sits in: two columns on a phone, then equal columns at least 12rem wide with a 12px gap. Never a hand-written `grid` for cards | `StatGrid` | `components/layout/stat-grid.tsx` |
 | One headline number: navy label, large value, grey line under it; with `href` the whole tile is a link, `negative` turns the value red, `active` + `outline` give the colored fill and outline of a status card (Reports, the Dashboard, `StatusCards`) | `StatTile` | `components/layout/stat-tile.tsx` |
 | "▲ 12.4% from before" for a tile's hint line: arrow and sign carry the meaning, green good and red bad (`lowerIsBetter` for a cost); one line | `TrendChange` | `components/layout/trend-change.tsx` |

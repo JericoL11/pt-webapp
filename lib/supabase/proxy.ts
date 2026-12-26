@@ -37,7 +37,7 @@ export async function updateSession(request: NextRequest) {
 
   // Left idle too long (for example the browser was closed): end this session before the page is served.
   let idle = false
-  if (signedIn && isIdle(request.cookies.get(ACTIVITY_COOKIE)?.value)) {
+  if (signedIn && isIdle(request.cookies.get(ACTIVITY_COOKIE)?.value, Date.now())) {
     await supabase.auth.signOut({ scope: "local" })
     request.cookies.delete(ACTIVITY_COOKIE)
     response.cookies.delete(ACTIVITY_COOKIE)

@@ -1,3 +1,4 @@
+import { io } from "next/cache"
 import { redirect } from "next/navigation"
 import { Suspense, type ReactNode } from "react"
 import { Separator } from "@/components/ui/separator"
@@ -8,6 +9,12 @@ import { FullScreenLoading } from "./full-screen-loading"
 import { IdleTimeout } from "./idle-timeout"
 import { PageLoading } from "./page-loading"
 
+/** The server's clock, for the idle rule. */
+async function serverTime() {
+  await io()
+  return Date.now()
+}
+
 /**
  * The signed-in layout: sidebar, top bar and the page. It waits for the session before showing anything, so the sidebar and
  * the page appear together instead of the page showing first and the sidebar popping in. Render it inside <Suspense> with
@@ -16,10 +23,11 @@ import { PageLoading } from "./page-loading"
 export async function AppShell({ children }: { children: ReactNode }) {
   const user = await getCurrentUser()
   if (!user) redirect("/login")
+  const serverNow = await serverTime()
 
   return (
     <SidebarProvider>
-      <IdleTimeout />
+      <IdleTimeout serverNow={serverNow} />
       <AppSidebar user={{ name: user.name, username: user.username, role: user.role }} />
       {/* min-w-0: a wide table scrolls inside its own box instead of stretching the page sideways. */}
       <SidebarInset className="min-w-0">

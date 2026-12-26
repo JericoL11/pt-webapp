@@ -14,9 +14,13 @@ export function ChangePasswordForm() {
   const formRef = useFocusFirstError(state)
   const errors = state && !state.ok ? state.fieldErrors : undefined
 
-  useSuccessToast(state, (saved) => saved)
+  useSuccessToast(state, (saved) => ({ message: saved.message }))
   useEffect(() => {
-    if (state?.ok) formRef.current?.reset()
+    if (!state?.ok) return
+    formRef.current?.reset()
+    // `next` means a temporary password was replaced. A full page load, not a router push: Next keeps the pages opened while the
+    // account was locked alive, and each would send the person back to Settings again.
+    if (state.data.next) window.location.assign(state.data.next)
   }, [state, formRef])
 
   const fields = [
