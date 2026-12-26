@@ -1,12 +1,13 @@
 "use client"
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { LoadingPill } from "@/components/layout/loading-pill"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { formatDate } from "@/lib/format"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react"
 import dayjs from "dayjs"
 import { CalendarClock, Wrench } from "lucide-react"
 import { IlamyCalendar, type CalendarEvent, type CellInfo, type EventFormProps, type IlamyCalendarApi } from "@ilamy/calendar"
@@ -155,6 +156,8 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
   const [truncated, setTruncated] = useState(initialTruncated)
   const [peek, setPeek] = useState<TaskRow | null>(null)
   const [busy, setBusy] = useState(false)
+  // The Add task window is opened from code, not from a link, so `PageLoading` does not see it: show the same pill here.
+  const [opening, startOpening] = useTransition()
   const [employeeId, setEmployeeId] = useState("")
   const [position, setPosition] = useState<"" | PositionFilter>("")
   // What is loaded (period and filters) and what is on screen, in refs: they change on every move and must not re-render the calendar.
@@ -162,6 +165,7 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
   const visible = useRef<Range>(initialRange)
 
   const addHref = (date: string) => listHref(basePath, { task: "new", date, for: employeeId || undefined })
+  const openAdd = (date: string) => startOpening(() => router.push(addHref(date)))
   const firstNames = useMemo(() => new Map(people.map((p) => [p.id, p.name.split(" ")[0]])), [people])
   // Pending and completed tasks come first and a cancelled one last, so on a busy day the cancelled ones are the first to fall under "+N more".
   const events = useMemo(
@@ -229,7 +233,7 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
   }
 
   function onCellClick(info: CellInfo) {
-    router.push(addHref(info.start.format("YYYY-MM-DD")))
+    openAdd(info.start.format("YYYY-MM-DD"))
   }
 
   return (
@@ -272,7 +276,7 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
             }}
             onEventUpdate={onEventUpdate}
             onCellClick={onCellClick}
-            renderEventForm={(props) => <OpenAddWindow {...props} go={() => router.push(addHref(initialDate))} />}
+            renderEventForm={(props) => <OpenAddWindow {...props} go={() => openAdd(initialDate)} />}
             renderEvent={(event) => {
               const status = (event.data?.status as TaskRow["status"] | undefined) ?? "pending"
               return (
@@ -311,6 +315,7 @@ export function TaskCalendar({ initialTasks, initialTruncated, initialRange, peo
           ) : null}
         </DialogContent>
       </Dialog>
+      {opening ? <LoadingPill /> : null}
       {truncated ? <p className="text-sm text-muted-foreground">Only the first tasks of this period are shown. Filter by position or employee, or look at a shorter period.</p> : null}
     </div>
   )
