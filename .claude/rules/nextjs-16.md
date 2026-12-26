@@ -25,8 +25,9 @@ This Next.js version differs from older training data. Before using an API you a
   Do not put another sidebar-only Suspense back; pages keep their own `<Suspense>` skeletons for their data.
 - Do not put Supabase queries inside `'use cache'` / `'use cache: remote'`: results depend on the signed-in user
   and RLS. App data is read fresh on every request.
-- `getCurrentUser()` in `lib/dal` may use `'use cache: private'` (browser-only cache of the session, used while
-  rendering). Server Actions and Route Handlers re-verify with `requireRole()`, which reads the session directly.
+- `getCurrentUser()` in `lib/dal` is wrapped in React's `cache`, and `requireUser()`/`requireRole()` use it: one profile lookup per page
+  load, however many components and queries ask. Do not put it in `'use cache: private'` (that has its own scope, so it looks up again).
+  The memory ends with the request; in Server Actions every call is a fresh lookup.
 - Reading the Supabase session checks the token against the clock (`Date.now()`). With Partial Prefetching that
   throws "unstable value Date.now() while prerendering" even inside `<Suspense>` after `cookies()`. `loadUser()` in
   `lib/dal/user.ts` calls `await io()` (from `next/cache`) first; do the same before any other clock or random read.

@@ -1,9 +1,14 @@
 import { createServerClient } from "@supabase/ssr"
+import { isAuthRetryableFetchError } from "@supabase/supabase-js"
 import { NextResponse, type NextRequest } from "next/server"
 import { ACTIVITY_COOKIE, isIdle } from "@/lib/auth/idle"
 import type { Database } from "./database.types"
 import { requirePublicEnv } from "./env"
 import { websocketFallback } from "./node-websocket"
+import { limitedFetch, withTimeLimit } from "./time-limit"
+
+/** Shorter than the page's own limit: nothing at all is on screen until this check is done. */
+const PROXY_LIMIT_MS = 5_000
 
 /**
  * Used by proxy.ts only. Refreshes the Supabase session cookie when it is about to expire
@@ -17,6 +22,7 @@ export async function updateSession(request: NextRequest) {
 
   const supabase = createServerClient<Database>(url, key, {
     ...websocketFallback,
+    global: { fetch: limitedFetch },
     cookies: {
       getAll() {
         return request.cookies.getAll()
@@ -32,8 +38,15 @@ export async function updateSession(request: NextRequest) {
   })
 
   // getClaims() checks the token signature and refreshes an expired session.
-  const { data } = await supabase.auth.getClaims()
-  let signedIn = Boolean(data?.claims?.sub)
+  // When the database does not answer, nobody knows yet whether the session is good: let the request through. The page checks
+  // again and shows "Try again", instead of sending a signed-in person to the login page.
+  let signedIn: boolean
+  try {
+    const { data, error } = await withTimeLimit(supabase.auth.getClaims(), PROXY_LIMIT_MS)
+    signedIn = Boolean(data?.claims?.sub) || isAuthRetryableFetchError(error)
+  } catch {
+    signedIn = true
+  }
 
   // Left idle too long (for example the browser was closed): end this session before the page is served.
   let idle = false

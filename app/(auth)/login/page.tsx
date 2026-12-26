@@ -4,7 +4,7 @@ import { Suspense } from "react"
 import { AuthCard } from "@/components/layout/auth-card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LoginForm } from "@/features/auth/components/login-form"
-import { loadUser } from "@/lib/dal/user"
+import { getCurrentUser } from "@/lib/dal/user"
 
 export const metadata: Metadata = { title: "Sign in" }
 
@@ -13,7 +13,7 @@ async function LoginGate({ searchParams }: PageProps<"/login">) {
   const { reason } = await searchParams
   // Already signed in with an active profile: skip the form. A session without an
   // active profile falls through to the form, so there is no redirect loop.
-  if (await loadUser()) redirect("/")
+  if (await getCurrentUser()) redirect("/")
   return (
     <>
       {reason === "idle" ? (

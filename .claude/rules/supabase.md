@@ -126,4 +126,6 @@ paths:
   `employee:employees!profiles_employee_id_fkey(first_name, last_name)`, or PostgREST errors "more than one relationship was found". Check
   `Relationships` in `database.types.ts` first.
 - Always filter `deleted_at is null` unless showing deleted records on purpose.
+- Reads and session checks stop after 10 seconds (`lib/supabase/time-limit.ts`), so a silent database ends in `app/error.tsx` ("Try again"),
+  never an endless spinner. Saves are never cut off. A new `rpc()` that only reads goes in `READ_FUNCTIONS` there.
 - Handle `error` from every Supabase call: throw in queries (caught by `error.tsx`), return `{ ok: false }` in actions.

@@ -1,9 +1,11 @@
 import "server-only"
-import { cacheLife, io } from "next/cache"
+import { cache } from "react"
+import { io } from "next/cache"
 import { forbidden, redirect } from "next/navigation"
-import type { SupabaseClient } from "@supabase/supabase-js"
+import { isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/server"
 import type { Database } from "@/lib/supabase/database.types"
+import { SESSION_LIMIT_MS, withTimeLimit } from "@/lib/supabase/time-limit"
 import type { AppRole } from "./permissions"
 
 /** The signed-in person, narrowed to what the UI needs. Never put tokens or emails in it. */
@@ -30,7 +32,9 @@ export async function loadUser(
   await io()
   const supabase = client ?? (await createClient())
 
-  const { data } = await supabase.auth.getClaims()
+  const { data, error: sessionError } = await withTimeLimit(supabase.auth.getClaims(), SESSION_LIMIT_MS)
+  // No answer is not "signed out": let error.tsx show it.
+  if (isAuthRetryableFetchError(sessionError)) throw new Error(`Could not check your session: ${sessionError.message}`)
   const userId = data?.claims?.sub
   if (!userId) return null
 
@@ -56,32 +60,27 @@ export async function loadUser(
 }
 
 /**
- * The current user for rendering (sidebar, greetings, hiding buttons).
- * Cached in the browser only, for a short time, so navigation stays instant. A change made by
- * an Admin (role, deactivation) shows up within about a minute, but never weakens security:
- * pages, Server Actions and RLS read the session fresh. Call it inside <Suspense>.
+ * The current user, looked up once per page load however many components and queries ask (React's `cache` is emptied after every
+ * request, so nothing is kept between requests or shared between people). In a Server Action each call is a fresh lookup.
+ * Returns null when signed out; pages and actions use requireUser() or requireRole(). Call it inside <Suspense>.
  */
-export async function getCurrentUser(): Promise<SessionUser | null> {
-  "use cache: private"
-  cacheLife({ stale: 30, revalidate: 60, expire: 300 })
-  return loadUser()
-}
+export const getCurrentUser = cache((): Promise<SessionUser | null> => loadUser())
 
 /**
- * Fresh, uncached check for pages and Server Actions. Sends signed-out visitors to /login.
+ * The check for pages and Server Actions. Sends signed-out visitors to /login.
  * A user who still has a temporary password (set by an Admin) is sent to /settings to choose
  * their own before anything else works; only the Settings page passes allowPasswordChange.
  * Call it inside <Suspense> when rendering.
  */
 export async function requireUser(options?: { allowPasswordChange?: boolean }): Promise<SessionUser> {
-  const user = await loadUser()
+  const user = await getCurrentUser()
   if (!user) redirect("/login")
   if (user.mustChangePassword && !options?.allowPasswordChange) redirect("/settings")
   return user
 }
 
 /**
- * Fresh, uncached role check. The first line of every Server Action and every restricted page:
+ * Role check. The first line of every Server Action and every restricted page:
  *   const user = await requireRole(rolesFor("users.manage"))
  * A signed-in user with the wrong role gets the 403 page (app/forbidden.tsx).
  */

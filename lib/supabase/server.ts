@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import type { Database } from "./database.types"
 import { requirePublicEnv } from "./env"
 import { websocketFallback } from "./node-websocket"
+import { limitedFetch } from "./time-limit"
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
@@ -18,6 +19,7 @@ export async function createClient() {
 
   return createServerClient<Database>(url, key, {
     ...websocketFallback,
+    global: { fetch: limitedFetch },
     cookies: {
       getAll() {
         return cookieStore.getAll()
