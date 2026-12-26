@@ -104,7 +104,8 @@ All in `components/layout/` unless a path is given. Read the file for props.
   all time), so nobody wonders what a date range would do there. **Rule for any page with a date range:** controls that only some reports obey are shown
   only with those reports. **Downloading has one control:** the header's **Download Excel** button
   (`ExportMenu`) downloads, in one click, the report that is on screen (same months; on Collectibles the same aging group), and its small arrow offers
-  "Everything in one file" (one sheet per report). A report has no other Excel button, and every Excel report has its own page in the list (Repair
+  "Everything in one file" (one sheet per report). While the file is being made the button shows a spinner and "Preparing…" (both controls disabled), and a
+  failure shows a toast: the page fetches the file itself, so never turn these back into plain download links. A report has no other Excel button, and every Excel report has its own page in the list (Repair
   orders is the client's monthly sheet: every order of the period, totals of completed ones). Files of Overall reports are named with today's date, not a period.
 - **Dashboard** (`/`, all office roles; a mechanic is sent to `/scheduler`; `features/dashboard/components/dashboard-content.tsx`): a greeting by the
   time of day in Manila ("Good evening, Claude") with the date, and the day's quick actions in the header for the roles that may do them (Add repair
