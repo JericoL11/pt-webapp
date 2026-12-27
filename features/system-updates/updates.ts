@@ -60,10 +60,9 @@ export const SYSTEM_UPDATES: SystemUpdate[] = [
     "Warranty is one “With warranty” switch; the months and the end date are gone, and repair orders follow the switch.", "/customers"),
   row("list-delete", "Vehicles", "In vehicle types and brands, add the delete icon in the list also.",
     "A delete icon in both lists; it is greyed out while vehicles use the brand or type.", "/vehicles/brands"),
-].map(released("2026-12-27")).concat(
   row("charge-types", "Repair orders", "Change the labor charge into Add charges, with types Spare parts and Labor, in separate tables.",
     "Add charges asks for the type; spare parts (with a quantity and price each) are listed on the left and labor on the right, and reports keep them apart.", "/repair-orders"),
-)
+].map(released("2026-12-27"))
 
 /** A real calendar day (2026-02-30 is not), else undefined. */
 const day = (value: string | null | undefined) => (value && z.iso.date().safeParse(value).success ? value : undefined)
