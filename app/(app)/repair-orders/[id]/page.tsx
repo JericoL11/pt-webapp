@@ -68,7 +68,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
   const canDelete = pending && can(user.role, "repairOrders.delete")
   const canPay = order.status !== "cancelled" && order.balance > 0 && can(user.role, "payments.edit")
   const paymentOpen = canPay && tab !== "history" && firstParam(sp.payment) === "new"
-  const canAddExpense = order.status !== "cancelled" && can(user.role, "repairOrders.costs") && can(user.role, "expenses.create")
+  const canAddExpense = pending && can(user.role, "repairOrders.costs") && can(user.role, "expenses.create")
   const expenseOpen = canAddExpense && tab !== "history" && firstParam(sp.expense) === "new"
   const canAddTask = order.status === "pending" && can(user.role, "scheduler.assign")
   const taskOpen = canAddTask && tab !== "history" && firstParam(sp.task) === "new"

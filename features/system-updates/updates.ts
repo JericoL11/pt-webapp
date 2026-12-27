@@ -51,6 +51,7 @@ export const SYSTEM_UPDATES: SystemUpdate[] = [
   row("mechanic-login", "Mechanics", null, "Logins are added only in Login requests; the Login section left the mechanic's edit page.", "/mechanics"),
   row("overtime-name", "Expenses", null, "Overtime shows the mechanic's name, with one overtime record per mechanic on a repair order.", "/expenses"),
   row("overtime-help", "Expenses", null, "A “?” beside Overtime explains how it is worked out.", "/expenses"),
+  row("finished-orders", "Expenses", null, "No new expense can be added to a completed or cancelled repair order.", "/expenses"),
   row("expense-totals", "Repair orders", null, "The Expenses section shows the pending amount and lists pending expenses first.", "/repair-orders"),
 ]
 

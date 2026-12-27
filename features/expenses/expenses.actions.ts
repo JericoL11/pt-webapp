@@ -22,6 +22,7 @@ type DbError = { code?: string; message: string }
 
 function dbProblem(error: DbError, values: Record<string, string>): ActionResult<never> {
   if (error.code === "42501") return { ok: false, error: "You are not allowed to do this, or the expense is no longer pending.", values }
+  if (error.code === "23514" && error.message.includes("no more expenses")) return { ok: false, error: "That repair order is completed or cancelled, so it takes no more expenses.", values }
   if (error.code === "23503") return { ok: false, error: "Choose a repair order from the list, or leave it blank for shop overhead.", values }
   console.error(`expense save failed: ${error.code ?? "unknown"}.`)
   return { ok: false, error: "The expense could not be saved. Try again.", values }

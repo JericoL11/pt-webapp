@@ -313,14 +313,15 @@ export type FormOptions = {
 }
 
 /** The repair orders an expense can be tied to (not cancelled ones). Blank on the form means shop overhead. */
-export async function getFormOptions(): Promise<FormOptions> {
+export async function getFormOptions(currentOrderId?: string | null): Promise<FormOptions> {
   const user = await requireRole(rolesFor("expenses.create"))
   const supabase = await createClient()
   const orders = await supabase
     .from("repair_orders")
     .select("id, ro_no, customer_id")
     .is("deleted_at", null)
-    .neq("status", "cancelled")
+    // Only an open order takes expenses; an expense being edited keeps the order it is already on.
+    .or(currentOrderId ? `status.eq.pending,id.eq.${currentOrderId}` : "status.eq.pending")
     .order("ro_no", { ascending: false })
     .limit(MAX_ROWS)
   if (orders.error) throw new Error(`Could not load the form: ${orders.error.message}`)

@@ -78,5 +78,15 @@ select throws_ok($$ select public.transition_status('expense', 'fd000000-0000-00
 select lives_ok($$ select public.transition_status('schedule_task', 'fc000000-0000-0000-0000-000000000004', 'pending') $$, 'a simple schedule can be reopened');
 select lives_ok($$ select public.transition_status('expense', 'fd000000-0000-0000-0000-000000000004', 'pending') $$, 'an overhead expense can be reopened');
 
+-- A completed or cancelled order takes no more expenses
+select throws_ok($$ insert into public.expenses (category, amount, repair_order_id) values ('parts', 50, 'fb000000-0000-0000-0000-000000000002') $$,
+  '23514', 'A completed or cancelled repair order takes no more expenses', 'no expense is added to a completed order');
+select throws_ok($$ insert into public.expenses (category, amount, repair_order_id) values ('parts', 50, 'fb000000-0000-0000-0000-000000000003') $$,
+  '23514', 'A completed or cancelled repair order takes no more expenses', 'no expense is added to a cancelled order');
+select lives_ok($$ insert into public.expenses (id, category, amount, repair_order_id) values ('fd000000-0000-0000-0000-000000000005', 'parts', 50, 'fb000000-0000-0000-0000-000000000001') $$,
+  'an expense is added to an open order');
+select throws_ok($$ update public.expenses set repair_order_id = 'fb000000-0000-0000-0000-000000000002' where id = 'fd000000-0000-0000-0000-000000000005' $$,
+  '23514', 'A completed or cancelled repair order takes no more expenses', 'an expense cannot be moved onto a completed order');
+
 select * from finish();
 rollback;
