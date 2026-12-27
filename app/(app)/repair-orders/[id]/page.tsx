@@ -25,6 +25,8 @@ import { LaborForm } from "@/features/repair-orders/components/labor-form"
 import { LaborTable } from "@/features/repair-orders/components/labor-table"
 import { PaymentForm } from "@/features/repair-orders/components/payment-form"
 import { PaymentsTable } from "@/features/repair-orders/components/payments-table"
+import { VatSwitch } from "@/features/repair-orders/components/vat-switch"
+import { VAT_PERCENT, vatShares } from "@/features/repair-orders/repair-orders.schema"
 import { StatusButtons } from "@/features/repair-orders/components/status-buttons"
 import { getRepairOrder } from "@/features/repair-orders/repair-orders.queries"
 import { can, rolesFor } from "@/lib/dal/permissions"
@@ -44,10 +46,10 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   )
 }
 
-function MoneyRow({ label, value, strong }: { label: string; value: number | null; strong?: boolean }) {
+function MoneyRow({ label, value, strong, hint }: { label: string; value: number | null; strong?: boolean; hint?: string }) {
   return (
     <div className={`flex items-center justify-between gap-4 text-sm ${strong ? "border-t pt-2 font-semibold" : ""}`}>
-      <dt className={strong ? "" : "text-muted-foreground"}>{label}</dt>
+      <dt className={strong ? "" : "text-muted-foreground"}>{label}{hint ? <span className="block text-xs">{hint}</span> : null}</dt>
       <dd className="tabular-nums">{formatMoney(value)}</dd>
     </div>
   )
@@ -77,6 +79,12 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
   const canDiscount = pending && can(user.role, "repairOrders.discount")
   const discountOpen = canDiscount && tab !== "history" && firstParam(sp.discount) === "1"
   const subtotal = Math.round((order.partsCharge + order.laborCharge + order.mobilization + order.miscellaneous) * 100) / 100
+  // With VAT on, the spare parts and labor totals include their share of it.
+  const shares = vatShares(order.charges, order.vatEnabled ? order.vatAmount : 0)
+  const vatOfType = (type: "parts" | "labor") => order.charges.filter((c) => c.type === type).reduce((sum, c) => sum + (shares.get(c.id) ?? 0), 0)
+  const partsVat = vatOfType("parts")
+  const laborVat = vatOfType("labor")
+  const vatHint = (vat: number) => (order.vatEnabled ? `Includes ${VAT_PERCENT}% VAT of ${formatMoney(vat)}` : undefined)
   // An order's expenses are completed only once it is fully paid (a cancelled order will never be).
   const awaitingPayment = order.status !== "cancelled" && order.balance > 0
   const today = paymentOpen || expenseOpen || taskOpen ? await todayInManila() : ""
@@ -155,10 +163,11 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
               ) : null
             }
           >
-            <LaborTable rows={order.charges} canDelete={canAddLabor} />
+            <LaborTable rows={order.charges} canDelete={canAddLabor} vat={order.vatEnabled ? order.vatAmount : null} />
+            {canAddLabor ? <VatSwitch id={order.id} enabled={order.vatEnabled} /> : null}
             <dl className="max-w-sm space-y-2">
-              <MoneyRow label="Spare parts" value={order.partsCharge} />
-              <MoneyRow label="Labor charge" value={order.laborCharge} />
+              <MoneyRow label="Spare parts" value={order.partsCharge + partsVat} hint={vatHint(partsVat)} />
+              <MoneyRow label="Labor charge" value={order.laborCharge + laborVat} hint={vatHint(laborVat)} />
               <MoneyRow label="Mobilization" value={order.mobilization} />
               <MoneyRow label="Miscellaneous" value={order.miscellaneous} />
               {order.discountPercent > 0 ? <MoneyRow label={`Discount (${order.discountPercent}%)`} value={-order.discountAmount} /> : null}
@@ -220,7 +229,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
 
       {canDiscount ? (
         <UrlDialog open={discountOpen} closeHref={base} title="Discount" description={`For ${order.roNo}.`}>
-          {discountOpen ? <DiscountForm repairOrderId={order.id} subtotal={subtotal} percent={order.discountPercent} amountPaid={order.amountPaid} cancelHref={base} /> : null}
+          {discountOpen ? <DiscountForm repairOrderId={order.id} subtotal={subtotal} percent={order.discountPercent} vatBase={order.vatEnabled ? order.partsCharge + order.laborCharge : 0} amountPaid={order.amountPaid} cancelHref={base} /> : null}
         </UrlDialog>
       ) : null}
 

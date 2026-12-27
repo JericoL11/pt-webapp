@@ -343,3 +343,20 @@ export async function setDiscount(_prev: ActionResult<Saved> | null, formData: F
   refreshOrder(input.repairOrderId)
   return { ok: true, data: { message: input.percent ? "The discount was saved." : "The discount was removed.", next: `/repair-orders/${input.repairOrderId}` } }
 }
+
+/** Switches VAT on spare parts and labor on or off. The total and payment status update at once. */
+export async function setVat(rawId: string, enabled: boolean): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("repairOrders.edit"))
+
+  const id = z.uuid().safeParse(rawId)
+  if (!id.success) return { ok: false, error: "Repair order not found." }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.from("repair_orders").update({ vat_enabled: enabled === true }).eq("id", id.data).is("deleted_at", null).select("id")
+  if (error?.code === "23514") return { ok: false, error: error.message.includes("already paid") ? BELOW_PAID : LOCKED }
+  if (error) return dbProblem(error, "VAT", {})
+  if (!data?.length) return { ok: false, error: LOCKED }
+
+  refreshOrder(id.data)
+  return { ok: true, data: { message: enabled ? "VAT was added." : "VAT was removed." } }
+}

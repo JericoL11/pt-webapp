@@ -5,7 +5,7 @@ import { excelDate, type ExportContext } from "./shared"
 
 const STATUS_WORD = { pending: "Pending", completed: "Completed", cancelled: "Cancelled" } as const
 
-const quotationOf = (r: ReportRepairOrderRow) => r.partsCharge + r.laborCharge + r.mobilization + r.miscellaneous - r.discount
+const quotationOf = (r: ReportRepairOrderRow) => r.partsCharge + r.laborCharge + r.mobilization + r.miscellaneous - r.discount + r.vat
 
 /** "CUSTOMER / PLATE" in one cell, the way the client's monthly sheets write it (the unit's plate, chassis or serial number, else its type). */
 function projectCustomer(r: ReportRepairOrderRow): string {
@@ -29,9 +29,10 @@ export function addRepairOrdersSheet(workbook: Workbook, rows: ReportRepairOrder
     { key: "mobilization", header: "MOBILIZATION", width: 15, kind: "money", value: (r) => r.mobilization },
     { key: "misc", header: "MISCELLANEOUS", width: 18, kind: "money", value: (r) => r.miscellaneous },
     { key: "discount", header: "DISCOUNT", width: 14, kind: "money", value: (r) => r.discount },
+    { key: "vat", header: "VAT", width: 13, kind: "money", value: (r) => r.vat },
     {
       key: "quotation", header: "TOTAL QUOTATION", width: 16, kind: "money",
-      value: (r, { row, col }) => ({ formula: `${col("parts")}${row}+${col("labor")}${row}+${col("mobilization")}${row}+${col("misc")}${row}-${col("discount")}${row}`, result: quotationOf(r) }),
+      value: (r, { row, col }) => ({ formula: `${col("parts")}${row}+${col("labor")}${row}+${col("mobilization")}${row}+${col("misc")}${row}-${col("discount")}${row}+${col("vat")}${row}`, result: quotationOf(r) }),
     },
     { key: "overtime", header: "MECHANIC OVERTIME", width: 16, kind: "money", value: (r) => r.mechanicOvertime },
     { key: "expense", header: "ACTUAL EXPENSE", width: 16, kind: "money", value: (r) => r.actualExpense },
@@ -52,7 +53,7 @@ export function addRepairOrdersSheet(workbook: Workbook, rows: ReportRepairOrder
   ]
   const completed = rows.filter((r) => r.status === "completed")
   const totals: Record<string, (r: ReportRepairOrderRow) => number> = {
-    parts: (r) => r.partsCharge, labor: (r) => r.laborCharge, mobilization: (r) => r.mobilization, misc: (r) => r.miscellaneous, discount: (r) => r.discount, quotation: quotationOf,
+    parts: (r) => r.partsCharge, labor: (r) => r.laborCharge, mobilization: (r) => r.mobilization, misc: (r) => r.miscellaneous, discount: (r) => r.discount, vat: (r) => r.vat, quotation: quotationOf,
     overtime: (r) => r.mechanicOvertime, expense: (r) => r.actualExpense, profit: (r) => quotationOf(r) - r.mechanicOvertime - r.actualExpense,
     balance: (r) => quotationOf(r) - r.amountPaid,
   }

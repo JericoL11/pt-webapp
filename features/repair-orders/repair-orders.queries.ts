@@ -217,6 +217,8 @@ export type RepairOrderDetails = {
   scopeOfRepair: string | null
   isWarranty: boolean
   /** The sums of the `charges` of each type. */
+  vatEnabled: boolean
+  vatAmount: number
   partsCharge: number
   laborCharge: number
   charges: { id: string; type: ChargeType; description: string; quantity: number; amount: number }[]
@@ -242,7 +244,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
   const order = await supabase
     .from("repair_orders")
     .select(
-      "id, ro_no, transaction_no, doc_no, ro_date, customer_id, vehicle_id, reported_problem, scope_of_repair, is_warranty, labor_charge, parts_charge, mobilization, miscellaneous, discount_percent, discount_amount, total_quotation, status, payment_status, remarks, created_at"
+      "id, ro_no, transaction_no, doc_no, ro_date, customer_id, vehicle_id, reported_problem, scope_of_repair, is_warranty, labor_charge, parts_charge, mobilization, miscellaneous, discount_percent, discount_amount, vat_enabled, vat_amount, total_quotation, status, payment_status, remarks, created_at"
     )
     .eq("id", id)
     .is("deleted_at", null)
@@ -291,6 +293,8 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
     reportedProblem: o.reported_problem,
     scopeOfRepair: o.scope_of_repair,
     isWarranty: o.is_warranty,
+    vatEnabled: o.vat_enabled,
+    vatAmount: o.vat_amount ?? 0,
     partsCharge: o.parts_charge,
     laborCharge: Math.round((o.labor_charge - o.parts_charge) * 100) / 100,
     charges: (labor.data ?? []).map((l) => ({ id: l.id, type: l.charge_type as ChargeType, description: l.description, quantity: l.quantity, amount: l.amount })),

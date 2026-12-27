@@ -140,7 +140,7 @@ export function RepairOrderForm({
             <FieldText name="mobilization" label="Mobilization (₱)" inputMode="decimal" errors={errors} defaultValue={v.mobilization} />
             <FieldText name="miscellaneous" label="Miscellaneous (₱)" inputMode="decimal" errors={errors} defaultValue={v.miscellaneous} />
           </div>
-          <p className="text-sm text-muted-foreground">Spare parts and labor charges are added one by one on the order&apos;s page{order ? "" : " after you save"}. The total quotation is spare parts, labor, mobilization and miscellaneous, less any discount.</p>
+          <p className="text-sm text-muted-foreground">Spare parts and labor charges are added one by one on the order&apos;s page{order ? "" : " after you save"}. The total quotation is spare parts, labor, mobilization and miscellaneous, less any discount, plus VAT if it is switched on there.</p>
         </FieldGroup>
       </SectionCard>
 

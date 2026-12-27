@@ -76,6 +76,18 @@ export const discountSchema = z.object({
     .transform((v) => Math.round(Number(v) * 100) / 100),
 })
 
+export const VAT_PERCENT = 12
+
+/** The VAT on spare parts and labor after the discount, when the order is vatable. The database works it out the same way. */
+export const vatOf = (charges: number, discountPercent: number) => Math.round((charges - discountOf(charges, discountPercent)) * VAT_PERCENT + 1e-7) / 100
+
+/** Each line's share of the order's VAT, by line id, so the shares add up to `vat` exactly (after any discount). */
+export function vatShares(rows: { id: string; amount: number }[], vat: number) {
+  const total = rows.reduce((sum, r) => sum + r.amount, 0) || 1
+  const upTo = (i: number) => Math.round((vat * 100 * rows.slice(0, i).reduce((sum, r) => sum + r.amount, 0)) / total) / 100
+  return new Map(rows.map((r, i) => [r.id, upTo(i + 1) - upTo(i)]))
+}
+
 /** The discount in pesos. The database works it out the same way. */
 export const discountOf = (subtotal: number, percent: number) => Math.round(subtotal * percent + 1e-7) / 100
 

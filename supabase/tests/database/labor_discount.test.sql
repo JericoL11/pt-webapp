@@ -56,6 +56,14 @@ select throws_ok($$update public.repair_orders set parts_charge = 1 where id = '
 select throws_ok($$update public.repair_order_labor set charge_type = 'labor' where description = 'Filter'$$, '42501', null, 'a line keeps its type');
 select throws_ok($$update public.repair_order_labor set quantity = 2 where description = 'Filter'$$, '42501', null, 'and its quantity');
 
+select cf_tests.act_as('b3000000-0000-0000-0000-000000000004'); -- Staff
+update public.repair_orders set vat_enabled = true, mobilization = 100 where id = 'c1000000-0000-0000-0000-000000000002';
+select results_eq($$select vat_amount, total_quotation from public.repair_orders where id = 'c1000000-0000-0000-0000-000000000002'$$, $$values (60.00, 660.00)$$, 'VAT is on spare parts and labor, not mobilization');
+insert into public.payments (repair_order_id, amount) values ('c1000000-0000-0000-0000-000000000002', 600);
+select is((select payment_status::text from public.repair_orders where id = 'c1000000-0000-0000-0000-000000000002'), 'partial', 'the VAT must be paid too');
+insert into public.payments (repair_order_id, amount) values ('c1000000-0000-0000-0000-000000000002', 60);
+select throws_ok($$update public.repair_orders set vat_enabled = false where id = 'c1000000-0000-0000-0000-000000000002'$$, '23514', null, 'VAT cannot be removed below what was paid');
+
 select cf_tests.act_as('b3000000-0000-0000-0000-000000000002'); -- Manager
 update public.repair_orders set discount_percent = 10 where id = 'c1000000-0000-0000-0000-000000000001';
 select is((select total_quotation from public.repair_orders where id = 'c1000000-0000-0000-0000-000000000001'), 9000.00, '10% comes off all the charges');

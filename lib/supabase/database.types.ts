@@ -1217,6 +1217,8 @@ export type Database = {
           transaction_no: string
           updated_at: string
           updated_by: string | null
+          vat_amount: number | null
+          vat_enabled: boolean
           vehicle_id: string | null
         }
         ComputedFields: never
@@ -1246,6 +1248,8 @@ export type Database = {
           transaction_no?: string
           updated_at?: string
           updated_by?: string | null
+          vat_amount?: number | null
+          vat_enabled?: boolean
           vehicle_id?: string | null
         }
         Update: {
@@ -1274,6 +1278,8 @@ export type Database = {
           transaction_no?: string
           updated_at?: string
           updated_by?: string | null
+          vat_amount?: number | null
+          vat_enabled?: boolean
           vehicle_id?: string | null
         }
         Relationships: [

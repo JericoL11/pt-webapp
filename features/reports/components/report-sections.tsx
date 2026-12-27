@@ -120,7 +120,7 @@ export async function MonthlySection({ period }: { period: ReportPeriod }) {
   )
 }
 
-const quotationOf = (r: { partsCharge: number; laborCharge: number; mobilization: number; miscellaneous: number; discount: number }) => r.partsCharge + r.laborCharge + r.mobilization + r.miscellaneous - r.discount
+const quotationOf = (r: { partsCharge: number; laborCharge: number; mobilization: number; miscellaneous: number; discount: number; vat: number }) => r.partsCharge + r.laborCharge + r.mobilization + r.miscellaneous - r.discount + r.vat
 
 /**
  * The repair orders of the period, in the columns of the client's own monthly sheet (the same as the Excel file): every order, whatever its status; the

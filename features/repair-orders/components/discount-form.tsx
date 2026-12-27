@@ -10,14 +10,14 @@ import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { setDiscount } from "@/features/repair-orders/repair-orders.actions"
-import { discountOf } from "@/features/repair-orders/repair-orders.schema"
+import { discountOf, vatOf } from "@/features/repair-orders/repair-orders.schema"
 import { formatMoney } from "@/lib/format"
 
 /** Give, change or remove the discount of a repair order, showing what it does to the total before it is saved. */
 export function DiscountForm({
-  repairOrderId, subtotal, percent, amountPaid, cancelHref,
+  repairOrderId, subtotal, percent, vatBase, amountPaid, cancelHref,
 }: {
-  repairOrderId: string; subtotal: number; percent: number; amountPaid: number; cancelHref: string
+  repairOrderId: string; subtotal: number; percent: number; vatBase: number; amountPaid: number; cancelHref: string
 }) {
   const [state, action, pending] = useActionState(setDiscount, null)
   const formRef = useFocusFirstError(state)
@@ -25,7 +25,10 @@ export function DiscountForm({
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
   const [value, setValue] = useState(typed?.percent ?? (percent ? String(percent) : ""))
-  const off = discountOf(subtotal, Math.min(100, Number(value) || 0))
+  const rate = Math.min(100, Number(value) || 0)
+  const off = discountOf(subtotal, rate)
+  const vat = vatOf(vatBase, rate) // 0 when the order has no VAT
+  const total = subtotal - off + vat
 
   // The same save as typing 0, without having to know that.
   function remove() {
@@ -43,7 +46,7 @@ export function DiscountForm({
       </FieldGroup>
 
       <dl className="space-y-1 rounded-md border p-4 text-sm" aria-live="polite">
-        {[["Charges", subtotal], ["Discount", -off], ["Total to pay", subtotal - off], ["Paid", amountPaid], ["Balance", subtotal - off - amountPaid]].map(([label, amount]) => (
+        {[["Charges", subtotal], ["Discount", -off], ...(vatBase > 0 ? [["VAT", vat]] : []), ["Total to pay", total], ["Paid", amountPaid], ["Balance", total - amountPaid]].map(([label, amount]) => (
           <div key={label} className="flex justify-between gap-4">
             <dt className="text-muted-foreground">{label}</dt>
             <dd className="tabular-nums">{formatMoney(amount as number)}</dd>
