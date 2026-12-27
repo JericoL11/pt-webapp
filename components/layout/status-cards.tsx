@@ -21,6 +21,8 @@ const TONES: Record<string, Tone> = {
   active: GREEN,
   cancelled: RED,
   unpaid: RED,
+  live: GREEN,
+  "in-testing": tone("bg-status-pending", "border-status-pending-foreground/40", "border-status-pending-foreground ring-status-pending-foreground"),
   partial: tone("bg-status-partial", "border-status-partial-foreground/40", "border-status-partial-foreground ring-status-partial-foreground"),
   warranty: tone("bg-status-warranty", "border-status-warranty-foreground/40", "border-status-warranty-foreground ring-status-warranty-foreground"),
   inactive: GREY,

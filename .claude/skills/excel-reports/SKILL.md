@@ -58,6 +58,8 @@ one file, in the order of the Reports page: Monthly P&L, Repair orders, Per mech
 so their names carry today's date instead (`PT-Cebu_Collectibles_2026-12-22.xlsx`, `PT-Cebu_Collectibles_over-90_2026-12-22.xlsx`): a name never
 suggests dates that were not used.
 
+Not a report: **System updates** (`/admin/updates/export`, Admin only; `features/system-updates/excel.ts`) uses the same sheet builder.
+
 ## Sheet layout (top to bottom)
 
 | Rows | Content |

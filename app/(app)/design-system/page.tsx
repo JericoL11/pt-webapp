@@ -41,7 +41,7 @@ const COLORS = [
   { name: "Destructive", cls: "bg-destructive", use: "Delete and errors only" },
 ]
 
-const STATUSES: Status[] = ["pending", "completed", "cancelled", "paid", "partial", "unpaid", "warranty", "expenses-pending", "active", "inactive", "main-contact"]
+const STATUSES: Status[] = ["pending", "completed", "cancelled", "paid", "partial", "unpaid", "warranty", "expenses-pending", "active", "inactive", "main-contact", "in-testing", "live"]
 
 const CONTENTS = [
   ["colors", "Colors"], ["type", "Typography"], ["buttons", "Buttons"], ["badges", "Badges"], ["page", "Page header and tabs"],

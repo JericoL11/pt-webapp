@@ -19,6 +19,7 @@ export const PERMISSIONS = {
   "users.manage": ["admin"],
   "employees.office.manage": ["admin"],
   "auditLogs.view": ["admin"],
+  "updates.view": ["admin"], // the changes shown to the client (System updates)
   "designSystem.view": ["admin"], // the living style reference (/design-system)
 
   // Mechanics and helpers: everyone reads; Admin and Service Admin add and edit

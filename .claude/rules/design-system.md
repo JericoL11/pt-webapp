@@ -30,7 +30,7 @@ charts use **Chart.js** only (never Recharts or shadcn charts).
   items filtered by `can()`. An item can carry a small caption (`section`) above it; Reports uses it for "By period" and "Overall", and its items
   are matched on `?tab=` as well as the path.
 - **Status colors** (same in the app and Excel): Pending amber · Completed green · Cancelled red · Active green · Inactive grey · Paid green ·
-  Partial orange · Unpaid red · Warranty blue · Main contact blue · Expenses pending amber ("2 expenses pending", repair order row, back office only) ·
+  Partial orange · Unpaid red · Warranty blue · Main contact blue · In testing amber · Live green (System updates) · Expenses pending amber ("2 expenses pending", repair order row, back office only) ·
   VIP "★ VIP" yellow outline (lone yellow ★ in dropdown rows). Always show the word.
 
 ## 3. Language and formats
@@ -52,6 +52,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | A "?" beside a label that explains a figure; opens on click or tap, closes with Escape or a click outside | `HelpInfo` |
 | When a record was added: date with the 12-hour time in small text, as a "Created" column and Detail | `CreatedAt` (`formatTime`, `manilaDay`) |
 | Path above the title on create/edit/details pages (last item navy semibold; none on list pages) | `PageBreadcrumb` |
+| "Download Excel" for a single file, with its spinner (Reports has its own `ExportMenu`) | `DownloadButton` |
 | Loading shape inside `<Suspense>` | `PageSkeleton` |
 | Password box with a show/hide eye button (sign-in, changing a password). Sign-in passes `skipEyeOnTab` so Tab goes from the password to "Sign in" | `PasswordInput` |
 | Dropdown (never a native `<select>`) | `SelectField` |
@@ -108,6 +109,8 @@ All in `components/layout/` unless a path is given. Read the file for props.
   "Everything in one file" (one sheet per report). While the file is being made the button shows a spinner and "Preparing…" (both controls disabled), and a
   failure shows a toast: the page fetches the file itself, so never turn these back into plain download links. A report has no other Excel button, and every Excel report has its own page in the list (Repair
   orders is the client's monthly sheet: every order of the period, totals of completed ones). Files of Overall reports are named with today's date, not a period.
+- **System updates** (`/admin/updates`, Admin only; `features/system-updates/`): the changes to existing features for the client walkthrough. The rows
+  live in `updates.ts`: add one with each such change (the client's own words as `suggestion`), and set `releasedOn` at release.
 - **Dashboard** (`/`, all office roles; a mechanic is sent to `/scheduler`; `features/dashboard/components/dashboard-content.tsx`): a greeting by the
   time of day in Manila ("Good evening, Claude") with the date, and the day's quick actions in the header for the roles that may do them (Add repair
   order, Add expense, Add task); a `StatGrid` of `StatTile`s (Open repair orders, Today's tasks, and for back office This month's profit = net profit
