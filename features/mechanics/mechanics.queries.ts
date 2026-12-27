@@ -74,8 +74,6 @@ export type MechanicDetails = {
   createdAt: string
   dailyRate: string
   isActive: boolean
-  /** The login name, when the mechanic has one. Only Admin can read it. */
-  username: string | null
 }
 
 /** One mechanic for the details page and the edit form. Null when it does not exist. The daily rate is read only for those who manage mechanics. */
@@ -85,7 +83,7 @@ export async function getMechanic(id: string): Promise<MechanicDetails | null> {
 
   const { data, error } = await supabase
     .from("employees")
-    .select("id, employee_no, first_name, last_name, field_position, phone, email, hire_date, is_active, created_at, profile:profiles!profiles_employee_id_fkey(username)")
+    .select("id, employee_no, first_name, last_name, field_position, phone, email, hire_date, is_active, created_at")
     .eq("id", id)
     .eq("employee_type", "field")
     .is("deleted_at", null)
@@ -110,6 +108,5 @@ export async function getMechanic(id: string): Promise<MechanicDetails | null> {
     createdAt: data.created_at,
     dailyRate: pay.length ? String(pay[0].daily_rate) : "",
     isActive: data.is_active,
-    username: (Array.isArray(data.profile) ? data.profile[0] : data.profile)?.username ?? null,
   }
 }
