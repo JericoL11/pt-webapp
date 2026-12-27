@@ -1,11 +1,14 @@
 "use client"
 
 import Link from "next/link"
+import { Pencil } from "lucide-react"
 import { formatDate, manilaDay } from "@/lib/format"
 import { CreatedAt } from "@/components/layout/created-at"
 import { type DataColumn, DataTableList } from "@/components/layout/data-table"
+import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { ViewDetailsButton } from "@/components/layout/view-details-button"
+import { Button } from "@/components/ui/button"
 import type { VehicleTypeRow } from "@/features/vehicle-types/vehicle-types.queries"
 
 /** The vehicle vehicle types list. */
@@ -21,6 +24,11 @@ export function VehicleTypesTable({ rows, canManage }: { rows: VehicleTypeRow[];
           cell: (b: VehicleTypeRow) => (
             <div className="flex items-center justify-end gap-1">
               <ViewDetailsButton href={`/vehicles/types/${b.id}`} name={b.name} />
+              <IconTooltip label="Edit">
+                <Button asChild variant="ghost" size="icon-sm" aria-label={`Edit ${b.name}`}>
+                  <Link href={`/vehicles/types/${b.id}?edit=1`}><Pencil /></Link>
+                </Button>
+              </IconTooltip>
             </div>
           ),
         }]

@@ -130,7 +130,8 @@ because Next keeps the page you left alive and the effect would run again when y
 one-time password) stays in the window with a **View details** button. A server-paged list keeps its place: `?new=1` is added to the current URL.
 **Details pages** are read-only (`Detail` from `components/layout/detail.tsx` for label and value), tabs **Details · History**, actions in the
 header (Edit, and Delete where there is one). Show the History tab only to roles that can read it. Customers, Brands and
-Vehicle types have no edit page: **Edit** is only on the details page (no pencil in the list) and opens the form in a `UrlDialog` there (`?edit=1`);
+Vehicle types have no edit page: **Edit** opens the form in a `UrlDialog` on the details page (`?edit=1`), from its header button or, for
+Brands and Vehicle types, from the pencil in the list;
 Customers add and edit vehicles the same way (`?vehicle=new|<id>`). Create windows aside, edit and details pages have a `PageBreadcrumb`.
 Status is never a form field: it changes only through the workflow buttons.
 
