@@ -62,10 +62,9 @@ export const SYSTEM_UPDATES: SystemUpdate[] = [
     "A delete icon in both lists; it is greyed out while vehicles use the brand or type.", "/vehicles/brands"),
   row("charge-types", "Repair orders", "Change the labor charge into Add charges, with types Spare parts and Labor, in separate tables.",
     "Add charges asks for the type; spare parts (with a quantity and price each) are listed on the left and labor on the right, and reports keep them apart.", "/repair-orders"),
-].map(released("2026-12-27")).concat(
   row("vat", "Repair orders", "Add VAT for spare parts and labor charge, optional with a toggle.",
     "A switch in Charges adds 12% VAT on spare parts and labor, after any discount.", "/repair-orders"),
-)
+].map(released("2026-12-27"))
 
 /** A real calendar day (2026-02-30 is not), else undefined. */
 const day = (value: string | null | undefined) => (value && z.iso.date().safeParse(value).success ? value : undefined)

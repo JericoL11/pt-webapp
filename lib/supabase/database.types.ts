@@ -1248,7 +1248,7 @@ export type Database = {
           transaction_no?: string
           updated_at?: string
           updated_by?: string | null
-          vat_amount?: number | null
+          vat_amount?: never
           vat_enabled?: boolean
           vehicle_id?: string | null
         }
@@ -1278,7 +1278,7 @@ export type Database = {
           transaction_no?: string
           updated_at?: string
           updated_by?: string | null
-          vat_amount?: number | null
+          vat_amount?: never
           vat_enabled?: boolean
           vehicle_id?: string | null
         }
@@ -2087,6 +2087,14 @@ export type Database = {
           p_labor: number
           p_misc: number
           p_mobilization: number
+        }
+        Returns: number
+      }
+      order_vat: {
+        Args: {
+          p_charges: number
+          p_discount_percent: number
+          p_enabled: boolean
         }
         Returns: number
       }
