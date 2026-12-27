@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 /**
  * The changes made to existing features, for the walkthrough with the client (Administration > System updates). Kept in code so
  * it cannot be edited in the app. Add a row with each change to an existing feature (not for a new module or invisible work), and
@@ -51,3 +53,17 @@ export const SYSTEM_UPDATES: SystemUpdate[] = [
   row("overtime-help", "Expenses", null, "A “?” beside Overtime explains how it is worked out.", "/expenses"),
   row("expense-totals", "Repair orders", null, "The Expenses section shows the pending amount and lists pending expenses first.", "/repair-orders"),
 ]
+
+/** A real calendar day (2026-02-30 is not), else undefined. */
+const day = (value: string | null | undefined) => (value && z.iso.date().safeParse(value).success ? value : undefined)
+
+/** The chosen days from the address: both or none, swapped when typed the wrong way round. */
+export function dateRange(from: string | null | undefined, to: string | null | undefined) {
+  const [a, b] = [day(from), day(to)]
+  const [first, last] = a && b ? [a, b].sort() : [undefined, undefined]
+  return { from: first, to: last }
+}
+
+/** The changes dated within the range; all of them when no range is chosen. */
+export const updatesBetween = ({ from, to }: { from?: string; to?: string }) =>
+  SYSTEM_UPDATES.filter((u) => (!from || u.date >= from) && (!to || u.date <= to))

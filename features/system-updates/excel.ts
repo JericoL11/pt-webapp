@@ -2,16 +2,17 @@ import "server-only"
 import type { Workbook } from "exceljs"
 import { excelDate, generatedLine, newWorkbook } from "@/features/reports/excel/shared"
 import { addReportSheet } from "@/lib/excel/report-sheet"
+import { formatDate } from "@/lib/format"
 import { NOT_FROM_LIST, type SystemUpdate } from "./updates"
 
 /** The printable copy of System updates, for the walkthrough. */
-export function buildUpdatesWorkbook(rows: SystemUpdate[], userName: string): Workbook {
+export function buildUpdatesWorkbook(rows: SystemUpdate[], userName: string, { from, to }: { from?: string; to?: string }): Workbook {
   const now = new Date()
   const workbook = newWorkbook(userName, now)
   addReportSheet<SystemUpdate>(workbook, {
     name: "System updates",
     title: "System updates",
-    periodLine: "Changes to existing features",
+    periodLine: from && to ? `Changes to existing features, ${formatDate(from)} – ${formatDate(to)}` : "Changes to existing features, all dates",
     generatedLine: generatedLine(userName, now),
     orientation: "landscape",
     columns: [
