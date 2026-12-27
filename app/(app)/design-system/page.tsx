@@ -251,7 +251,7 @@ async function DesignSystemContent({ searchParams }: PageProps<"/design-system">
             <StatTile label="Open repair orders" value="12" hint="3 waiting for parts" />
             <StatTile label="Profit this month" value={formatMoney(58000)} hint={<TrendChange now={58000} before={63000} />} />
             <StatTile label="Expenses" value={formatMoney(21400)} hint={<TrendChange now={21400} before={25000} lowerIsBetter />} />
-            <StatTile label="Net profit" value={formatMoney(-3200)} negative hint="A loss shows in red" />
+            <StatTile label="Net profit" help={<p>Profit minus shop overhead.</p>} value={formatMoney(-3200)} negative hint="A loss shows in red" />
           </StatGrid>
         </Section>
 

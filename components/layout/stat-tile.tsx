@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
+import { HelpInfo } from "@/components/layout/help-info"
 import { cn } from "@/lib/utils"
 
 /**
@@ -7,9 +8,11 @@ import { cn } from "@/lib/utils"
  * whole tile is a link (the Dashboard tiles open the page behind the number). `negative` turns the value red (a loss).
  */
 export function StatTile({
-  label, value, hint, negative, href, onClick, active, outline,
+  label, help, value, hint, negative, href, onClick, active, outline,
 }: {
   label: string
+  /** What the figure means, behind a "?" beside the label. Only on a tile that is not a link or button. */
+  help?: ReactNode
   value: string
   hint?: ReactNode
   negative?: boolean
@@ -23,7 +26,10 @@ export function StatTile({
 }) {
   const body = (
     <>
-      <p className="text-sm font-semibold text-primary">{label}</p>
+      <p className="text-sm font-semibold text-primary">
+        {label}
+        {help ? <HelpInfo label={`What ${label.toLowerCase()} means`}>{help}</HelpInfo> : null}
+      </p>
       <p className={cn("mt-1 text-2xl font-semibold tabular-nums tracking-tight", negative && "text-destructive")}>{value}</p>
       {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
     </>

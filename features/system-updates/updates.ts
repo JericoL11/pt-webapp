@@ -25,6 +25,7 @@ const row = (id: string, module: string, suggestion: string | null, done: string
 const released = (on: string) => (u: SystemUpdate): SystemUpdate => ({ ...u, releasedOn: on })
 
 export const SYSTEM_UPDATES: SystemUpdate[] = [
+  ...[
   row("excel-spinner", "Reports", "When downloading the reports' Excel, add a loading spinner.",
     "The button shows a spinner and “Preparing…” until the file is ready, and says so if it fails.", "/reports"),
   row("contacts", "Customers", "The contact person must be 1 to many: position (CEO, Accounting and Others, added manually), contact person, phone number.",
@@ -64,7 +65,9 @@ export const SYSTEM_UPDATES: SystemUpdate[] = [
     "Add charges asks for the type; spare parts (with a quantity and price each) are listed on the left and labor on the right, and reports keep them apart.", "/repair-orders"),
   row("vat", "Repair orders", "Add VAT for spare parts and labor charge, optional with a toggle.",
     "A switch in Charges adds 12% VAT on spare parts and labor, after any discount.", "/repair-orders"),
-].map(released("2026-12-27"))
+].map(released("2026-12-27")),
+  row("report-help", "Reports", null, "A “?” on each headline figure of the reports explains what it means.", "/reports"),
+]
 
 /** A real calendar day (2026-02-30 is not), else undefined. */
 const day = (value: string | null | undefined) => (value && z.iso.date().safeParse(value).success ? value : undefined)

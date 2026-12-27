@@ -31,10 +31,10 @@ export async function ReportTiles({ period }: { period: ReportPeriod }) {
   const before = totalsOf(earlier)
   return (
     <StatGrid>
-      <StatTile label="Total quotation" value={formatMoney(now.quotation)} hint={<TrendChange now={now.quotation} before={before.quotation} />} />
-      <StatTile label="Profit" value={formatMoney(now.profit)} negative={now.profit < 0} hint={<TrendChange now={now.profit} before={before.profit} />} />
-      <StatTile label="Shop overhead" value={formatMoney(now.overhead)} hint={<TrendChange now={now.overhead} before={before.overhead} lowerIsBetter />} />
-      <StatTile label="Net profit" value={formatMoney(now.net)} negative={now.net < 0} hint={<TrendChange now={now.net} before={before.net} />} />
+      <StatTile label="Total quotation" help={<p>The total charged on the completed repair orders of these months.</p>} value={formatMoney(now.quotation)} hint={<TrendChange now={now.quotation} before={before.quotation} />} />
+      <StatTile label="Profit" help={<p>Total quotation minus mechanic overtime and the completed expenses of those repair orders.</p>} value={formatMoney(now.profit)} negative={now.profit < 0} hint={<TrendChange now={now.profit} before={before.profit} />} />
+      <StatTile label="Shop overhead" help={<p>Completed expenses that belong to no repair order, such as a mechanic&apos;s unused daily rate hours.</p>} value={formatMoney(now.overhead)} hint={<TrendChange now={now.overhead} before={before.overhead} lowerIsBetter />} />
+      <StatTile label="Net profit" help={<p>Profit minus shop overhead: what the shop really keeps.</p>} value={formatMoney(now.net)} negative={now.net < 0} hint={<TrendChange now={now.net} before={before.net} />} />
     </StatGrid>
   )
 }
