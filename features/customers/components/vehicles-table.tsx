@@ -48,19 +48,10 @@ export function VehiclesTable({
               <TableCell className="hidden font-mono text-xs md:table-cell">{v.engineNo ?? "—"}</TableCell>
               <TableCell className="hidden font-mono text-xs lg:table-cell">{v.serialNo ?? "—"}</TableCell>
               <TableCell>
-                {v.underWarranty === null && !v.purchaseDate ? (
-                  "—"
-                ) : (
-                  <div className="space-y-0.5">
-                    {v.underWarranty === null ? null : (
-                      <>
-                        <StatusBadge status={v.underWarranty ? "warranty" : "inactive"} label={v.underWarranty ? "Under warranty" : "Out of warranty"} />
-                        <div className="text-xs text-muted-foreground">until {formatDate(v.warrantyUntil)}</div>
-                      </>
-                    )}
-                    {v.purchaseDate ? <div className="text-xs text-muted-foreground">bought {formatDate(v.purchaseDate)}</div> : null}
-                  </div>
-                )}
+                <div className="space-y-0.5">
+                  <StatusBadge status={v.underWarranty ? "warranty" : "inactive"} label={v.underWarranty ? "Under warranty" : "No warranty"} />
+                  {v.purchaseDate ? <div className="text-xs text-muted-foreground">bought {formatDate(v.purchaseDate)}</div> : null}
+                </div>
               </TableCell>
               {showActions ? (
                 <TableCell>

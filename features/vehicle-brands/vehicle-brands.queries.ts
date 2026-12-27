@@ -15,6 +15,7 @@ export async function listBrands() {
     .from("vehicle_brands")
     .select("id, name, is_active, created_at, vehicles(count)")
     .is("vehicles.deleted_at", null)
+    .is("deleted_at", null)
     .order("name")
     .limit(LIST_MAX_ROWS)
   if (error) throw new Error(`Could not load the brands: ${error.message}`)
@@ -29,7 +30,7 @@ export type BrandDetails = { id: string; name: string; isActive: boolean; create
 export async function getBrand(id: string): Promise<BrandDetails | null> {
   await requireRole(rolesFor("vehicleBrands.manage"))
   const supabase = await createClient()
-  const { data, error } = await supabase.from("vehicle_brands").select("id, name, is_active, created_at").eq("id", id).maybeSingle()
+  const { data, error } = await supabase.from("vehicle_brands").select("id, name, is_active, created_at").eq("id", id).is("deleted_at", null).maybeSingle()
   if (error) throw new Error(`Could not load the brand: ${error.message}`)
   return data ? { id: data.id, name: data.name, isActive: data.is_active, createdAt: data.created_at } : null
 }
@@ -40,7 +41,7 @@ export type BrandChoice = { id: string; name: string; isActive: boolean }
 export async function listBrandChoices(): Promise<BrandChoice[]> {
   await requireRole(rolesFor("customers.edit"))
   const supabase = await createClient()
-  const { data, error } = await supabase.from("vehicle_brands").select("id, name, is_active").order("name").limit(LIST_MAX_ROWS)
+  const { data, error } = await supabase.from("vehicle_brands").select("id, name, is_active").is("deleted_at", null).order("name").limit(LIST_MAX_ROWS)
   if (error) throw new Error(`Could not load the brands: ${error.message}`)
   return data.map((b) => ({ id: b.id, name: b.name, isActive: b.is_active }))
 }

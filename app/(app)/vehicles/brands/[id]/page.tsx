@@ -5,6 +5,7 @@ import { Suspense } from "react"
 import { Pencil, Truck } from "lucide-react"
 import { z } from "zod"
 import { formatDate, formatTime, manilaDay } from "@/lib/format"
+import { DeleteRecordButton } from "@/components/layout/delete-record-button"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
@@ -16,6 +17,7 @@ import { BrandForm } from "@/features/vehicle-brands/components/brand-form"
 import { Button } from "@/components/ui/button"
 import { RecordHistory } from "@/features/audit/record-history"
 import { BrandVehiclesTable } from "@/features/vehicle-brands/components/brand-vehicles-table"
+import { deleteBrand } from "@/features/vehicle-brands/vehicle-brands.actions"
 import { getBrand, listBrandVehicles } from "@/features/vehicle-brands/vehicle-brands.queries"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
@@ -33,7 +35,7 @@ async function BrandContent({ params, searchParams }: PageProps<"/vehicles/brand
   const sp = await searchParams
   const tab = oneOf(sp.tab, ["history"] as const)
   const base = `/vehicles/brands/${brand.id}`
-  const vehicles = tab === "history" ? [] : await listBrandVehicles(brand.id)
+  const vehicles = await listBrandVehicles(brand.id)
 
   // The edit window lives in the URL (?edit=1).
   const editOpen = tab !== "history" && firstParam(sp.edit) === "1"
@@ -44,7 +46,12 @@ async function BrandContent({ params, searchParams }: PageProps<"/vehicles/brand
       <PageHeader
         title={brand.name}
         description={<>Created {formatDate(manilaDay(brand.createdAt))} <span className="text-xs">{formatTime(brand.createdAt)}</span></>}
-        actions={<Button asChild variant="outline"><Link href={`${base}?edit=1`} scroll={false}><Pencil /> Edit</Link></Button>}
+        actions={
+          <>
+            <Button asChild variant="outline"><Link href={`${base}?edit=1`} scroll={false}><Pencil /> Edit</Link></Button>
+            {vehicles.length === 0 ? <DeleteRecordButton name={brand.name} action={deleteBrand.bind(null, brand.id)} description="No vehicle has this brand. It leaves the list and can no longer be chosen; its History is kept." /> : null}
+          </>
+        }
       />
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={brand.isActive ? "active" : "inactive"} />

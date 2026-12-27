@@ -1,5 +1,4 @@
 import "server-only"
-import { io } from "next/cache"
 import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
@@ -92,11 +91,8 @@ export type VehicleRow = {
   serialNo: string | null
   engineNo: string | null
   purchaseDate: string | null
-  warrantyMonths: number | null
-  warrantyUntil: string | null
   notes: string | null
-  /** True while the warranty date has not passed; null when no warranty date is set. */
-  underWarranty: boolean | null
+  underWarranty: boolean
 }
 
 export type ContactRow = { id: string; position: string | null; name: string; phone: string | null; isMain: boolean }
@@ -130,7 +126,7 @@ export async function getCustomer(id: string): Promise<CustomerDetails | null> {
       .maybeSingle(),
     supabase
       .from("vehicles")
-      .select("id, vehicle_type_id, vehicle_types(name), brand_id, vehicle_brands(name), make_model, plate_no, chassis_no, serial_no, engine_no, purchase_date, warranty_months, warranty_until, notes")
+      .select("id, vehicle_type_id, vehicle_types(name), brand_id, vehicle_brands(name), make_model, plate_no, chassis_no, serial_no, engine_no, purchase_date, under_warranty, notes")
       .eq("customer_id", id)
       .is("deleted_at", null)
       .order("created_at"),
@@ -147,10 +143,6 @@ export async function getCustomer(id: string): Promise<CustomerDetails | null> {
   if (vehicles.error) throw new Error(`Could not load the customer: ${vehicles.error.message}`)
   if (!customer.data) return null
   const c = customer.data
-
-  // Today's date reads the clock: mark it as request-time work first (see nextjs-16.md).
-  await io()
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date())
 
   return {
     id: c.id,
@@ -174,10 +166,8 @@ export async function getCustomer(id: string): Promise<CustomerDetails | null> {
       serialNo: v.serial_no,
       engineNo: v.engine_no,
       purchaseDate: v.purchase_date,
-      warrantyMonths: v.warranty_months,
-      warrantyUntil: v.warranty_until,
       notes: v.notes,
-      underWarranty: v.warranty_until === null ? null : v.warranty_until >= today,
+      underWarranty: v.under_warranty,
     })),
   }
 }

@@ -5,10 +5,12 @@ import { Pencil } from "lucide-react"
 import { formatDate, manilaDay } from "@/lib/format"
 import { CreatedAt } from "@/components/layout/created-at"
 import { type DataColumn, DataTableList } from "@/components/layout/data-table"
+import { DeleteRecordButton } from "@/components/layout/delete-record-button"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { StatusBadge } from "@/components/layout/status-badge"
 import { ViewDetailsButton } from "@/components/layout/view-details-button"
 import { Button } from "@/components/ui/button"
+import { deleteBrand } from "@/features/vehicle-brands/vehicle-brands.actions"
 import type { BrandRow } from "@/features/vehicle-brands/vehicle-brands.queries"
 
 /** The vehicle brands list. */
@@ -20,7 +22,7 @@ export function BrandsTable({ rows, canManage }: { rows: BrandRow[]; canManage: 
     { title: "Status", value: (b) => (b.isActive ? "active" : "inactive"), cell: (b) => <StatusBadge status={b.isActive ? "active" : "inactive"} /> },
     ...(canManage
       ? [{
-          title: "Action", value: () => "", sortable: false, hideable: false, className: "w-20 text-right",
+          title: "Action", value: () => "", sortable: false, hideable: false, className: "w-28 text-right",
           cell: (b: BrandRow) => (
             <div className="flex items-center justify-end gap-1">
               <ViewDetailsButton href={`/vehicles/brands/${b.id}`} name={b.name} />
@@ -29,6 +31,11 @@ export function BrandsTable({ rows, canManage }: { rows: BrandRow[]; canManage: 
                   <Link href={`/vehicles/brands/${b.id}?edit=1`}><Pencil /></Link>
                 </Button>
               </IconTooltip>
+              <DeleteRecordButton
+                icon name={b.name} action={() => deleteBrand(b.id)}
+                description="No vehicle has this brand. It leaves the list and can no longer be chosen; its History is kept."
+                blocked={b.vehicles > 0 ? "Vehicles use it, so it cannot be deleted. Switch it off instead." : undefined}
+              />
             </div>
           ),
         }]

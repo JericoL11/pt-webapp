@@ -307,8 +307,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
 
 export type FormOptions = {
   customers: { id: string; name: string; isVip: boolean }[]
-  /** `warrantyUntil` is the vehicle's last day under warranty (an ISO date), or null when none is set. */
-  vehicles: { id: string; customerId: string; label: string; detail: string | null; chassisNo: string | null; warrantyUntil: string | null }[]
+  vehicles: { id: string; customerId: string; label: string; detail: string | null; chassisNo: string | null; underWarranty: boolean }[]
 }
 
 /** The choices on the repair order form: customers and their vehicles. */
@@ -320,7 +319,7 @@ export async function getFormOptions(): Promise<FormOptions> {
     supabase.from("customers").select("id, name, is_vip").is("deleted_at", null).order("name").limit(MAX_ROWS * 10),
     supabase
       .from("vehicles")
-      .select("id, customer_id, vehicle_types(name), vehicle_brands(name), make_model, plate_no, chassis_no, serial_no, warranty_until")
+      .select("id, customer_id, vehicle_types(name), vehicle_brands(name), make_model, plate_no, chassis_no, serial_no, under_warranty")
       .is("deleted_at", null)
       .order("created_at")
       .limit(MAX_VEHICLES),
@@ -336,7 +335,7 @@ export async function getFormOptions(): Promise<FormOptions> {
       label: vehicleName(v) ?? "Vehicle",
       detail: [v.vehicle_types?.name, v.vehicle_brands?.name, v.make_model].filter(Boolean).join(" · ") || null,
       chassisNo: v.chassis_no,
-      warrantyUntil: v.warranty_until,
+      underWarranty: v.under_warranty,
     })),
   }
 }

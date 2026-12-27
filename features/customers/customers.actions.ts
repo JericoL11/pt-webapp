@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server"
 import { type CustomerInput, customerSchema, vehicleLabel, vehicleSchema } from "./customers.schema"
 
 const CUSTOMER_FIELDS = ["name", "tin", "phone", "email", "address", "contacts"] as const
-const VEHICLE_FIELDS = ["typeId", "brandId", "makeModel", "plateNo", "chassisNo", "engineNo", "serialNo", "purchaseDate", "warrantyMonths", "warrantyUntil", "notes"] as const
+const VEHICLE_FIELDS = ["typeId", "brandId", "makeModel", "plateNo", "chassisNo", "engineNo", "serialNo", "purchaseDate", "warranty", "notes"] as const
 
 /** What the user typed, to refill the form after an error. */
 function typed(formData: FormData, keys: readonly string[]): Record<string, string> {
@@ -179,8 +179,7 @@ export async function createVehicle(_prev: ActionResult<Saved> | null, formData:
     serial_no: input.serialNo,
     engine_no: input.engineNo,
     purchase_date: input.purchaseDate,
-    warranty_months: input.warrantyMonths,
-    warranty_until: input.warrantyUntil,
+    under_warranty: input.warranty === "on",
     notes: input.notes,
   })
   if (error) return dbProblem(error, "vehicle", values)
@@ -213,8 +212,7 @@ export async function updateVehicle(_prev: ActionResult<Saved> | null, formData:
       serial_no: input.serialNo,
       engine_no: input.engineNo,
       purchase_date: input.purchaseDate,
-      warranty_months: input.warrantyMonths,
-      warranty_until: input.warrantyUntil,
+      under_warranty: input.warranty === "on",
       notes: input.notes,
     })
     .eq("id", id.data)

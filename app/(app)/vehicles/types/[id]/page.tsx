@@ -5,6 +5,7 @@ import { Suspense } from "react"
 import { Pencil, Truck } from "lucide-react"
 import { z } from "zod"
 import { formatDate, formatTime, manilaDay } from "@/lib/format"
+import { DeleteRecordButton } from "@/components/layout/delete-record-button"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
@@ -15,8 +16,8 @@ import { UrlDialog } from "@/components/layout/url-dialog"
 import { VehicleTypeForm } from "@/features/vehicle-types/components/type-form"
 import { Button } from "@/components/ui/button"
 import { RecordHistory } from "@/features/audit/record-history"
-import { DeleteVehicleTypeButton } from "@/features/vehicle-types/components/delete-type-button"
 import { TypeVehiclesTable } from "@/features/vehicle-types/components/type-vehicles-table"
+import { deleteVehicleType } from "@/features/vehicle-types/vehicle-types.actions"
 import { getVehicleType, listTypeVehicles } from "@/features/vehicle-types/vehicle-types.queries"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
@@ -48,7 +49,7 @@ async function VehicleTypeContent({ params, searchParams }: PageProps<"/vehicles
         actions={
           <>
             <Button asChild variant="outline"><Link href={`${base}?edit=1`} scroll={false}><Pencil /> Edit</Link></Button>
-            {vehicles.length === 0 ? <DeleteVehicleTypeButton id={vehicleType.id} name={vehicleType.name} /> : null}
+            {vehicles.length === 0 ? <DeleteRecordButton name={vehicleType.name} action={deleteVehicleType.bind(null, vehicleType.id)} description="No vehicle has this type. It leaves the list and can no longer be chosen; its History is kept." /> : null}
           </>
         }
       />

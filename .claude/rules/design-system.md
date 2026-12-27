@@ -70,6 +70,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 | Window (modal) whose state is in the URL (`?edit=1`, `?vehicle=new`); closing (also a Cancel or Done link to `closeHref` inside) is instant: only the address changes, nothing is reloaded | `UrlDialog` |
 | Eye icon, first in a row's Action column, opens the details page (adds `?from=<order id>` inside a repair order's sections) | `ViewDetailsButton` |
 | Title on hover/focus of an icon-only button | `IconTooltip` |
+| Delete with a confirmation, as a header button or a row icon (`icon`); `blocked` greys the icon and a tap says why (Brands, Vehicle types) | `DeleteRecordButton` |
 | Every status (never color a `Badge` by hand) | `StatusBadge` |
 | Complete / Cancel (with reason) / Reopen with confirmations; module wraps it with its wording and action. `WorkflowMenu` = same as one dropdown (repair order, tasks, expenses); options `completeBlocked`, `completeBlockedReason`, `completeNote`, `onDelete` (pending only, inside the menu), `compact` (icon-only trigger in a table row), `lockedReason`, `canReopen={false}` for final records. Windows with a note are `sm:max-w-lg` | `WorkflowButtons`, `WorkflowMenu` |
 | Photos or PDFs (photos shrunk in the browser; only prepares files, parent queues or stages them; upload via `lib/attachments.ts`) | `AttachmentPicker` |

@@ -6,13 +6,14 @@ import { DateField } from "@/components/layout/date-field"
 import { FieldText, FieldTextarea } from "@/components/layout/field-text"
 import { SearchSelectField } from "@/components/layout/search-select-field"
 import { useFocusFirstError } from "@/components/layout/use-focus-first-error"
+import { useResultKey } from "@/components/layout/use-result-key"
 import { useSuccessToast } from "@/components/layout/use-success-toast"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
+import { Switch } from "@/components/ui/switch"
 import { createVehicle, updateVehicle } from "@/features/customers/customers.actions"
 import type { VehicleRow } from "@/features/customers/customers.queries"
-import { warrantyEnd } from "@/features/customers/customers.schema"
 import type { BrandChoice } from "@/features/vehicle-brands/vehicle-brands.queries"
 import type { TypeChoice } from "@/features/vehicle-types/vehicle-types.queries"
 
@@ -24,6 +25,7 @@ export function VehicleForm({
 }) {
   const [state, action, pending] = useActionState(vehicle ? updateVehicle : createVehicle, null)
   const formRef = useFocusFirstError(state)
+  const round = useResultKey(state)
   useSuccessToast(state, (saved) => saved)
   const errors = state && !state.ok ? state.fieldErrors : undefined
   const typed = state && !state.ok ? state.values : undefined
@@ -37,22 +39,11 @@ export function VehicleForm({
     serialNo: vehicle?.serialNo ?? "",
     engineNo: vehicle?.engineNo ?? "",
     purchaseDate: vehicle?.purchaseDate ?? "",
-    warrantyMonths: vehicle?.warrantyMonths?.toString() ?? "",
-    warrantyUntil: vehicle?.warrantyUntil ?? "",
+    warranty: vehicle?.underWarranty ? "on" : "",
     notes: vehicle?.notes ?? "",
   }
   const [brandId, setBrandId] = useState(v.brandId)
   const [typeId, setTypeId] = useState(v.typeId)
-  // The purchase date and the months work out "Warranty until"; it can still be picked by hand afterwards. `filled` counts the
-  // times it was worked out, to start the date box again with the new date.
-  const [purchase, setPurchase] = useState({ date: v.purchaseDate, months: v.warrantyMonths })
-  const [until, setUntil] = useState({ date: v.warrantyUntil, filled: 0 })
-  const bought = (part: Partial<typeof purchase>) => {
-    const next = { ...purchase, ...part }
-    setPurchase(next)
-    const end = warrantyEnd(next.date, next.months)
-    if (end) setUntil((u) => ({ date: end, filled: u.filled + 1 }))
-  }
   const typeOptions = types.filter((t) => t.isActive || t.id === vehicle?.typeId).map((t) => ({ value: t.id, label: t.name }))
   // Switched-off brands are not offered, except the one this vehicle already has.
   const brandOptions = brands.filter((b) => b.isActive || b.id === vehicle?.brandId).map((b) => ({ value: b.id, label: b.name }))
@@ -89,15 +80,14 @@ export function VehicleForm({
           <div className="sm:col-span-2">
             <FieldText name="serialNo" label="Serial number" errors={errors} defaultValue={v.serialNo} />
           </div>
-          <DateField name="purchaseDate" label="Date of purchase" errors={errors} defaultValue={v.purchaseDate} onValueChange={(date) => bought({ date })} />
-          <FieldText name="warrantyMonths" label="Warranty (months)" inputMode="numeric" maxDigits={3} errors={errors} defaultValue={v.warrantyMonths} onValueChange={(months) => bought({ months })} />
-          <div className="sm:col-span-2">
-            <DateField
-              key={until.filled} name="warrantyUntil" label="Warranty until" errors={errors} defaultValue={until.date}
-              onValueChange={(date) => setUntil((u) => ({ ...u, date }))}
-              description="Filled in from the purchase date and months. Leave blank if there is no warranty."
-            />
-          </div>
+          <DateField name="purchaseDate" label="Date of purchase" errors={errors} defaultValue={v.purchaseDate} />
+          <Field>
+            <FieldLabel htmlFor="warranty">Warranty</FieldLabel>
+            <div className="flex min-h-10 items-center gap-3">
+              <Switch key={round} id="warranty" name="warranty" defaultChecked={v.warranty === "on"} />
+              <label htmlFor="warranty" className="text-sm font-medium">With warranty</label>
+            </div>
+          </Field>
           <div className="sm:col-span-2">
             <FieldTextarea name="notes" label="Notes" errors={errors} defaultValue={v.notes} />
           </div>

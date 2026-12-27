@@ -59,6 +59,7 @@ export async function updateBrand(_prev: ActionResult<Saved> | null, formData: F
     .from("vehicle_brands")
     .update({ name: input.name, is_active: input.isActive })
     .eq("id", id.data)
+    .is("deleted_at", null)
     .select("id")
   if (error) return dbProblem(error, values)
   if (!data?.length) return { ok: false, error: "Brand not found.", values }
@@ -66,4 +67,26 @@ export async function updateBrand(_prev: ActionResult<Saved> | null, formData: F
   revalidatePath("/vehicles/brands")
   revalidatePath(`/vehicles/brands/${id.data}`)
   return { ok: true, data: { message: `${input.name} was updated.`, next: `/vehicles/brands/${id.data}` } }
+}
+
+/** Soft delete of a brand that no vehicle has; the database refuses one that is in use. Its History stays. */
+export async function deleteBrand(rawId: string): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("vehicleBrands.manage"))
+
+  const id = z.uuid().safeParse(rawId)
+  if (!id.success) return { ok: false, error: "Brand not found." }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("vehicle_brands")
+    .update({ deleted_at: new Date().toISOString(), is_active: false })
+    .eq("id", id.data)
+    .is("deleted_at", null)
+    .select("id")
+  if (error?.code === "23503") return { ok: false, error: "A vehicle now has this brand, so it cannot be deleted. Switch it off instead." }
+  if (error) return dbProblem(error, {})
+  if (!data?.length) return { ok: false, error: "Brand not found." }
+
+  revalidatePath("/vehicles/brands")
+  return { ok: true, data: { message: "The brand was deleted.", next: "/vehicles/brands" } }
 }

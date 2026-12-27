@@ -34,7 +34,7 @@ export const SYSTEM_UPDATES: SystemUpdate[] = [
   row("engine", "Vehicles", "Add engine number and it should be the same row with Chassis.",
     "Engine number beside Chassis number, and searchable.", "/customers"),
   row("purchase", "Vehicles", "Change the Warranty Unit column name into Date of Purchase (Warranty).",
-    "As agreed, Warranty until stays. Date of purchase and Warranty (months) were added, and fill it in.", "/customers"),
+    "Date of purchase was added.", "/customers"),
   row("types", "Vehicles", "Add a submenu for vehicle type (the flow must be the same as Brands).",
     "Vehicles > Vehicle types, working like Brands.", "/vehicles/types"),
   row("overtime-move", "Repair orders", "Move the mechanic overtime and rate in Expenses (in RO details).",
@@ -56,7 +56,12 @@ export const SYSTEM_UPDATES: SystemUpdate[] = [
   row("overtime-help", "Expenses", null, "A “?” beside Overtime explains how it is worked out.", "/expenses"),
   row("finished-orders", "Expenses", null, "No new expense can be added to a completed or cancelled repair order.", "/expenses"),
   row("expense-totals", "Repair orders", null, "The Expenses section shows the pending amount and lists pending expenses first.", "/repair-orders"),
-].map(released("2026-12-27"))
+].map(released("2026-12-27")).concat(
+  row("warranty-radio", "Vehicles", "Remove the warranty months and use a toggle like VIP customer.",
+    "Warranty is one “With warranty” switch; the months and the end date are gone, and repair orders follow the switch.", "/customers"),
+  row("list-delete", "Vehicles", "In vehicle types and brands, add the delete icon in the list also.",
+    "A delete icon in both lists; it is greyed out while vehicles use the brand or type.", "/vehicles/brands"),
+)
 
 /** A real calendar day (2026-02-30 is not), else undefined. */
 const day = (value: string | null | undefined) => (value && z.iso.date().safeParse(value).success ? value : undefined)

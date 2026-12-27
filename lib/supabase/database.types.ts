@@ -1462,6 +1462,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
+          deleted_at: string | null
           id: string
           is_active: boolean
           name: string
@@ -1472,6 +1473,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           id?: string
           is_active?: boolean
           name: string
@@ -1481,6 +1483,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           id?: string
           is_active?: boolean
           name?: string
@@ -1596,6 +1599,7 @@ export type Database = {
           plate_no: string | null
           purchase_date: string | null
           serial_no: string | null
+          under_warranty: boolean
           unit_type: string | null
           updated_at: string
           updated_by: string | null
@@ -1618,6 +1622,7 @@ export type Database = {
           plate_no?: string | null
           purchase_date?: string | null
           serial_no?: string | null
+          under_warranty?: boolean
           unit_type?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -1639,6 +1644,7 @@ export type Database = {
           plate_no?: string | null
           purchase_date?: string | null
           serial_no?: string | null
+          under_warranty?: boolean
           unit_type?: string | null
           updated_at?: string
           updated_by?: string | null

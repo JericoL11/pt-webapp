@@ -16,7 +16,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { createRepairOrder, updateRepairOrder } from "@/features/repair-orders/repair-orders.actions"
 import { AvailableMechanics } from "@/features/scheduler/components/available-mechanics"
-import { formatDate } from "@/lib/format"
 import type { FormOptions, RepairOrderDetails } from "@/features/repair-orders/repair-orders.queries"
 
 /**
@@ -58,13 +57,11 @@ export function RepairOrderForm({
   const [roDate, setRoDate] = useState(v.roDate)
   // Mechanics ticked in the panel beside the form (a new order only): they are scheduled on the order's date when it is saved.
   const [picked, setPicked] = useState<string[]>(typed?.mechanicIds ? typed.mechanicIds.split(",").filter(Boolean) : [])
-  // Warranty follows the vehicle and the date of the order. It is set when either changes (in the handlers, not an effect),
+  // Warranty follows the vehicle. It is set when the vehicle changes (in the handlers, not an effect),
   // so it can still be switched by hand afterwards. It is a controlled Switch, so a failed submit keeps it.
   const [isWarranty, setIsWarranty] = useState(typed ? typed.isWarranty === "on" : (order?.isWarranty ?? false))
   const vehicles = options.vehicles.filter((x) => x.customerId === customerId)
-  const warrantyUntilOf = (id: string) => options.vehicles.find((x) => x.id === id)?.warrantyUntil ?? null
-  const coveredOn = (id: string, date: string) => { const until = warrantyUntilOf(id); return Boolean(until && date && until >= date) }
-  const warrantyUntil = warrantyUntilOf(vehicleId)
+  const underWarranty = (id: string) => Boolean(options.vehicles.find((x) => x.id === id)?.underWarranty)
   const vehicle = options.vehicles.find((x) => x.id === vehicleId)
 
   return (
@@ -82,7 +79,7 @@ export function RepairOrderForm({
             />
             <DateField
               name="roDate" label="Service date" errors={errors} defaultValue={v.roDate} required
-              onValueChange={(next) => { setRoDate(next); setIsWarranty(coveredOn(vehicleId, next)) }}
+              onValueChange={(next) => { setRoDate(next) }}
             />
             <Field data-invalid={Boolean(errors?.customerId)}>
               <FieldLabel htmlFor="customerId">Customer<span className="text-destructive"> *</span></FieldLabel>
@@ -96,7 +93,7 @@ export function RepairOrderForm({
             <Field data-invalid={Boolean(errors?.vehicleId)}>
               <FieldLabel htmlFor="vehicleId">Vehicle</FieldLabel>
               <SearchSelectField
-                id="vehicleId" name="vehicleId" value={vehicleId} onValueChange={(next) => { setVehicleId(next); setIsWarranty(coveredOn(next, roDate)) }} invalid={Boolean(errors?.vehicleId)}
+                id="vehicleId" name="vehicleId" value={vehicleId} onValueChange={(next) => { setVehicleId(next); setIsWarranty(underWarranty(next)) }} invalid={Boolean(errors?.vehicleId)}
                 placeholder={customerId ? "Choose the vehicle" : "Choose a customer first"} emptyLabel="No vehicle chosen" disabled={!customerId}
                 emptyText="No vehicle matches."
                 options={vehicles.map((x) => ({ value: x.id, label: x.label, description: x.detail ?? undefined, keywords: x.chassisNo ?? undefined }))}
@@ -128,12 +125,10 @@ export function RepairOrderForm({
               <Switch id="isWarranty" name="isWarranty" checked={isWarranty} onCheckedChange={setIsWarranty} />
               <label htmlFor="isWarranty" className="text-sm font-medium">Warranty job</label>
             </div>
-            {warrantyUntil ? (
+            {vehicleId ? (
               <p className="text-sm text-muted-foreground">
-                This vehicle’s warranty runs until {formatDate(warrantyUntil)}. The switch follows the vehicle and the date.
+                {underWarranty(vehicleId) ? "This vehicle is under warranty." : "This vehicle has no warranty."} The switch follows the vehicle.
               </p>
-            ) : vehicleId ? (
-              <p className="text-sm text-muted-foreground">This vehicle has no warranty date, so it is not set as a warranty job.</p>
             ) : null}
           </div>
         </FieldGroup>

@@ -71,5 +71,19 @@ select isnt_empty(
   $$ select 1 from public.audit_logs where table_name = 'vehicle_brands' and record_id = 'c6000000-0000-0000-0000-000000000001' and action = 'create' $$,
   'adding a brand is recorded');
 
+-- Deleting: only a brand that no vehicle has.
+select vb_tests.act_as('c3000000-0000-0000-0000-000000000002');
+select throws_ok(
+  $$ update public.vehicle_brands set deleted_at = now() where id = 'c6000000-0000-0000-0000-000000000001' $$,
+  '23503', null, 'a brand with vehicles cannot be deleted');
+select lives_ok(
+  $$ insert into public.vehicle_brands (id, name) values ('c6000000-0000-0000-0000-000000000002', 'VB Unused') $$,
+  'a second brand is added');
+select lives_ok(
+  $$ update public.vehicle_brands set deleted_at = now(), is_active = false where id = 'c6000000-0000-0000-0000-000000000002' $$,
+  'an unused brand is deleted');
+select lives_ok($$ insert into public.vehicle_brands (name) values ('VB Unused') $$, 'its name can be added again');
+select vb_tests.as_system();
+
 select * from finish();
 rollback;
