@@ -1,5 +1,6 @@
 "use server"
 
+import { dailyRateMessage } from "@/features/expenses/daily-rate-message"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import type { ActionResult, Saved } from "@/lib/action-result"
@@ -78,7 +79,9 @@ const warning = (names: string[], start: string | null) =>
 function refresh(repairOrderId: string | null, id?: string) {
   revalidatePath("/scheduler")
   if (id) revalidatePath(`/scheduler/${id}`)
-  if (repairOrderId) revalidatePath(`/repair-orders/${repairOrderId}`)
+  // A task on an order makes or moves its daily rate expense.
+  revalidatePath("/expenses", "layout")
+  revalidatePath("/repair-orders", "layout")
 }
 
 /** Add a task for each chosen employee. A new task always starts pending. */
@@ -107,6 +110,7 @@ export async function createTasks(_prev: ActionResult<Saved> | null, formData: F
   const busy = await overlapsWith(input.taskDate, input.startTime, input.endTime, input.employeeIds, ids)
   refresh(orderOf(input))
   const message = (ids.length === 1 ? "The task was added." : `${ids.length} tasks were added.`) + warning(busy, input.startTime)
+    + (orderOf(input) ? await dailyRateMessage(input.employeeIds, input.taskDate) : "")
   return { ok: true, data: { ids, message, next: ids.length === 1 ? `/scheduler/${ids[0]}` : "/scheduler" } }
 }
 
@@ -137,7 +141,8 @@ export async function updateTask(_prev: ActionResult<Saved> | null, formData: Fo
 
   const busy = await overlapsWith(input.taskDate, input.startTime, input.endTime, [input.employeeId], [id.data])
   refresh(orderOf(input), id.data)
-  return { ok: true, data: { message: `The task was updated.${warning(busy, input.startTime)}`, next: `/scheduler/${id.data}` } }
+  const daily = orderOf(input) ? await dailyRateMessage([input.employeeId], input.taskDate) : ""
+  return { ok: true, data: { message: `The task was updated.${warning(busy, input.startTime)}${daily}`, next: `/scheduler/${id.data}` } }
 }
 
 /** Soft delete of a pending task: it leaves the calendar; the History keeps it. */

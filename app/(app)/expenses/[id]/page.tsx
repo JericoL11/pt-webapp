@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { ClipboardCheck, Paperclip, Pencil, Receipt } from "lucide-react"
+import { CalendarClock, ClipboardCheck, Paperclip, Pencil, Receipt } from "lucide-react"
 import { z } from "zod"
 import { CreatedAt } from "@/components/layout/created-at"
 import { Detail } from "@/components/layout/detail"
@@ -13,11 +13,14 @@ import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { RecordTabs } from "@/components/layout/record-tabs"
 import { SectionCard } from "@/components/layout/section-card"
 import { StatusBadge } from "@/components/layout/status-badge"
+import { UrlDialog } from "@/components/layout/url-dialog"
 import { Button } from "@/components/ui/button"
 import { RecordHistory } from "@/features/audit/record-history"
+import { DailyRateHoursForm } from "@/features/expenses/components/daily-rate-hours-form"
 import { ExpenseAttachments } from "@/features/expenses/components/expense-attachments"
 import { ExpenseStatusMenu } from "@/features/expenses/components/expense-status-buttons"
 import { SummaryNoteEditor } from "@/features/expenses/components/summary-note-editor"
+import { dailyRateNote } from "@/features/expenses/daily-rate"
 import { getExpense } from "@/features/expenses/expenses.queries"
 import { CATEGORY_LABELS, OVERTIME } from "@/features/expenses/expenses.schema"
 import { can, rolesFor } from "@/lib/dal/permissions"
@@ -45,8 +48,10 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
   const pending = expense.status === "pending"
   const name = CATEGORY_LABELS[expense.category]
   // An overtime expense is changed only by those who may enter overtime (its amount comes from pay).
-  const canEdit = pending && can(user.role, "expenses.edit") && (expense.category !== "overtime" || can(user.role, "expenses.overtime"))
-  const canDelete = pending && can(user.role, "expenses.edit")
+  const canEdit = pending && expense.category !== "daily_rate" && can(user.role, "expenses.edit") && (expense.category !== "overtime" || can(user.role, "expenses.overtime"))
+  const isDaily = expense.category === "daily_rate"
+  const canDelete = pending && !isDaily && can(user.role, "expenses.edit")
+  const daily = expense.dailyRate
 
   return (
     <>
@@ -78,7 +83,8 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
             <ExpenseStatusMenu
               id={expense.id} status={expense.status}
               canComplete={can(user.role, "expenses.complete")} canCancel={can(user.role, "expenses.cancel")}
-              canDelete={canDelete} awaitingPayment={expense.awaitingPayment} deleteNext={cameFromOrder ? backHref : undefined}
+              canDelete={canDelete} awaitingPayment={expense.awaitingPayment}
+              completeHint={daily ? `${expense.mechanicName}, ${formatMoney(expense.amount)}. ${dailyRateNote(daily)}. ${daily.overhead ? "Complete it once the day's schedule is final: an order added later gets only what is left." : "The hours cannot be changed after this."}` : undefined} deleteNext={cameFromOrder ? backHref : undefined}
               canReopen={expense.roStatus !== "completed" && expense.roStatus !== "cancelled"}
             />
           </>
@@ -95,7 +101,7 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
       />
       {tab === "history" ? (
         <Suspense fallback={<PageSkeleton />}>
-          <RecordHistory tableName="expenses" recordId={expense.id} childLabels={{ expense_attachments: "File" }} />
+          <RecordHistory tableName="expenses" recordId={expense.id} childLabels={{ expense_attachments: "File", expense_daily_rate: "Daily rate" }} />
         </Suspense>
       ) : (
         <div className="space-y-6">
@@ -134,6 +140,31 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
             </dl>
           </SectionCard>
 
+          {daily ? (
+            <SectionCard
+              title="Daily rate"
+              icon={CalendarClock}
+              actions={pending && !daily.overhead ? <Button asChild variant="secondary"><Link href={`${base}?hours=1${cameFromOrder ? `&from=${from}` : ""}`} scroll={false}><Pencil /> Change hours</Link></Button> : null}
+            >
+              <p className="text-sm">{expense.mechanicName}, {formatDate(expense.expenseDate)}: {dailyRateNote(daily)}</p>
+              <dl className="max-w-sm space-y-2 text-sm">
+                {daily.shares.map((s) => (
+                  <div key={s.id} className="flex items-center justify-between gap-4">
+                    <dt>
+                      {s.id === expense.id ? <span className="font-medium">{s.roNo} (this one)</span> : <Link href={`/expenses/${s.id}`} className="underline underline-offset-4">{s.roNo}</Link>}
+                      <span className="text-muted-foreground">{s.hours ? ` · ${s.hours} h` : ""}{s.done ? " · completed" : ""}</span>
+                    </dt>
+                    <dd className="tabular-nums">{formatMoney(s.amount)}</dd>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between gap-4 border-t pt-2 font-semibold">
+                  <dt>Total for the day</dt>
+                  <dd className="tabular-nums">{formatMoney(daily.shares.reduce((sum, s) => sum + s.amount, 0))}</dd>
+                </div>
+              </dl>
+            </SectionCard>
+          ) : null}
+
           {expense.status === "completed" || expense.summaryNote ? (
             <SectionCard title="Report summary" icon={ClipboardCheck}>
               {expense.status === "completed" ? (
@@ -155,6 +186,11 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
           </SectionCard>
         </div>
       )}
+      {daily && !daily.overhead && pending && can(user.role, "expenses.complete") ? (
+        <UrlDialog open={firstParam(sp.hours) === "1"} title="Change hours" closeHref={`${base}${fromQuery}`}>
+          <DailyRateHoursForm expenseId={expense.id} hours={daily.hours} rate={daily.rate} shares={daily.shares} cancelHref={`${base}${fromQuery}`} />
+        </UrlDialog>
+      ) : null}
     </>
   )
 }

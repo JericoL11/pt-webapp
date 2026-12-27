@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/dal/user"
 import type { Database } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
 import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE, type ListParams, listParams, searchWords } from "@/lib/search-params"
+import type { DailyShare, DayShare } from "./daily-rate"
 import { CATEGORY_LABELS, type ExpenseCategory } from "./expenses.schema"
 
 type Workflow = Database["public"]["Enums"]["workflow_status"]
@@ -201,6 +202,8 @@ export type ExpenseDetails = {
   customerName: string | null
   enteredBy: string | null
   attachments: AttachmentRow[]
+  /** Daily rate only: how it was worked out, and every share of that mechanic's day. Back office only. */
+  dailyRate: (DailyShare & { shares: DayShare[] }) | null
   /** Overtime only: whose it is. */
   mechanicId: string | null
   mechanicName: string | null
@@ -251,6 +254,23 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
   ])
   for (const r of [mechanic, hours]) if (r.error) throw new Error(`Could not load the expense: ${r.error.message}`)
 
+  let dailyRate: ExpenseDetails["dailyRate"] = null
+  if (e.category === "daily_rate" && e.mechanic_id && can(user.role, "expenses.complete")) {
+    const day = await supabase
+      .from("expenses")
+      .select("id, amount, status, repair_order_id, order:repair_orders(ro_no), share:expense_daily_rate(hours, day_hours, orders, daily_rate)")
+      .eq("category", "daily_rate").eq("mechanic_id", e.mechanic_id).eq("expense_date", e.expense_date)
+      .neq("status", "cancelled").is("deleted_at", null).order("created_at")
+    if (day.error) throw new Error(`Could not load the expense: ${day.error.message}`)
+    const own = day.data.find((x) => x.id === e.id)?.share
+    if (own) {
+      dailyRate = {
+        hours: own.hours, dayHours: own.day_hours, orders: own.orders, rate: own.daily_rate, overhead: !e.repair_order_id,
+        shares: day.data.map((x) => ({ id: x.id, repairOrderId: x.repair_order_id ?? "", roNo: x.order?.ro_no ?? "Shop overhead", overhead: !x.repair_order_id, hours: x.share?.hours ?? null, amount: x.amount, done: x.status === "completed" })),
+      }
+    }
+  }
+
   const paths = (files.data ?? []).map((f) => f.storage_path)
   const signed = paths.length ? await supabase.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS) : { data: [], error: null }
   if (signed.error) console.error(`expense attachment links failed: ${signed.error.message}`)
@@ -274,6 +294,7 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
     mechanicId: e.mechanic_id,
     mechanicName: mechanic.data ? `${mechanic.data.first_name} ${mechanic.data.last_name}`.trim() : null,
     overtime: hours.data ? { hours: hours.data.hours, dailyRate: hours.data.daily_rate } : null,
+    dailyRate,
     attachments: (files.data ?? []).map((f) => ({
       id: f.id,
       fileName: f.file_name,
@@ -328,7 +349,7 @@ export async function getFormOptions(): Promise<FormOptions> {
 export type PendingExpenses = { count: number; total: number }
 
 export type RepairOrderExpenses = {
-  rows: { id: string; expenseDate: string; category: ExpenseCategory; /** Overtime only: whose it is. */ mechanicName: string | null; description: string | null; amount: number; status: Workflow; summaryNote: string | null }[]
+  rows: { id: string; expenseDate: string; category: ExpenseCategory; /** Overtime and daily rate: whose it is. */ mechanicName: string | null; /** Daily rate only: how it was worked out. */ daily: DailyShare | null; description: string | null; amount: number; status: Workflow; summaryNote: string | null }[]
   /** Completed expenses other than overtime. */
   completedTotal: number
   /** Completed overtime expenses, plus overtime typed on the order before it became an expense. */
@@ -346,7 +367,7 @@ export async function listExpensesForRepairOrder(repairOrderId: string): Promise
   const [expenses, totals] = await Promise.all([
     supabase
       .from("expenses")
-      .select("id, expense_date, category, description, amount, status, summary_note, mechanic:employees!expenses_mechanic_id_fkey(first_name, last_name)")
+      .select("id, expense_date, category, description, amount, status, summary_note, mechanic:employees!expenses_mechanic_id_fkey(first_name, last_name), share:expense_daily_rate(hours, day_hours, orders, daily_rate)")
       .eq("repair_order_id", repairOrderId)
       .is("deleted_at", null)
       .order("expense_date", { ascending: false })
@@ -361,7 +382,7 @@ export async function listExpensesForRepairOrder(repairOrderId: string): Promise
 
   const completedTotal = data.reduce((sum, e) => sum + (e.status === "completed" && e.category !== "overtime" ? e.amount : 0), 0)
   return {
-    rows: data.map((e) => ({ mechanicName: e.mechanic ? `${e.mechanic.first_name} ${e.mechanic.last_name}`.trim() : null, id: e.id, expenseDate: e.expense_date, category: e.category, description: e.description, amount: e.amount, status: e.status, summaryNote: e.summary_note })),
+    rows: data.map((e) => ({ daily: e.share ? { hours: e.share.hours, dayHours: e.share.day_hours, orders: e.share.orders, rate: e.share.daily_rate, overhead: false } : null, mechanicName: e.mechanic ? `${e.mechanic.first_name} ${e.mechanic.last_name}`.trim() : null, id: e.id, expenseDate: e.expense_date, category: e.category, description: e.description, amount: e.amount, status: e.status, summaryNote: e.summary_note })),
     completedTotal: Math.round(completedTotal * 100) / 100,
     overtimeTotal: totals.data?.mechanic_overtime ?? 0,
     pending: summarizePending(data),

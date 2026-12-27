@@ -292,3 +292,27 @@ export async function removeAttachment(rawId: string): Promise<ActionResult<Save
   revalidatePath(`/expenses/${data[0].expense_id}`)
   return { ok: true, data: { message: "The file was removed." } }
 }
+
+/** Correct the hours behind a pending daily rate share; the database splits the day again. Empty goes back to the tasks' hours. */
+export async function setDailyRateHours(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("expenses.complete"))
+  const values = { hours: String(formData.get("hours") ?? "").trim() }
+  const id = z.uuid().safeParse(formData.get("expenseId"))
+  if (!id.success) return { ok: false, error: "Expense not found.", values }
+  const hours = values.hours === "" ? undefined : Number(values.hours)
+  if (hours !== undefined && !(hours > 0 && hours <= 24)) {
+    return { ok: false, error: "Check the fields below.", fieldErrors: { hours: ["Enter hours above 0, at most 24."] }, values }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("set_daily_rate_hours", { p_expense_id: id.data, p_hours: hours })
+  if (error) {
+    if (error.code === "42501") return { ok: false, error: "Your role cannot make this change.", values }
+    if (error.code === "P0002") return { ok: false, error: "Only a pending daily rate can be changed. Refresh the page.", values }
+    console.error(`daily rate hours failed: ${error.code ?? "unknown"}.`)
+    return { ok: false, error: "The hours could not be saved. Try again.", values }
+  }
+  revalidatePath("/expenses", "layout")
+  revalidatePath("/repair-orders", "layout")
+  return { ok: true, data: { message: "The hours were saved.", next: `/expenses/${id.data}` } }
+}

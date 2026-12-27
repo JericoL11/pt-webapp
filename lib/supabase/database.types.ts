@@ -447,6 +447,33 @@ export type Database = {
           },
         ]
       }
+      expense_daily_rate: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          daily_rate: number
+          day_hours: number | null
+          expense_id: string
+          hours: number | null
+          hours_override: number | null
+          id: string
+          orders: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "expense_daily_rate_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: true
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expense_overtime: {
         Row: {
           created_at: string
@@ -1951,6 +1978,14 @@ export type Database = {
         }
         Returns: string
       }
+      daily_rate_notes: {
+        Args: { p_date: string; p_mechanics: string[] }
+        Returns: { has_rate: boolean; mechanic_name: string; orders: number }[]
+      }
+      set_daily_rate_hours: {
+        Args: { p_expense_id: string; p_hours?: number }
+        Returns: undefined
+      }
       set_repair_order_mechanics: {
         Args: { p_employee_ids: string[]; p_repair_order_id: string }
         Returns: undefined
@@ -1994,6 +2029,7 @@ export type Database = {
         | "tools"
         | "outsourced"
         | "overtime"
+        | "daily_rate"
         | "other"
       field_position: "mechanic" | "senior_mechanic" | "helper"
       password_reset_outcome:
@@ -2147,6 +2183,7 @@ export const Constants = {
         "tools",
         "outsourced",
         "overtime",
+        "daily_rate",
         "other",
       ],
       field_position: ["mechanic", "senior_mechanic", "helper"],

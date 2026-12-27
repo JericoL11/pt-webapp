@@ -1,5 +1,6 @@
 "use server"
 
+import { dailyRateMessage } from "@/features/expenses/daily-rate-message"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import type { ActionResult, Saved } from "@/lib/action-result"
@@ -106,7 +107,8 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
     return { ok: true, data: { message: `${data.ro_no} was added, but the mechanics could not be scheduled. Open it and use Add task.`, next: `/repair-orders/${data.id}` } }
   }
   const n = scheduled.data.length
-  return { ok: true, data: { message: `${data.ro_no} was added and ${n} ${n === 1 ? "mechanic was" : "mechanics were"} scheduled.`, next: `/repair-orders/${data.id}` } }
+  revalidatePath("/expenses", "layout")
+  return { ok: true, data: { message: `${data.ro_no} was added and ${n} ${n === 1 ? "mechanic was" : "mechanics were"} scheduled.${await dailyRateMessage(mechanicIds, input.roDate)}`, next: `/repair-orders/${data.id}` } }
 }
 
 export async function updateRepairOrder(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {

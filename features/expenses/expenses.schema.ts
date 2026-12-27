@@ -3,8 +3,11 @@ import { MONEY_PATTERN, optionalText, text } from "@/lib/zod-fields"
 
 const MAX_AMOUNT = 9_999_999_999.99
 
-export const EXPENSE_CATEGORIES = ["parts", "fuel", "meals", "transportation", "tools", "outsourced", "overtime", "other"] as const
+export const EXPENSE_CATEGORIES = ["parts", "fuel", "meals", "transportation", "tools", "outsourced", "overtime", "daily_rate", "other"] as const
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
+
+/** What a person can choose on the form: the daily rate is added by the app when a mechanic is scheduled. */
+export const FORM_CATEGORIES = EXPENSE_CATEGORIES.filter((c) => c !== "daily_rate")
 
 /** The words people see for each category. */
 export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
@@ -15,6 +18,7 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   tools: "Tools",
   outsourced: "Outsourced work",
   overtime: "Overtime",
+  daily_rate: "Daily rate",
   other: "Other",
 }
 
@@ -27,7 +31,7 @@ export const expenseSchema = z.object({
   /** Blank means shop overhead (not tied to a repair order). */
   repairOrderId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)),
   expenseDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date."),
-  category: z.enum(EXPENSE_CATEGORIES, "Choose the category."),
+  category: z.enum(FORM_CATEGORIES, "Choose the category."),
   /** Not typed for overtime: the database works it out from the mechanic's daily rate and the hours. */
   amount: z.string().trim(),
   mechanicId: z.string().trim(),

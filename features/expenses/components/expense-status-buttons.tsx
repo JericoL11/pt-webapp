@@ -23,7 +23,7 @@ const SUMMARY_NOTE: CompleteNote = {
  * `deleteNext` (the Expenses list when omitted).
  */
 export function ExpenseStatusMenu({
-  id, status, canComplete, canCancel, canReopen, canDelete, deleteNext, compact, awaitingPayment,
+  id, status, canComplete, canCancel, canReopen, canDelete, deleteNext, compact, awaitingPayment, completeHint,
 }: {
   id: string; status: "pending" | "completed" | "cancelled"; canComplete: boolean; canCancel: boolean
   /** False when the expense belongs to a completed or cancelled repair order: it cannot be reopened. */
@@ -31,6 +31,8 @@ export function ExpenseStatusMenu({
   canDelete?: boolean; deleteNext?: string; compact?: boolean
   /** True while the expense's repair order still has a balance: it cannot be completed yet. */
   awaitingPayment?: boolean
+  /** Said in the Complete window in place of the usual hint (a daily rate shows its hours to be checked). */
+  completeHint?: string
 }) {
   const [deleting, setDeleting] = useState(false)
   return (
@@ -39,7 +41,7 @@ export function ExpenseStatusMenu({
         id={id} label="this expense" noun="expense" status={status} canComplete={canComplete} canCancel={canCancel} canReopen={canReopen} bodies={BODIES}
         lockedReason={canReopen === false ? "Locked: the repair order is completed or cancelled" : undefined}
         completeBlockedReason={awaitingPayment ? "have the repair order fully paid" : undefined}
-        size={compact ? "sm" : "default"} compact={compact} completeNote={SUMMARY_NOTE}
+        size={compact ? "sm" : "default"} compact={compact} completeNote={completeHint ? { ...SUMMARY_NOTE, hint: completeHint } : SUMMARY_NOTE}
         changeStatus={(to, reason) => changeExpenseStatus(id, to, reason)}
         onDelete={canDelete && status === "pending" ? () => setDeleting(true) : undefined}
       />

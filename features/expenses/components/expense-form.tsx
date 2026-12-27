@@ -20,7 +20,7 @@ import { OrderMechanics } from "@/features/scheduler/components/order-mechanics"
 import { saveExpenseFiles, useExpenseFiles } from "@/features/expenses/components/use-expense-files"
 import { createExpense, updateExpense } from "@/features/expenses/expenses.actions"
 import type { ExpenseDetails, FormOptions } from "@/features/expenses/expenses.queries"
-import { CATEGORY_LABELS, EXPENSE_CATEGORIES, OVERTIME, overtimeAmount } from "@/features/expenses/expenses.schema"
+import { CATEGORY_LABELS, FORM_CATEGORIES, OVERTIME, overtimeAmount } from "@/features/expenses/expenses.schema"
 import type { ActionResult, Saved } from "@/lib/action-result"
 import { formatMoney } from "@/lib/format"
 
@@ -94,7 +94,7 @@ export function ExpenseForm({
   const rate = expense?.overtime && expense.mechanicId === mechanicId ? expense.overtime.dailyRate : (mechanic?.dailyRate ?? null)
   const overtime = rate !== null && Number(hours) > 0 && Number(hours) <= OVERTIME.maxHours ? overtimeAmount(rate, Number(hours)) : null
   // An overtime expense stays overtime (delete it and add another instead); only Admin and Service Admin can add one.
-  const categories = expense?.category === "overtime" ? (["overtime"] as const) : EXPENSE_CATEGORIES.filter((c) => c !== "overtime" || options.mechanics)
+  const categories = expense?.category === "overtime" ? (["overtime"] as const) : FORM_CATEGORIES.filter((c) => c !== "overtime" || options.mechanics)
 
   return (
     <form ref={formRef} action={action} className="max-w-2xl space-y-6" noValidate>

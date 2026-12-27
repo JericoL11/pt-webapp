@@ -226,6 +226,9 @@ is the last word. A forbidden page shows the "no access" screen.
 **Remove discount**; the Charges line only shows the figure); both only while the order is pending, never leaving the total below what was paid. An
 order's expense cannot be completed while there is a balance: pass `awaitingPayment` to `ExpenseStatusMenu`, which greys Complete out and says why.
 Profit reads "Profit so far" while the order has pending expenses.
+The **daily rate** expense is written only by the database (a mechanic's task on an order); it cannot be typed, edited or deleted, only
+completed, cancelled or have its hours changed (`?hours=1` on its details page). A day is 8 hours: an order pays for its own hours, the unused
+ones are a daily rate expense under shop overhead.
 
 ## 6. Accessibility and responsiveness
 

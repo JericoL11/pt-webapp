@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ExpenseReportButton } from "@/features/expenses/components/expense-report-button"
 import { ExpenseStatusMenu } from "@/features/expenses/components/expense-status-buttons"
 import { listExpensesForRepairOrder } from "@/features/expenses/expenses.queries"
+import { dailyRateNote } from "@/features/expenses/daily-rate"
 import { CATEGORY_LABELS } from "@/features/expenses/expenses.schema"
 import { formatDate, formatMoney } from "@/lib/format"
 
@@ -49,6 +50,7 @@ export async function RepairOrderExpenses({ repairOrderId, addHref, canComplete,
                   <TableCell>
                     <Link href={`/expenses/${e.id}?from=${repairOrderId}`} className="font-medium underline-offset-4 hover:underline">{CATEGORY_LABELS[e.category]}{e.mechanicName ? ` · ${e.mechanicName}` : ""}</Link>
                     <div className="text-xs text-muted-foreground">{formatDate(e.expenseDate)}{e.description ? ` · ${e.description}` : ""}</div>
+                    {e.daily ? <div className="text-xs text-muted-foreground">{dailyRateNote(e.daily)}</div> : null}
                   </TableCell>
                   <TableCell><StatusBadge status={e.status} /></TableCell>
                   <TableCell className="text-right tabular-nums">{formatMoney(e.amount)}</TableCell>
@@ -56,7 +58,7 @@ export async function RepairOrderExpenses({ repairOrderId, addHref, canComplete,
                     <div className="flex items-center justify-end gap-1">
                       <ViewDetailsButton href={`/expenses/${e.id}?from=${repairOrderId}`} name={`${CATEGORY_LABELS[e.category]}${e.mechanicName ? ` (${e.mechanicName})` : ""} expense`} />
                       <ExpenseReportButton id={e.id} status={e.status} title={CATEGORY_LABELS[e.category]} date={formatDate(e.expenseDate)} note={e.summaryNote} canEdit={canComplete} />
-                      <ExpenseStatusMenu id={e.id} status={e.status} canComplete={canComplete} canCancel={canCancel} canReopen={orderOpen} canDelete={canDelete} awaitingPayment={awaitingPayment} deleteNext={`/repair-orders/${repairOrderId}`} compact />
+                      <ExpenseStatusMenu id={e.id} status={e.status} canComplete={canComplete} canCancel={canCancel} canReopen={orderOpen} canDelete={canDelete && !e.daily} completeHint={e.daily ? `${e.mechanicName}, ${formatMoney(e.amount)}. ${dailyRateNote(e.daily)}. The hours cannot be changed after this.` : undefined} awaitingPayment={awaitingPayment} deleteNext={`/repair-orders/${repairOrderId}`} compact />
                     </div>
                   </TableCell>
                 </TableRow>

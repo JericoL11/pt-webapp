@@ -13,6 +13,7 @@ export const MODULE_LABELS: Record<string, string> = {
   repair_order_labor: "Labor charges",
   expenses: "Expenses",
   expense_overtime: "Overtime",
+  expense_daily_rate: "Daily rate",
   expense_attachments: "Expense files",
   schedule_tasks: "Tasks",
 }

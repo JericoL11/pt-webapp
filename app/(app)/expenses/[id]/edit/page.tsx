@@ -21,7 +21,7 @@ async function EditExpenseContent({ params, searchParams }: PageProps<"/expenses
   const [expense, options] = await Promise.all([getExpense(id.data), getFormOptions()])
   if (!expense) notFound()
   // Only a pending expense can be edited; a completed or cancelled one opens read-only on its details page.
-  if (expense.status !== "pending" || (expense.category === "overtime" && !can(user.role, "expenses.overtime"))) redirect(`/expenses/${expense.id}`)
+  if (expense.status !== "pending" || expense.category === "daily_rate" || (expense.category === "overtime" && !can(user.role, "expenses.overtime"))) redirect(`/expenses/${expense.id}`)
   const name = CATEGORY_LABELS[expense.category]
   // Came from a repair order: keep that thread, so the details page after saving still leads back to it.
   const from = firstParam((await searchParams).from)
