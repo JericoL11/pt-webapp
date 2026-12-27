@@ -67,7 +67,7 @@ export function SidebarCredit() {
               © 2026 Jerico Labajo. All rights reserved.
             </AboutItem>
             <AboutItem icon={Handshake} title="Availability">
-              This system is offered for sale to the company. Please talk to the developer about the price and terms.
+              Interested in using this system officially? Please contact the developer.
             </AboutItem>
             <AboutItem icon={ShieldCheck} title="Data privacy">
               All company and customer information in this system is private and confidential. It is for authorized users only, for the
