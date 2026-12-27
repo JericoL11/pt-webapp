@@ -3,7 +3,7 @@ import { z } from "zod"
 /**
  * The changes made to existing features, for the walkthrough with the client (Administration > System updates). Kept in code so
  * it cannot be edited in the app. Add a row with each change to an existing feature (not for a new module or invisible work), and
- * set `releasedOn` when it is released to main. `suggestion` is the client's own words; null for what came up during testing.
+ * add `.map(released(date))` to them when they are released to main. `suggestion` is the client's own words; null for what came up during testing.
  */
 export type SystemUpdate = {
   id: string
@@ -20,6 +20,9 @@ export const NOT_FROM_LIST = "Added during testing"
 
 const row = (id: string, module: string, suggestion: string | null, done: string, href: string): SystemUpdate =>
   ({ id, date: "2026-12-27", module, suggestion, done, href, releasedOn: null })
+
+/** Marks the rows of one release with its date. */
+const released = (on: string) => (u: SystemUpdate): SystemUpdate => ({ ...u, releasedOn: on })
 
 export const SYSTEM_UPDATES: SystemUpdate[] = [
   row("excel-spinner", "Reports", "When downloading the reports' Excel, add a loading spinner.",
@@ -53,7 +56,7 @@ export const SYSTEM_UPDATES: SystemUpdate[] = [
   row("overtime-help", "Expenses", null, "A “?” beside Overtime explains how it is worked out.", "/expenses"),
   row("finished-orders", "Expenses", null, "No new expense can be added to a completed or cancelled repair order.", "/expenses"),
   row("expense-totals", "Repair orders", null, "The Expenses section shows the pending amount and lists pending expenses first.", "/repair-orders"),
-]
+].map(released("2026-12-27"))
 
 /** A real calendar day (2026-02-30 is not), else undefined. */
 const day = (value: string | null | undefined) => (value && z.iso.date().safeParse(value).success ? value : undefined)

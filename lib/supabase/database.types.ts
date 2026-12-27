@@ -120,6 +120,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -155,6 +156,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "customer_contacts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "customer_contacts_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
@@ -162,10 +170,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "customer_contacts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_revenue"
+            referencedColumns: ["customer_id"]
+          },
+          {
             foreignKeyName: "customer_contacts_updated_by_fkey"
             columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_contacts_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
             referencedColumns: ["id"]
           },
         ]
@@ -462,14 +484,73 @@ export type Database = {
           updated_by: string | null
         }
         ComputedFields: never
-        Insert: never
-        Update: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          daily_rate: number
+          day_hours?: number | null
+          expense_id: string
+          hours?: number | null
+          hours_override?: number | null
+          id?: string
+          orders: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          daily_rate?: number
+          day_hours?: number | null
+          expense_id?: string
+          hours?: number | null
+          hours_override?: number | null
+          id?: string
+          orders?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
         Relationships: [
+          {
+            foreignKeyName: "expense_daily_rate_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_daily_rate_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "expense_daily_rate_expense_id_fkey"
             columns: ["expense_id"]
             isOneToOne: true
             referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_daily_rate_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: true
+            referencedRelation: "v_expense_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_daily_rate_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_daily_rate_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
             referencedColumns: ["id"]
           },
         ]
@@ -907,6 +988,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -938,6 +1020,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "repair_order_labor_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "repair_order_labor_repair_order_id_fkey"
             columns: ["repair_order_id"]
             isOneToOne: false
@@ -945,10 +1034,38 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "repair_order_labor_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_collectibles"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
+            foreignKeyName: "repair_order_labor_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_list"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_order_labor_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "v_repair_order_totals"
+            referencedColumns: ["repair_order_id"]
+          },
+          {
             foreignKeyName: "repair_order_labor_updated_by_fkey"
             columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_order_labor_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
             referencedColumns: ["id"]
           },
         ]
@@ -1472,16 +1589,16 @@ export type Database = {
           created_by: string | null
           customer_id: string
           deleted_at: string | null
+          engine_no: string | null
           id: string
           make_model: string | null
           notes: string | null
           plate_no: string | null
+          purchase_date: string | null
           serial_no: string | null
           unit_type: string | null
           updated_at: string
           updated_by: string | null
-          engine_no: string | null
-          purchase_date: string | null
           vehicle_type_id: string | null
           warranty_months: number | null
           warranty_until: string | null
@@ -1494,16 +1611,16 @@ export type Database = {
           created_by?: string | null
           customer_id: string
           deleted_at?: string | null
+          engine_no?: string | null
           id?: string
           make_model?: string | null
           notes?: string | null
           plate_no?: string | null
+          purchase_date?: string | null
           serial_no?: string | null
           unit_type?: string | null
           updated_at?: string
           updated_by?: string | null
-          engine_no?: string | null
-          purchase_date?: string | null
           vehicle_type_id?: string | null
           warranty_months?: number | null
           warranty_until?: string | null
@@ -1515,28 +1632,21 @@ export type Database = {
           created_by?: string | null
           customer_id?: string
           deleted_at?: string | null
+          engine_no?: string | null
           id?: string
           make_model?: string | null
           notes?: string | null
           plate_no?: string | null
+          purchase_date?: string | null
           serial_no?: string | null
           unit_type?: string | null
           updated_at?: string
           updated_by?: string | null
-          engine_no?: string | null
-          purchase_date?: string | null
           vehicle_type_id?: string | null
           warranty_months?: number | null
           warranty_until?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "vehicles_vehicle_type_id_fkey"
-            columns: ["vehicle_type_id"]
-            isOneToOne: false
-            referencedRelation: "vehicle_types"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "vehicles_brand_id_fkey"
             columns: ["brand_id"]
@@ -1584,6 +1694,13 @@ export type Database = {
             columns: ["updated_by"]
             isOneToOne: false
             referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicles_vehicle_type_id_fkey"
+            columns: ["vehicle_type_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_types"
             referencedColumns: ["id"]
           },
         ]
@@ -1918,6 +2035,14 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["employee_type"] }
         Returns: boolean
       }
+      daily_rate_notes: {
+        Args: { p_date: string; p_mechanics: string[] }
+        Returns: {
+          has_rate: boolean
+          mechanic_name: string
+          orders: number
+        }[]
+      }
       field_daily_rates: {
         Args: { p_employee_id?: string }
         Returns: {
@@ -1935,6 +2060,15 @@ export type Database = {
       }
       is_back_office: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_signed_in: { Args: Record<PropertyKey, never>; Returns: boolean }
+      order_total: {
+        Args: {
+          p_discount_percent: number
+          p_labor: number
+          p_misc: number
+          p_mobilization: number
+        }
+        Returns: number
+      }
       register_office_employee: {
         Args: {
           p_daily_rate?: number
@@ -1978,16 +2112,16 @@ export type Database = {
         }
         Returns: string
       }
-      daily_rate_notes: {
-        Args: { p_date: string; p_mechanics: string[] }
-        Returns: { has_rate: boolean; mechanic_name: string; orders: number }[]
-      }
       set_daily_rate_hours: {
         Args: { p_expense_id: string; p_hours?: number }
         Returns: undefined
       }
       set_repair_order_mechanics: {
         Args: { p_employee_ids: string[]; p_repair_order_id: string }
+        Returns: undefined
+      }
+      sync_daily_rate: {
+        Args: { p_date: string; p_mechanic: string }
         Returns: undefined
       }
       task_order_refs: {
