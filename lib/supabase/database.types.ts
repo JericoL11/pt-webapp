@@ -868,6 +868,64 @@ export type Database = {
           },
         ]
       }
+      repair_order_labor: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string
+          id: string
+          repair_order_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description: string
+          id?: string
+          repair_order_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string
+          id?: string
+          repair_order_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_order_labor_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_order_labor_repair_order_id_fkey"
+            columns: ["repair_order_id"]
+            isOneToOne: false
+            referencedRelation: "repair_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_order_labor_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repair_order_mechanics: {
         Row: {
           created_at: string
@@ -988,6 +1046,8 @@ export type Database = {
           created_by: string | null
           customer_id: string
           deleted_at: string | null
+          discount_amount: number | null
+          discount_percent: number
           doc_no: string | null
           id: string
           is_warranty: boolean
@@ -1014,6 +1074,8 @@ export type Database = {
           created_by?: string | null
           customer_id: string
           deleted_at?: string | null
+          discount_amount?: never
+          discount_percent?: number
           doc_no?: string | null
           id?: string
           is_warranty?: boolean
@@ -1039,6 +1101,8 @@ export type Database = {
           created_by?: string | null
           customer_id?: string
           deleted_at?: string | null
+          discount_amount?: never
+          discount_percent?: number
           doc_no?: string | null
           id?: string
           is_warranty?: boolean
@@ -1576,6 +1640,7 @@ export type Database = {
           entered_by: string | null
           expense_date: string | null
           id: string | null
+          mechanic_name: string | null
           repair_order_id: string | null
           ro_no: string | null
           search_text: string | null

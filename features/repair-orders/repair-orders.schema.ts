@@ -24,7 +24,6 @@ export const repairOrderSchema = z.object({
   reportedProblem: optionalText(1000),
   scopeOfRepair: optionalText(1000),
   isWarranty: z.boolean(),
-  laborCharge: chargeAmount,
   mobilization: chargeAmount,
   miscellaneous: chargeAmount,
   /** Only read for roles that may see costs (Admin, Manager, Service Admin); null for everyone else. */
@@ -45,6 +44,30 @@ export const paymentSchema = z.object({
   notes: optionalText(300),
 })
 export type PaymentInput = z.infer<typeof paymentSchema>
+
+/** One labor charge of a repair order. */
+export const laborSchema = z.object({
+  repairOrderId: z.uuid(),
+  description: text(200).min(1, "Write what the charge is for."),
+  amount: z
+    .string()
+    .trim()
+    .refine((v) => MONEY_PATTERN.test(v) && Number(v) > 0 && Number(v) <= MAX_AMOUNT, "Enter an amount above zero, in numbers only.")
+    .transform((v) => Math.round(Number(v) * 100) / 100),
+})
+
+/** The discount of a repair order, in percent off all its charges. 0 takes it off. */
+export const discountSchema = z.object({
+  repairOrderId: z.uuid(),
+  percent: z
+    .string()
+    .trim()
+    .refine((v) => MONEY_PATTERN.test(v) && Number(v) <= 100, "Enter a percent from 0 to 100.")
+    .transform((v) => Math.round(Number(v) * 100) / 100),
+})
+
+/** The discount in pesos. The database works it out the same way. */
+export const discountOf = (subtotal: number, percent: number) => Math.round(subtotal * percent + 1e-7) / 100
 
 /** Cancel needs a reason. */
 export const cancelReasonSchema = text(300).min(1, "Write why it is cancelled.")

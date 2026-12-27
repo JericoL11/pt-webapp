@@ -48,7 +48,6 @@ export function RepairOrderForm({
     docNo: order?.docNo ?? "",
     reportedProblem: order?.reportedProblem ?? "",
     scopeOfRepair: order?.scopeOfRepair ?? "",
-    laborCharge: money(order?.laborCharge),
     mobilization: money(order?.mobilization),
     miscellaneous: money(order?.miscellaneous),
     remarks: order?.remarks ?? "",
@@ -143,11 +142,10 @@ export function RepairOrderForm({
       <SectionCard title="Charges" icon={Banknote}>
         <FieldGroup>
           <div className="grid gap-5 sm:grid-cols-2">
-            <FieldText name="laborCharge" label="Labor charge (₱)" inputMode="decimal" errors={errors} defaultValue={v.laborCharge} />
             <FieldText name="mobilization" label="Mobilization (₱)" inputMode="decimal" errors={errors} defaultValue={v.mobilization} />
             <FieldText name="miscellaneous" label="Miscellaneous (₱)" inputMode="decimal" errors={errors} defaultValue={v.miscellaneous} />
           </div>
-          <p className="text-sm text-muted-foreground">The total quotation is labor, mobilization and miscellaneous added together.</p>
+          <p className="text-sm text-muted-foreground">Labor charges are added one by one on the order&apos;s page{order ? "" : " after you save"}. The total quotation is labor, mobilization and miscellaneous, less any discount.</p>
         </FieldGroup>
       </SectionCard>
 

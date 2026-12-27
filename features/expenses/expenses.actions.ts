@@ -44,6 +44,7 @@ async function saveOvertime(input: ExpenseValues, values: Record<string, string>
   if (error) {
     if (error.code === "P0001") return { ok: false, error: "Check the fields below.", fieldErrors: { mechanicId: ["This mechanic has no daily rate yet. Add it on their record first."] }, values }
     if (error.code === "P0002") return { ok: false, error: "Only a pending expense can be edited. Refresh the page.", values }
+    if (error.code === "23505") return { ok: false, error: "Check the fields below.", fieldErrors: { mechanicId: ["This mechanic already has overtime on this repair order. Edit that record instead."] }, values }
     return dbProblem(error, values)
   }
   return { id: data }
@@ -185,6 +186,8 @@ export async function changeExpenseStatus(
   if (error) {
     if (error.code === "42501") return { ok: false, error: "Your role cannot make this change." }
     if (error.code === "P0002") return { ok: false, error: "Expense not found." }
+    if (error.code === "23505") return { ok: false, error: "This mechanic already has another overtime record on this repair order, so this one cannot be reopened." }
+    if (error.code === "23514" && error.message.includes("fully paid")) return { ok: false, error: "The repair order must be fully paid before this expense can be completed." }
     if (error.code === "23514" && error.message.includes("cannot be reopened")) return { ok: false, error: "This expense belongs to a completed or cancelled repair order, so it cannot be reopened." }
     if (error.code === "23514") return { ok: false, error: "This expense is already in that state. Refresh the page." }
     console.error(`expense status change failed: ${error.code ?? "unknown"}.`)

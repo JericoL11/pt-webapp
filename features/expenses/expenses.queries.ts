@@ -25,6 +25,8 @@ export type ExpenseRow = {
   repairOrderId: string | null
   /** The repair order's number; null for shop overhead. */
   roNo: string | null
+  /** Overtime only: whose it is (filled by the paged list). */
+  mechanicName?: string | null
   /** Who entered it. Shown to back office only (Staff see their own expenses). */
   enteredBy: string | null
 }
@@ -131,7 +133,7 @@ export async function pageExpenses(p: ListParams) {
   const total = counted.count ?? 0
   const page = Math.min(p.page, Math.max(1, Math.ceil(total / p.size)))
 
-  let query = searched(supabase.from("v_expense_list").select("id, expense_date, category, description, amount, status, repair_order_id, ro_no, entered_by, created_at"))
+  let query = searched(supabase.from("v_expense_list").select("id, expense_date, category, description, amount, status, repair_order_id, ro_no, entered_by, created_at, mechanic_name"))
   if (p.card) query = query.eq("status", p.card as Workflow)
   if (sort) query = query.order(SORT_COLUMNS[sort as keyof typeof SORT_COLUMNS], { ascending: !p.desc, nullsFirst: false })
   const expenses = await query.order("expense_date", { ascending: false }).order("created_at", { ascending: false }).range((page - 1) * p.size, page * p.size - 1)
@@ -148,6 +150,7 @@ export async function pageExpenses(p: ListParams) {
       status: e.status ?? "pending",
       repairOrderId: e.repair_order_id,
       roNo: e.ro_no,
+      mechanicName: e.mechanic_name,
       enteredBy: showEnteredBy ? e.entered_by : null,
     })
   )
@@ -182,6 +185,8 @@ export type ExpenseDetails = {
   id: string
   /** The status of the repair order it belongs to (null for overhead): a finished order locks its expenses, so they cannot be reopened. */
   roStatus: Workflow | null
+  /** Its repair order still has a balance, so it cannot be completed yet. */
+  awaitingPayment: boolean
   expenseDate: string
   /** When the record was added (a database timestamp). */
   createdAt: string
@@ -219,7 +224,7 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
 
   const [order, creator, files] = await Promise.all([
     e.repair_order_id
-      ? supabase.from("repair_orders").select("ro_no, customer_id, status").eq("id", e.repair_order_id).maybeSingle()
+      ? supabase.from("repair_orders").select("ro_no, customer_id, status, total_quotation, payments(amount)").is("payments.deleted_at", null).eq("id", e.repair_order_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     e.created_by ? supabase.from("v_user_names").select("full_name").eq("id", e.created_by).maybeSingle() : Promise.resolve({ data: null, error: null }),
     supabase
@@ -254,6 +259,7 @@ export async function getExpense(id: string): Promise<ExpenseDetails | null> {
   return {
     id: e.id,
     roStatus: order.data?.status ?? null,
+    awaitingPayment: Boolean(order.data && order.data.status !== "cancelled" && (order.data.total_quotation ?? 0) > order.data.payments.reduce((sum, p) => sum + p.amount, 0) + 0.001),
     expenseDate: e.expense_date,
     createdAt: e.created_at,
     category: e.category,
@@ -322,9 +328,11 @@ export async function getFormOptions(): Promise<FormOptions> {
 export type PendingExpenses = { count: number; total: number }
 
 export type RepairOrderExpenses = {
-  rows: { id: string; expenseDate: string; category: ExpenseCategory; description: string | null; amount: number; status: Workflow; summaryNote: string | null }[]
-  /** Completed expenses only: the ones that count toward profit. */
+  rows: { id: string; expenseDate: string; category: ExpenseCategory; /** Overtime only: whose it is. */ mechanicName: string | null; description: string | null; amount: number; status: Workflow; summaryNote: string | null }[]
+  /** Completed expenses other than overtime. */
   completedTotal: number
+  /** Completed overtime expenses, plus overtime typed on the order before it became an expense. */
+  overtimeTotal: number
   /** Expenses still waiting to be completed: they are not in the profit yet. */
   pending: PendingExpenses
   /** Total quotation minus completed expenses, and minus overtime typed on the order before it became an expense (the database view; back office only). */
@@ -338,21 +346,24 @@ export async function listExpensesForRepairOrder(repairOrderId: string): Promise
   const [expenses, totals] = await Promise.all([
     supabase
       .from("expenses")
-      .select("id, expense_date, category, description, amount, status, summary_note")
+      .select("id, expense_date, category, description, amount, status, summary_note, mechanic:employees!expenses_mechanic_id_fkey(first_name, last_name)")
       .eq("repair_order_id", repairOrderId)
       .is("deleted_at", null)
       .order("expense_date", { ascending: false })
       .limit(200),
-    supabase.from("v_repair_order_totals").select("profit").eq("repair_order_id", repairOrderId).maybeSingle(),
+    supabase.from("v_repair_order_totals").select("profit, mechanic_overtime").eq("repair_order_id", repairOrderId).maybeSingle(),
   ])
   if (expenses.error) throw new Error(`Could not load the expenses: ${expenses.error.message}`)
   if (totals.error) throw new Error(`Could not load the expenses: ${totals.error.message}`)
-  const data = expenses.data
+  // Pending first, then completed, then cancelled; the sort keeps the newest-first order inside each.
+  const order: Record<Workflow, number> = { pending: 0, completed: 1, cancelled: 2 }
+  const data = [...expenses.data].sort((x, y) => order[x.status] - order[y.status])
 
-  const completedTotal = data.reduce((sum, e) => sum + (e.status === "completed" ? e.amount : 0), 0)
+  const completedTotal = data.reduce((sum, e) => sum + (e.status === "completed" && e.category !== "overtime" ? e.amount : 0), 0)
   return {
-    rows: data.map((e) => ({ id: e.id, expenseDate: e.expense_date, category: e.category, description: e.description, amount: e.amount, status: e.status, summaryNote: e.summary_note })),
+    rows: data.map((e) => ({ mechanicName: e.mechanic ? `${e.mechanic.first_name} ${e.mechanic.last_name}`.trim() : null, id: e.id, expenseDate: e.expense_date, category: e.category, description: e.description, amount: e.amount, status: e.status, summaryNote: e.summary_note })),
     completedTotal: Math.round(completedTotal * 100) / 100,
+    overtimeTotal: totals.data?.mechanic_overtime ?? 0,
     pending: summarizePending(data),
     profit: totals.data?.profit ?? null,
   }

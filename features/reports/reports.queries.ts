@@ -334,6 +334,7 @@ export type ReportRepairOrderRow = {
   laborCharge: number
   mobilization: number
   miscellaneous: number
+  discount: number
   mechanicOvertime: number
   actualExpense: number
   amountPaid: number
@@ -351,7 +352,7 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
   const orders = await readAll("the repair orders", (from, to) =>
     supabase
       .from("repair_orders")
-      .select("id, ro_no, ro_date, customer_id, vehicle_id, is_warranty, labor_charge, mobilization, miscellaneous, payment_status, status")
+      .select("id, ro_no, ro_date, customer_id, vehicle_id, is_warranty, labor_charge, mobilization, miscellaneous, discount_amount, payment_status, status")
       .is("deleted_at", null)
       .gte("ro_date", fromDate)
       .lt("ro_date", nextMonth(toDate))
@@ -399,6 +400,7 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
     laborCharge: num(o.labor_charge),
     mobilization: num(o.mobilization),
     miscellaneous: num(o.miscellaneous),
+    discount: num(o.discount_amount),
     mechanicOvertime: num(total.get(o.id)?.mechanic_overtime),
     actualExpense: num(total.get(o.id)?.actual_expense),
     amountPaid: num(total.get(o.id)?.amount_paid),

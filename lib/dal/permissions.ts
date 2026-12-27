@@ -41,6 +41,7 @@ export const PERMISSIONS = {
   "repairOrders.delete": BACK_OFFICE,
   "repairOrders.complete": ALL,
   "repairOrders.cancel": BACK_OFFICE, // a finished order is final: there is no reopen
+  "repairOrders.discount": BACK_OFFICE,
   "repairOrders.costs": BACK_OFFICE, // costs such as mechanic overtime, so they stay out of Staff's browser
   "payments.edit": ALL,
   "payments.delete": BACK_OFFICE,

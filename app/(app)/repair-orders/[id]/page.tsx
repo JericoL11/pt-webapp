@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
-import { Banknote, ClipboardList, HandCoins, Pencil, Plus } from "lucide-react"
+import { Banknote, ClipboardList, HandCoins, Pencil, Percent, Plus } from "lucide-react"
 import { z } from "zod"
 import { CreatedAt } from "@/components/layout/created-at"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
@@ -20,6 +20,9 @@ import { getFormOptions as getExpenseFormOptions, getPendingExpenses } from "@/f
 import { RepairOrderTasks } from "@/features/scheduler/components/repair-order-tasks"
 import { TaskForm } from "@/features/scheduler/components/task-form"
 import { countPendingTasks, getFormOptions as getTaskFormOptions } from "@/features/scheduler/scheduler.queries"
+import { DiscountForm } from "@/features/repair-orders/components/discount-form"
+import { LaborForm } from "@/features/repair-orders/components/labor-form"
+import { LaborTable } from "@/features/repair-orders/components/labor-table"
 import { PaymentForm } from "@/features/repair-orders/components/payment-form"
 import { PaymentsTable } from "@/features/repair-orders/components/payments-table"
 import { StatusButtons } from "@/features/repair-orders/components/status-buttons"
@@ -69,6 +72,13 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
   const expenseOpen = canAddExpense && tab !== "history" && firstParam(sp.expense) === "new"
   const canAddTask = order.status === "pending" && can(user.role, "scheduler.assign")
   const taskOpen = canAddTask && tab !== "history" && firstParam(sp.task) === "new"
+  const canAddLabor = pending && can(user.role, "repairOrders.edit")
+  const laborOpen = canAddLabor && tab !== "history" && firstParam(sp.labor) === "new"
+  const canDiscount = pending && can(user.role, "repairOrders.discount")
+  const discountOpen = canDiscount && tab !== "history" && firstParam(sp.discount) === "1"
+  const subtotal = Math.round((order.laborCharge + order.mobilization + order.miscellaneous) * 100) / 100
+  // An order's expenses are completed only once it is fully paid (a cancelled order will never be).
+  const awaitingPayment = order.status !== "cancelled" && order.balance > 0
   const today = paymentOpen || expenseOpen || taskOpen ? await todayInManila() : ""
   const expenseOptions = expenseOpen ? await getExpenseFormOptions() : null
   const taskOptions = taskOpen ? await getTaskFormOptions(order.id) : null
@@ -110,7 +120,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
       />
       {tab === "history" ? (
         <Suspense fallback={<PageSkeleton />}>
-          <RecordHistory tableName="repair_orders" recordId={order.id} childLabels={{ payments: "Payment", repair_order_mechanics: "Mechanic" }} />
+          <RecordHistory tableName="repair_orders" recordId={order.id} childLabels={{ payments: "Payment", repair_order_labor: "Labor charge", repair_order_mechanics: "Mechanic" }} />
         </Suspense>
       ) : (
         <div className="space-y-6">
@@ -134,15 +144,26 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
             </dl>
           </SectionCard>
 
-          <SectionCard title="Charges" icon={Banknote}>
+          <SectionCard
+            title="Charges"
+            icon={Banknote}
+            actions={
+              canAddLabor ? (
+                <Button asChild variant="secondary">
+                  <Link href={`${base}?labor=new`} scroll={false}><Plus /> Add labor charge</Link>
+                </Button>
+              ) : null
+            }
+          >
+            <LaborTable rows={order.labor} canDelete={canAddLabor} />
             <dl className="max-w-sm space-y-2">
               <MoneyRow label="Labor charge" value={order.laborCharge} />
               <MoneyRow label="Mobilization" value={order.mobilization} />
               <MoneyRow label="Miscellaneous" value={order.miscellaneous} />
+              {order.discountPercent > 0 ? <MoneyRow label={`Discount (${order.discountPercent}%)`} value={-order.discountAmount} /> : null}
               <MoneyRow label="Total quotation" value={order.totalQuotation} strong />
               <MoneyRow label="Paid" value={order.amountPaid} />
               <MoneyRow label="Balance" value={order.balance} strong />
-              {order.mechanicOvertime !== null ? <MoneyRow label="Mechanic overtime (cost)" value={order.mechanicOvertime} /> : null}
             </dl>
           </SectionCard>
 
@@ -150,11 +171,18 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
             title={`Payments (${order.payments.length})`}
             icon={HandCoins}
             actions={
-              canPay ? (
-                <Button asChild variant="secondary">
-                  <Link href={`${base}?payment=new`} scroll={false}><Plus /> Add payment</Link>
-                </Button>
-              ) : null
+              <>
+                {canDiscount && subtotal > 0 ? (
+                  <Button asChild variant="secondary">
+                    <Link href={`${base}?discount=1`} scroll={false}><Percent /> {order.discountPercent > 0 ? "Change discount" : "Add discount"}</Link>
+                  </Button>
+                ) : null}
+                {canPay ? (
+                  <Button asChild variant="secondary">
+                    <Link href={`${base}?payment=new`} scroll={false}><Plus /> Add payment</Link>
+                  </Button>
+                ) : null}
+              </>
             }
           >
             <PaymentsTable rows={order.payments} canDelete={pending && can(user.role, "payments.delete")} />
@@ -163,7 +191,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
           {can(user.role, "repairOrders.costs") ? (
             <Suspense fallback={<PageSkeleton />}>
               <RepairOrderExpenses
-                repairOrderId={order.id} addHref={canAddExpense ? `${base}?expense=new` : null}
+                repairOrderId={order.id} awaitingPayment={awaitingPayment} addHref={canAddExpense ? `${base}?expense=new` : null}
                 canComplete={can(user.role, "expenses.complete")} canCancel={can(user.role, "expenses.cancel")} canDelete={can(user.role, "expenses.edit")} orderOpen={pending}
               />
             </Suspense>
@@ -180,6 +208,18 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
       {canPay ? (
         <UrlDialog open={paymentOpen} closeHref={base} title="Add payment" description={`For ${order.roNo}. Balance ${formatMoney(order.balance)}.`}>
           {paymentOpen ? <PaymentForm repairOrderId={order.id} defaultDate={today} balance={order.balance} cancelHref={base} /> : null}
+        </UrlDialog>
+      ) : null}
+
+      {canAddLabor ? (
+        <UrlDialog open={laborOpen} closeHref={base} title="Add labor charge" description={`For ${order.roNo}. It is added to the total at once.`}>
+          {laborOpen ? <LaborForm repairOrderId={order.id} cancelHref={base} /> : null}
+        </UrlDialog>
+      ) : null}
+
+      {canDiscount ? (
+        <UrlDialog open={discountOpen} closeHref={base} title="Discount" description={`For ${order.roNo}.`}>
+          {discountOpen ? <DiscountForm repairOrderId={order.id} subtotal={subtotal} percent={order.discountPercent} amountPaid={order.amountPaid} cancelHref={base} /> : null}
         </UrlDialog>
       ) : null}
 

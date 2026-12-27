@@ -120,7 +120,7 @@ export async function MonthlySection({ period }: { period: ReportPeriod }) {
   )
 }
 
-const quotationOf = (r: { laborCharge: number; mobilization: number; miscellaneous: number }) => r.laborCharge + r.mobilization + r.miscellaneous
+const quotationOf = (r: { laborCharge: number; mobilization: number; miscellaneous: number; discount: number }) => r.laborCharge + r.mobilization + r.miscellaneous - r.discount
 
 /**
  * The repair orders of the period, in the columns of the client's own monthly sheet (the same as the Excel file): every order, whatever its status; the
@@ -150,6 +150,7 @@ export async function RepairOrdersSection({ period }: { period: ReportPeriod }) 
                   <TableHead className="hidden text-right xl:table-cell">Labor</TableHead>
                   <TableHead className="hidden text-right xl:table-cell">Mobilization</TableHead>
                   <TableHead className="hidden text-right xl:table-cell">Misc.</TableHead>
+                  <TableHead className="hidden text-right xl:table-cell">Discount</TableHead>
                   <TableHead className="text-right">Total quotation</TableHead>
                   <TableHead className="hidden text-right lg:table-cell">Overtime</TableHead>
                   <TableHead className="hidden text-right lg:table-cell">Expense</TableHead>
@@ -177,6 +178,7 @@ export async function RepairOrdersSection({ period }: { period: ReportPeriod }) 
                       <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.laborCharge)}</TableCell>
                       <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.mobilization)}</TableCell>
                       <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.miscellaneous)}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.discount)}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatMoney(total)}</TableCell>
                       <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatMoney(r.mechanicOvertime)}</TableCell>
                       <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatMoney(r.actualExpense)}</TableCell>
@@ -198,6 +200,7 @@ export async function RepairOrdersSection({ period }: { period: ReportPeriod }) 
                   <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.laborCharge))}</TableCell>
                   <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.mobilization))}</TableCell>
                   <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.miscellaneous))}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.discount))}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatMoney(quotation)}</TableCell>
                   <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatMoney(overtime)}</TableCell>
                   <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatMoney(expense)}</TableCell>

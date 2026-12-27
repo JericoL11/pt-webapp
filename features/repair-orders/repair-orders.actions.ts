@@ -7,11 +7,11 @@ import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import type { Database } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
-import { cancelReasonSchema, paymentSchema, repairOrderSchema } from "./repair-orders.schema"
+import { cancelReasonSchema, discountSchema, laborSchema, paymentSchema, repairOrderSchema } from "./repair-orders.schema"
 
 const ORDER_FIELDS = [
   "customerId", "vehicleId", "roNo", "roDate", "docNo", "reportedProblem", "scopeOfRepair",
-  "laborCharge", "mobilization", "miscellaneous", "remarks",
+  "mobilization", "miscellaneous", "remarks",
 ] as const
 const PAYMENT_FIELDS = ["paidOn", "amount", "reference", "notes"] as const
 
@@ -80,7 +80,6 @@ export async function createRepairOrder(_prev: ActionResult<Saved> | null, formD
     reported_problem: input.reportedProblem,
     scope_of_repair: input.scopeOfRepair,
     is_warranty: input.isWarranty,
-    labor_charge: input.laborCharge,
     mobilization: input.mobilization,
     miscellaneous: input.miscellaneous,
     remarks: input.remarks,
@@ -130,7 +129,6 @@ export async function updateRepairOrder(_prev: ActionResult<Saved> | null, formD
     reported_problem: input.reportedProblem,
     scope_of_repair: input.scopeOfRepair,
     is_warranty: input.isWarranty,
-    labor_charge: input.laborCharge,
     mobilization: input.mobilization,
     miscellaneous: input.miscellaneous,
     remarks: input.remarks,
@@ -199,6 +197,7 @@ export async function changeRepairOrderStatus(
     if (error.code === "P0002") return { ok: false, error: "Repair order not found." }
     if (error.code === "23514" && error.message.includes("pending expenses")) return { ok: false, error: "The order has pending expenses. Complete or cancel them first." }
     if (error.code === "23514" && error.message.includes("pending tasks")) return { ok: false, error: "The order has pending tasks. Complete or cancel them first." }
+    if (error.code === "23514" && error.message.includes("already paid")) return { ok: false, error: "The total cannot be less than what was already paid." }
     if (error.code === "23514" && error.message.includes("fully paid")) return { ok: false, error: "The order must be fully paid before it can be completed." }
     if (error.code === "23514") return { ok: false, error: "This repair order is already in that state. Refresh the page." }
     console.error(`repair order status change failed: ${error.code ?? "unknown"}.`)
@@ -267,4 +266,78 @@ export async function deletePayment(rawId: string): Promise<ActionResult<Saved>>
   revalidatePath("/repair-orders")
   revalidatePath(`/repair-orders/${data[0].repair_order_id}`)
   return { ok: true, data: { message: "The payment was deleted." } }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Labor charges and the discount. Both only while the order is pending (the database refuses otherwise).
+// ---------------------------------------------------------------------------------------------
+
+const BELOW_PAID = "The total cannot be less than what was already paid. Delete a payment first."
+const LOCKED = "This repair order is completed or cancelled, so its charges can no longer change."
+
+function refreshOrder(id: string) {
+  revalidatePath("/repair-orders")
+  revalidatePath(`/repair-orders/${id}`)
+}
+
+export async function addLaborCharge(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("repairOrders.edit"))
+  const values = typed(formData, ["description", "amount"])
+
+  const parsed = laborSchema.safeParse({ ...values, repairOrderId: String(formData.get("repairOrderId") ?? "") })
+  if (!parsed.success) return invalid(parsed.error, values)
+  const input = parsed.data
+
+  const supabase = await createClient()
+  const { error } = await supabase.from("repair_order_labor").insert({ repair_order_id: input.repairOrderId, description: input.description, amount: input.amount })
+  if (error?.code === "23514") return { ok: false, error: LOCKED, values }
+  if (error) return dbProblem(error, "labor charge", values)
+
+  refreshOrder(input.repairOrderId)
+  return { ok: true, data: { message: "The labor charge was added.", next: `/repair-orders/${input.repairOrderId}` } }
+}
+
+/** Soft delete: the charge leaves the order's total; the History keeps it. */
+export async function deleteLaborCharge(rawId: string): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("repairOrders.edit"))
+
+  const id = z.uuid().safeParse(rawId)
+  if (!id.success) return { ok: false, error: "Labor charge not found." }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("repair_order_labor")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id.data)
+    .is("deleted_at", null)
+    .select("repair_order_id")
+  if (error?.code === "23514") return { ok: false, error: error.message.includes("already paid") ? BELOW_PAID : LOCKED }
+  if (error) return dbProblem(error, "labor charge", {})
+  if (!data?.length) return { ok: false, error: "Labor charge not found." }
+
+  refreshOrder(data[0].repair_order_id)
+  return { ok: true, data: { message: "The labor charge was deleted." } }
+}
+
+export async function setDiscount(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
+  await requireRole(rolesFor("repairOrders.discount"))
+  const values = typed(formData, ["percent"])
+
+  const parsed = discountSchema.safeParse({ ...values, repairOrderId: String(formData.get("repairOrderId") ?? "") })
+  if (!parsed.success) return invalid(parsed.error, values)
+  const input = parsed.data
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("repair_orders")
+    .update({ discount_percent: input.percent })
+    .eq("id", input.repairOrderId)
+    .is("deleted_at", null)
+    .select("id")
+  if (error?.code === "23514") return { ok: false, error: BELOW_PAID, fieldErrors: { percent: [BELOW_PAID] }, values }
+  if (error) return dbProblem(error, "discount", values)
+  if (!data?.length) return { ok: false, error: LOCKED, values }
+
+  refreshOrder(input.repairOrderId)
+  return { ok: true, data: { message: input.percent ? "The discount was saved." : "The discount was removed.", next: `/repair-orders/${input.repairOrderId}` } }
 }

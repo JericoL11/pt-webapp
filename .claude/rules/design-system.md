@@ -49,6 +49,7 @@ All in `components/layout/` unless a path is given. Read the file for props.
 |---|---|
 | Page title row + actions | `PageHeader` |
 | Label and value on a details page | `Detail` |
+| A "?" beside a label that explains a figure; opens on click or tap, closes with Escape or a click outside | `HelpInfo` |
 | When a record was added: date with the 12-hour time in small text, as a "Created" column and Detail | `CreatedAt` (`formatTime`, `manilaDay`) |
 | Path above the title on create/edit/details pages (last item navy semibold; none on list pages) | `PageBreadcrumb` |
 | Loading shape inside `<Suspense>` | `PageSkeleton` |
@@ -219,6 +220,12 @@ clickable that takes time shows feedback at once, with **exactly one indicator p
 
 **Role-aware UI:** hide with `can(role, permission)`, enforce with `requireRole(rolesFor(permission))` in the page, query and action; RLS
 is the last word. A forbidden page shows the "no access" screen.
+
+**Repair order money:** labor charges are a list (`LaborTable`, **Add labor charge** window, `?labor=new`) and the discount is a percent off all charges
+(**Add discount** in Payments, `?discount=1`, back office; once there is one the button reads **Change discount** and its window also has
+**Remove discount**; the Charges line only shows the figure); both only while the order is pending, never leaving the total below what was paid. An
+order's expense cannot be completed while there is a balance: pass `awaitingPayment` to `ExpenseStatusMenu`, which greys Complete out and says why.
+Profit reads "Profit so far" while the order has pending expenses.
 
 ## 6. Accessibility and responsiveness
 

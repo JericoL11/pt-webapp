@@ -215,12 +215,15 @@ export type RepairOrderDetails = {
   reportedProblem: string | null
   scopeOfRepair: string | null
   isWarranty: boolean
+  /** The sum of `labor`. */
   laborCharge: number
+  labor: { id: string; description: string; amount: number }[]
   mobilization: number
   miscellaneous: number
+  discountPercent: number
+  discountAmount: number
+  /** After the discount. */
   totalQuotation: number
-  /** Completed overtime expenses plus overtime typed on the order before. Only filled for roles that may see costs. */
-  mechanicOvertime: number | null
   status: Workflow
   paymentStatus: Payment
   remarks: string | null
@@ -231,14 +234,13 @@ export type RepairOrderDetails = {
 
 /** One repair order with its payments, for the details and edit pages. Null when it does not exist. */
 export async function getRepairOrder(id: string): Promise<RepairOrderDetails | null> {
-  const user = await requireRole(rolesFor("repairOrders.view"))
-  const canSeeCosts = can(user.role, "repairOrders.costs")
+  await requireRole(rolesFor("repairOrders.view"))
   const supabase = await createClient()
 
   const order = await supabase
     .from("repair_orders")
     .select(
-      "id, ro_no, transaction_no, doc_no, ro_date, customer_id, vehicle_id, reported_problem, scope_of_repair, is_warranty, labor_charge, mobilization, miscellaneous, total_quotation, status, payment_status, remarks, created_at"
+      "id, ro_no, transaction_no, doc_no, ro_date, customer_id, vehicle_id, reported_problem, scope_of_repair, is_warranty, labor_charge, mobilization, miscellaneous, discount_percent, discount_amount, total_quotation, status, payment_status, remarks, created_at"
     )
     .eq("id", id)
     .is("deleted_at", null)
@@ -247,7 +249,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
   if (!order.data) return null
   const o = order.data
 
-  const [customer, vehicle, payments, costs] = await Promise.all([
+  const [customer, vehicle, payments, labor] = await Promise.all([
     supabase.from("customers").select("name").eq("id", o.customer_id).maybeSingle(),
     o.vehicle_id
       ? supabase.from("vehicles").select("vehicle_types(name), vehicle_brands(name), make_model, plate_no, chassis_no, serial_no").eq("id", o.vehicle_id).maybeSingle()
@@ -259,12 +261,9 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
       .is("deleted_at", null)
       .order("paid_on", { ascending: false })
       .order("created_at", { ascending: false }),
-    // A cost, read separately and only for the roles that may see it.
-    canSeeCosts
-      ? supabase.from("v_repair_order_totals").select("mechanic_overtime").eq("repair_order_id", id).maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
+    supabase.from("repair_order_labor").select("id, description, amount").eq("repair_order_id", id).is("deleted_at", null).order("created_at"),
   ])
-  for (const r of [customer, vehicle, payments, costs]) {
+  for (const r of [customer, vehicle, payments, labor]) {
     if (r.error) throw new Error(`Could not load the repair order: ${r.error.message}`)
   }
 
@@ -291,10 +290,12 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
     scopeOfRepair: o.scope_of_repair,
     isWarranty: o.is_warranty,
     laborCharge: o.labor_charge,
+    labor: labor.data ?? [],
+    discountPercent: o.discount_percent,
+    discountAmount: o.discount_amount ?? 0,
     mobilization: o.mobilization,
     miscellaneous: o.miscellaneous,
     totalQuotation: total,
-    mechanicOvertime: canSeeCosts ? (costs.data?.mechanic_overtime ?? 0) : null,
     status: o.status,
     paymentStatus: o.payment_status,
     remarks: o.remarks,

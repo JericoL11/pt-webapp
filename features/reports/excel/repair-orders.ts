@@ -5,7 +5,7 @@ import { excelDate, type ExportContext } from "./shared"
 
 const STATUS_WORD = { pending: "Pending", completed: "Completed", cancelled: "Cancelled" } as const
 
-const quotationOf = (r: ReportRepairOrderRow) => r.laborCharge + r.mobilization + r.miscellaneous
+const quotationOf = (r: ReportRepairOrderRow) => r.laborCharge + r.mobilization + r.miscellaneous - r.discount
 
 /** "CUSTOMER / PLATE" in one cell, the way the client's monthly sheets write it (the unit's plate, chassis or serial number, else its type). */
 function projectCustomer(r: ReportRepairOrderRow): string {
@@ -14,8 +14,8 @@ function projectCustomer(r: ReportRepairOrderRow): string {
 }
 
 /**
- * Repair orders: A4 landscape. The first twelve columns are the client's own monthly sheet (EXPENSES AND PROFIT REPORTS), in the
- * same order and wording, so the two can be read side by side; STATUS and BALANCE come after them. Total quotation, profit and the
+ * Repair orders: A4 landscape. The columns follow the client's own monthly sheet (EXPENSES AND PROFIT REPORTS), in the
+ * same order and wording with DISCOUNT added after the charges, so the two can be read side by side; STATUS and BALANCE come after them. Total quotation, profit and the
  * totals are formulas; the totals count completed orders only (SUMIFS on STATUS).
  */
 export function addRepairOrdersSheet(workbook: Workbook, rows: ReportRepairOrderRow[], ctx: ExportContext) {
@@ -27,9 +27,10 @@ export function addRepairOrdersSheet(workbook: Workbook, rows: ReportRepairOrder
     { key: "labor", header: "LABOR CHARGE", width: 15, kind: "money", value: (r) => r.laborCharge },
     { key: "mobilization", header: "MOBILIZATION", width: 15, kind: "money", value: (r) => r.mobilization },
     { key: "misc", header: "MISCELLANEOUS", width: 18, kind: "money", value: (r) => r.miscellaneous },
+    { key: "discount", header: "DISCOUNT", width: 14, kind: "money", value: (r) => r.discount },
     {
       key: "quotation", header: "TOTAL QUOTATION", width: 16, kind: "money",
-      value: (r, { row, col }) => ({ formula: `${col("labor")}${row}+${col("mobilization")}${row}+${col("misc")}${row}`, result: quotationOf(r) }),
+      value: (r, { row, col }) => ({ formula: `${col("labor")}${row}+${col("mobilization")}${row}+${col("misc")}${row}-${col("discount")}${row}`, result: quotationOf(r) }),
     },
     { key: "overtime", header: "MECHANIC OVERTIME", width: 16, kind: "money", value: (r) => r.mechanicOvertime },
     { key: "expense", header: "ACTUAL EXPENSE", width: 16, kind: "money", value: (r) => r.actualExpense },
@@ -50,7 +51,7 @@ export function addRepairOrdersSheet(workbook: Workbook, rows: ReportRepairOrder
   ]
   const completed = rows.filter((r) => r.status === "completed")
   const totals: Record<string, (r: ReportRepairOrderRow) => number> = {
-    labor: (r) => r.laborCharge, mobilization: (r) => r.mobilization, misc: (r) => r.miscellaneous, quotation: quotationOf,
+    labor: (r) => r.laborCharge, mobilization: (r) => r.mobilization, misc: (r) => r.miscellaneous, discount: (r) => r.discount, quotation: quotationOf,
     overtime: (r) => r.mechanicOvertime, expense: (r) => r.actualExpense, profit: (r) => quotationOf(r) - r.mechanicOvertime - r.actualExpense,
     balance: (r) => quotationOf(r) - r.amountPaid,
   }

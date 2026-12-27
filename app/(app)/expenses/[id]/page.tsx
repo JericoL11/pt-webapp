@@ -6,6 +6,7 @@ import { ClipboardCheck, Paperclip, Pencil, Receipt } from "lucide-react"
 import { z } from "zod"
 import { CreatedAt } from "@/components/layout/created-at"
 import { Detail } from "@/components/layout/detail"
+import { HelpInfo } from "@/components/layout/help-info"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageSkeleton } from "@/components/layout/page-skeleton"
@@ -77,7 +78,7 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
             <ExpenseStatusMenu
               id={expense.id} status={expense.status}
               canComplete={can(user.role, "expenses.complete")} canCancel={can(user.role, "expenses.cancel")}
-              canDelete={canDelete} deleteNext={cameFromOrder ? backHref : undefined}
+              canDelete={canDelete} awaitingPayment={expense.awaitingPayment} deleteNext={cameFromOrder ? backHref : undefined}
               canReopen={expense.roStatus !== "completed" && expense.roStatus !== "cancelled"}
             />
           </>
@@ -113,7 +114,17 @@ async function ExpenseContent({ params, searchParams }: PageProps<"/expenses/[id
               </Detail>
               {expense.mechanicName ? <Detail label="Mechanic">{expense.mechanicName}</Detail> : null}
               {expense.overtime ? (
-                <Detail label="Overtime">
+                <Detail label={
+                  <>
+                    Overtime
+                    <HelpInfo label="How overtime is worked out">
+                      <p className="font-semibold">Daily rate ÷ {OVERTIME.hoursPerDay} × hours × {OVERTIME.premium}</p>
+                      <p><b>Daily rate:</b> the mechanic&apos;s pay for one day, as it was when this was saved.</p>
+                      <p><b>÷ {OVERTIME.hoursPerDay}:</b> the hours in a work day, which gives the pay for one hour.</p>
+                      <p><b>× {OVERTIME.premium}:</b> overtime is paid at the hourly pay plus 25%.</p>
+                    </HelpInfo>
+                  </>
+                }>
                   {expense.overtime.hours} h × {formatMoney(expense.overtime.dailyRate)} a day ÷ {OVERTIME.hoursPerDay} × {OVERTIME.premium}
                 </Detail>
               ) : null}

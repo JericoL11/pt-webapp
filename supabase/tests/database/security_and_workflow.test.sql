@@ -325,7 +325,7 @@ select throws_ok($$ update public.repair_orders set status = 'completed' where i
   '42501', null, 'status cannot be changed by a plain update');
 select throws_ok($$ update public.repair_orders set payment_status = 'paid' where id = tests.id('ro1') $$,
   '42501', null, 'payment status cannot be changed by a plain update');
-select throws_ok($$ update public.repair_orders set labor_charge = -5 where id = tests.id('ro1') $$,
+select throws_ok($$ update public.repair_orders set mobilization = -5 where id = tests.id('ro1') $$,
   '23514', null, 'charges cannot be negative');
 select lives_ok($$ insert into public.repair_order_mechanics (repair_order_id, employee_id) values (tests.id('ro1'), tests.id('mech1')) $$,
   'a mechanic can be assigned to a repair order');
@@ -345,7 +345,7 @@ select is((select payment_status::text from public.repair_orders where id = test
 select lives_ok($$ insert into public.payments (id, repair_order_id, amount) values ('99999999-0000-0000-0000-000000000002', tests.id('ro1'), 600) $$,
   'staff can record the balance');
 select is((select payment_status::text from public.repair_orders where id = tests.id('ro1')), 'paid', 'full payment makes the order paid');
-select lives_ok($$ update public.repair_orders set labor_charge = 1300 where id = tests.id('ro1') $$,
+select lives_ok($$ insert into public.repair_order_labor (repair_order_id, description, amount) values (tests.id('ro1'), 'Extra work', 500) $$,
   'staff can raise the labor charge');
 select is((select payment_status::text from public.repair_orders where id = tests.id('ro1')), 'partial', 'changing the charges recalculates payment status');
 select throws_ok($$ update public.payments set deleted_at = now() where id = '99999999-0000-0000-0000-000000000002' $$,
@@ -389,6 +389,10 @@ select throws_ok($$ select public.transition_status('expense', '88888888-0000-00
   '42501', null, 'staff cannot complete an expense');
 select tests.as_system();
 
+-- ro1 is paid for a moment, so its expense can be completed; the extra payment is taken out again below.
+alter table public.payments disable trigger z_log_audit; -- not a payment anyone made: keep it out of the counts below
+insert into public.payments (id, repair_order_id, amount) values ('99999999-0000-0000-0000-0000000000ff', tests.id('ro1'), 1500);
+
 select tests.act_as('sa');
 select is((select count(*) from public.expenses), 2::bigint, 'service admin sees every expense');
 select is(tests.rows_affected($$ update public.expenses set description = description where id = '88888888-0000-0000-0000-000000000001' $$),
@@ -398,6 +402,8 @@ select lives_ok($$ select public.transition_status('expense', '88888888-0000-000
 select lives_ok($$ select public.transition_status('expense', '88888888-0000-0000-0000-000000000002', 'completed') $$,
   'service admin can complete the overhead expense');
 select tests.as_system();
+delete from public.payments where id = '99999999-0000-0000-0000-0000000000ff';
+alter table public.payments enable trigger z_log_audit;
 
 select tests.act_as('manager');
 select is(tests.rows_affected($$ update public.expenses set description = 'Oil filter' where id = '88888888-0000-0000-0000-000000000002' $$),

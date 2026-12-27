@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react"
 import { Banknote, ClipboardList, Pencil, Plus, Trash2, Wrench } from "lucide-react"
 import { DateRangeField } from "@/components/layout/date-range-field"
 import { Detail } from "@/components/layout/detail"
+import { HelpInfo } from "@/components/layout/help-info"
 import { IconTooltip } from "@/components/layout/icon-tooltip"
 import { FilterSubmit, ListFilters } from "@/components/layout/list-filters"
 import { PageBreadcrumb } from "@/components/layout/page-breadcrumb"
@@ -206,7 +207,7 @@ async function DesignSystemContent({ searchParams }: PageProps<"/design-system">
               <dl className="grid gap-4 sm:grid-cols-2">
                 <Detail label="Position">Senior mechanic</Detail>
                 <Detail label="Phone">09171234567</Detail>
-                <Detail label="Daily rate">{formatMoney(650)}</Detail>
+                <Detail label={<>Daily rate<HelpInfo label="About the daily rate"><p>Pay for one day of work.</p></HelpInfo></>}>{formatMoney(650)}</Detail>
                 <Detail label="Email">{null}</Detail>
               </dl>
             </SectionCard>

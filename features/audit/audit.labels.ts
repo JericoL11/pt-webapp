@@ -10,6 +10,7 @@ export const MODULE_LABELS: Record<string, string> = {
   repair_orders: "Repair orders",
   repair_order_mechanics: "Repair order mechanics",
   payments: "Payments",
+  repair_order_labor: "Labor charges",
   expenses: "Expenses",
   expense_overtime: "Overtime",
   expense_attachments: "Expense files",
