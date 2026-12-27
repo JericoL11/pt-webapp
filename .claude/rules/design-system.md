@@ -225,7 +225,7 @@ clickable that takes time shows feedback at once, with **exactly one indicator p
 **Role-aware UI:** hide with `can(role, permission)`, enforce with `requireRole(rolesFor(permission))` in the page, query and action; RLS
 is the last word. A forbidden page shows the "no access" screen.
 
-**Repair order money:** expenses are added only while the order is pending (no "Add expense" button on a completed or cancelled order, the Expenses form offers only open orders, and the database refuses the rest); labor charges are a list (`LaborTable`, **Add labor charge** window, `?labor=new`) and the discount is a percent off all charges
+**Repair order money:** expenses are added only while the order is pending (no "Add expense" button on a completed or cancelled order, the Expenses form offers only open orders, and the database refuses the rest); charges are lists of spare parts and labor, a table each side by side (`LaborTable`, **Add charges** window with a Type, `?labor=new`) and the discount is a percent off all charges
 (**Add discount** in Payments, `?discount=1`, back office; once there is one the button reads **Change discount** and its window also has
 **Remove discount**; the Charges line only shows the figure); both only while the order is pending, never leaving the total below what was paid. An
 order's expense cannot be completed while there is a balance: pass `awaitingPayment` to `ExpenseStatusMenu`, which greys Complete out and says why.

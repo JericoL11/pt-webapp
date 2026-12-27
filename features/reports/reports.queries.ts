@@ -331,6 +331,7 @@ export type ReportRepairOrderRow = {
   /** Mechanics and helpers who completed a task on the order, by name. */
   mechanics: string[]
   isWarranty: boolean
+  partsCharge: number
   laborCharge: number
   mobilization: number
   miscellaneous: number
@@ -352,7 +353,7 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
   const orders = await readAll("the repair orders", (from, to) =>
     supabase
       .from("repair_orders")
-      .select("id, ro_no, ro_date, customer_id, vehicle_id, is_warranty, labor_charge, mobilization, miscellaneous, discount_amount, payment_status, status")
+      .select("id, ro_no, ro_date, customer_id, vehicle_id, is_warranty, labor_charge, parts_charge, mobilization, miscellaneous, discount_amount, payment_status, status")
       .is("deleted_at", null)
       .gte("ro_date", fromDate)
       .lt("ro_date", nextMonth(toDate))
@@ -397,7 +398,8 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
     plateNo: o.vehicle_id ? unitNumber(vehicle.get(o.vehicle_id)) : null,
     mechanics: [...(mechanicsOf.get(o.id) ?? [])].sort(),
     isWarranty: o.is_warranty,
-    laborCharge: num(o.labor_charge),
+    partsCharge: num(o.parts_charge),
+      laborCharge: Math.round((num(o.labor_charge) - num(o.parts_charge)) * 100) / 100,
     mobilization: num(o.mobilization),
     miscellaneous: num(o.miscellaneous),
     discount: num(o.discount_amount),

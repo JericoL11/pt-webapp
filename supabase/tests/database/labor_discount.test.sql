@@ -49,6 +49,13 @@ select is((select total_quotation from public.repair_orders where id = 'c1000000
 select throws_ok($$update public.repair_orders set labor_charge = 1 where id = 'c1000000-0000-0000-0000-000000000001'$$, '42501', null, 'it cannot be typed over');
 select throws_ok($$update public.repair_orders set discount_percent = 10 where id = 'c1000000-0000-0000-0000-000000000001'$$, '42501', null, 'Staff cannot give a discount');
 
+insert into public.repair_orders (id, customer_id, ro_no) values ('c1000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', 'LD-2');
+insert into public.repair_order_labor (repair_order_id, charge_type, description, amount) values ('c1000000-0000-0000-0000-000000000002', 'parts', 'Filter', 200), ('c1000000-0000-0000-0000-000000000002', 'labor', 'Fitting', 300);
+select results_eq($$select labor_charge, parts_charge, total_quotation from public.repair_orders where id = 'c1000000-0000-0000-0000-000000000002'$$, $$values (500.00, 200.00, 500.00)$$, 'spare parts are a share of the charges');
+select throws_ok($$update public.repair_orders set parts_charge = 1 where id = 'c1000000-0000-0000-0000-000000000002'$$, '42501', null, 'the spare parts total cannot be typed over');
+select throws_ok($$update public.repair_order_labor set charge_type = 'labor' where description = 'Filter'$$, '42501', null, 'a line keeps its type');
+select throws_ok($$update public.repair_order_labor set quantity = 2 where description = 'Filter'$$, '42501', null, 'and its quantity');
+
 select cf_tests.act_as('b3000000-0000-0000-0000-000000000002'); -- Manager
 update public.repair_orders set discount_percent = 10 where id = 'c1000000-0000-0000-0000-000000000001';
 select is((select total_quotation from public.repair_orders where id = 'c1000000-0000-0000-0000-000000000001'), 9000.00, '10% comes off all the charges');

@@ -3,6 +3,7 @@ import { can, rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
 import { createClient } from "@/lib/supabase/server"
 import type { Database } from "@/lib/supabase/database.types"
+import type { ChargeType } from "./repair-orders.schema"
 import { countBy, LIST_MAX_ROWS, LIST_PAGE_SIZE, type ListParams, listParams, searchWords } from "@/lib/search-params"
 
 type Workflow = Database["public"]["Enums"]["workflow_status"]
@@ -215,9 +216,10 @@ export type RepairOrderDetails = {
   reportedProblem: string | null
   scopeOfRepair: string | null
   isWarranty: boolean
-  /** The sum of `labor`. */
+  /** The sums of the `charges` of each type. */
+  partsCharge: number
   laborCharge: number
-  labor: { id: string; description: string; amount: number }[]
+  charges: { id: string; type: ChargeType; description: string; quantity: number; amount: number }[]
   mobilization: number
   miscellaneous: number
   discountPercent: number
@@ -240,7 +242,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
   const order = await supabase
     .from("repair_orders")
     .select(
-      "id, ro_no, transaction_no, doc_no, ro_date, customer_id, vehicle_id, reported_problem, scope_of_repair, is_warranty, labor_charge, mobilization, miscellaneous, discount_percent, discount_amount, total_quotation, status, payment_status, remarks, created_at"
+      "id, ro_no, transaction_no, doc_no, ro_date, customer_id, vehicle_id, reported_problem, scope_of_repair, is_warranty, labor_charge, parts_charge, mobilization, miscellaneous, discount_percent, discount_amount, total_quotation, status, payment_status, remarks, created_at"
     )
     .eq("id", id)
     .is("deleted_at", null)
@@ -261,7 +263,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
       .is("deleted_at", null)
       .order("paid_on", { ascending: false })
       .order("created_at", { ascending: false }),
-    supabase.from("repair_order_labor").select("id, description, amount").eq("repair_order_id", id).is("deleted_at", null).order("created_at"),
+    supabase.from("repair_order_labor").select("id, charge_type, description, quantity, amount").eq("repair_order_id", id).is("deleted_at", null).order("created_at"),
   ])
   for (const r of [customer, vehicle, payments, labor]) {
     if (r.error) throw new Error(`Could not load the repair order: ${r.error.message}`)
@@ -289,8 +291,9 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
     reportedProblem: o.reported_problem,
     scopeOfRepair: o.scope_of_repair,
     isWarranty: o.is_warranty,
-    laborCharge: o.labor_charge,
-    labor: labor.data ?? [],
+    partsCharge: o.parts_charge,
+    laborCharge: Math.round((o.labor_charge - o.parts_charge) * 100) / 100,
+    charges: (labor.data ?? []).map((l) => ({ id: l.id, type: l.charge_type as ChargeType, description: l.description, quantity: l.quantity, amount: l.amount })),
     discountPercent: o.discount_percent,
     discountAmount: o.discount_amount ?? 0,
     mobilization: o.mobilization,

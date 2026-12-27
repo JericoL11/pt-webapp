@@ -45,16 +45,26 @@ export const paymentSchema = z.object({
 })
 export type PaymentInput = z.infer<typeof paymentSchema>
 
-/** One labor charge of a repair order. */
+export const CHARGE_TYPES = [{ value: "parts", label: "Spare parts" }, { value: "labor", label: "Labor" }] as const
+export type ChargeType = (typeof CHARGE_TYPES)[number]["value"]
+
+/** One charge of a repair order: spare parts or labor. `amount` is the price of one; the line's total is quantity × price. */
 export const laborSchema = z.object({
   repairOrderId: z.uuid(),
+  chargeType: z.enum(["parts", "labor"], { error: "Choose a type." }),
   description: text(200).min(1, "Write what the charge is for."),
   amount: z
     .string()
     .trim()
     .refine((v) => MONEY_PATTERN.test(v) && Number(v) > 0 && Number(v) <= MAX_AMOUNT, "Enter an amount above zero, in numbers only.")
     .transform((v) => Math.round(Number(v) * 100) / 100),
-})
+  /** Only spare parts are counted; labor posts no quantity. */
+  quantity: z
+    .string()
+    .trim()
+    .refine((v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 10000, "Enter a whole number from 1 to 10,000.")
+    .transform(Number),
+}).refine((v) => v.quantity * v.amount <= MAX_AMOUNT, { message: "The total of this line is too large.", path: ["amount"] })
 
 /** The discount of a repair order, in percent off all its charges. 0 takes it off. */
 export const discountSchema = z.object({

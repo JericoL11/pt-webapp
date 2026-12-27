@@ -979,11 +979,13 @@ export type Database = {
       repair_order_labor: {
         Row: {
           amount: number
+          charge_type: string
           created_at: string
           created_by: string | null
           deleted_at: string | null
           description: string
           id: string
+          quantity: number
           repair_order_id: string
           updated_at: string
           updated_by: string | null
@@ -991,22 +993,26 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          charge_type?: string
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
           description: string
           id?: string
+          quantity?: number
           repair_order_id: string
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           amount?: number
+          charge_type?: string
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
           description?: string
           id?: string
+          quantity?: number
           repair_order_id?: string
           updated_at?: string
           updated_by?: string | null
@@ -1199,6 +1205,7 @@ export type Database = {
           mechanic_overtime: number
           miscellaneous: number
           mobilization: number
+          parts_charge: number
           payment_status: Database["public"]["Enums"]["payment_status"]
           remarks: string | null
           reported_problem: string | null
@@ -1227,6 +1234,7 @@ export type Database = {
           mechanic_overtime?: number
           miscellaneous?: number
           mobilization?: number
+          parts_charge?: number
           payment_status?: Database["public"]["Enums"]["payment_status"]
           remarks?: string | null
           reported_problem?: string | null
@@ -1254,6 +1262,7 @@ export type Database = {
           mechanic_overtime?: number
           miscellaneous?: number
           mobilization?: number
+          parts_charge?: number
           payment_status?: Database["public"]["Enums"]["payment_status"]
           remarks?: string | null
           reported_problem?: string | null

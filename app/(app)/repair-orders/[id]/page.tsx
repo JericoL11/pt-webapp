@@ -76,7 +76,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
   const laborOpen = canAddLabor && tab !== "history" && firstParam(sp.labor) === "new"
   const canDiscount = pending && can(user.role, "repairOrders.discount")
   const discountOpen = canDiscount && tab !== "history" && firstParam(sp.discount) === "1"
-  const subtotal = Math.round((order.laborCharge + order.mobilization + order.miscellaneous) * 100) / 100
+  const subtotal = Math.round((order.partsCharge + order.laborCharge + order.mobilization + order.miscellaneous) * 100) / 100
   // An order's expenses are completed only once it is fully paid (a cancelled order will never be).
   const awaitingPayment = order.status !== "cancelled" && order.balance > 0
   const today = paymentOpen || expenseOpen || taskOpen ? await todayInManila() : ""
@@ -120,7 +120,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
       />
       {tab === "history" ? (
         <Suspense fallback={<PageSkeleton />}>
-          <RecordHistory tableName="repair_orders" recordId={order.id} childLabels={{ payments: "Payment", repair_order_labor: "Labor charge", repair_order_mechanics: "Mechanic" }} />
+          <RecordHistory tableName="repair_orders" recordId={order.id} childLabels={{ payments: "Payment", repair_order_labor: "Charge", repair_order_mechanics: "Mechanic" }} />
         </Suspense>
       ) : (
         <div className="space-y-6">
@@ -150,13 +150,14 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
             actions={
               canAddLabor ? (
                 <Button asChild variant="secondary">
-                  <Link href={`${base}?labor=new`} scroll={false}><Plus /> Add labor charge</Link>
+                  <Link href={`${base}?labor=new`} scroll={false}><Plus /> Add charges</Link>
                 </Button>
               ) : null
             }
           >
-            <LaborTable rows={order.labor} canDelete={canAddLabor} />
+            <LaborTable rows={order.charges} canDelete={canAddLabor} />
             <dl className="max-w-sm space-y-2">
+              <MoneyRow label="Spare parts" value={order.partsCharge} />
               <MoneyRow label="Labor charge" value={order.laborCharge} />
               <MoneyRow label="Mobilization" value={order.mobilization} />
               <MoneyRow label="Miscellaneous" value={order.miscellaneous} />
@@ -212,7 +213,7 @@ async function RepairOrderContent({ params, searchParams }: PageProps<"/repair-o
       ) : null}
 
       {canAddLabor ? (
-        <UrlDialog open={laborOpen} closeHref={base} title="Add labor charge" description={`For ${order.roNo}. It is added to the total at once.`}>
+        <UrlDialog open={laborOpen} closeHref={base} title="Add charges" description={`For ${order.roNo}. It is added to the total at once.`}>
           {laborOpen ? <LaborForm repairOrderId={order.id} cancelHref={base} /> : null}
         </UrlDialog>
       ) : null}

@@ -271,7 +271,7 @@ export async function deletePayment(rawId: string): Promise<ActionResult<Saved>>
 }
 
 // ---------------------------------------------------------------------------------------------
-// Labor charges and the discount. Both only while the order is pending (the database refuses otherwise).
+// Charges (spare parts and labor) and the discount. Both only while the order is pending (the database refuses otherwise).
 // ---------------------------------------------------------------------------------------------
 
 const BELOW_PAID = "The total cannot be less than what was already paid. Delete a payment first."
@@ -284,19 +284,19 @@ function refreshOrder(id: string) {
 
 export async function addLaborCharge(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {
   await requireRole(rolesFor("repairOrders.edit"))
-  const values = typed(formData, ["description", "amount"])
+  const values = typed(formData, ["chargeType", "description", "quantity", "amount"])
 
-  const parsed = laborSchema.safeParse({ ...values, repairOrderId: String(formData.get("repairOrderId") ?? "") })
+  const parsed = laborSchema.safeParse({ ...values, quantity: values.chargeType === "parts" ? values.quantity : "1", repairOrderId: String(formData.get("repairOrderId") ?? "") })
   if (!parsed.success) return invalid(parsed.error, values)
   const input = parsed.data
 
   const supabase = await createClient()
-  const { error } = await supabase.from("repair_order_labor").insert({ repair_order_id: input.repairOrderId, description: input.description, amount: input.amount })
+  const { error } = await supabase.from("repair_order_labor").insert({ repair_order_id: input.repairOrderId, charge_type: input.chargeType, description: input.description, quantity: input.quantity, amount: Math.round(input.quantity * input.amount * 100) / 100 })
   if (error?.code === "23514") return { ok: false, error: LOCKED, values }
-  if (error) return dbProblem(error, "labor charge", values)
+  if (error) return dbProblem(error, "charge", values)
 
   refreshOrder(input.repairOrderId)
-  return { ok: true, data: { message: "The labor charge was added.", next: `/repair-orders/${input.repairOrderId}` } }
+  return { ok: true, data: { message: "The charge was added.", next: `/repair-orders/${input.repairOrderId}` } }
 }
 
 /** Soft delete: the charge leaves the order's total; the History keeps it. */
@@ -304,7 +304,7 @@ export async function deleteLaborCharge(rawId: string): Promise<ActionResult<Sav
   await requireRole(rolesFor("repairOrders.edit"))
 
   const id = z.uuid().safeParse(rawId)
-  if (!id.success) return { ok: false, error: "Labor charge not found." }
+  if (!id.success) return { ok: false, error: "Charge not found." }
 
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -314,11 +314,11 @@ export async function deleteLaborCharge(rawId: string): Promise<ActionResult<Sav
     .is("deleted_at", null)
     .select("repair_order_id")
   if (error?.code === "23514") return { ok: false, error: error.message.includes("already paid") ? BELOW_PAID : LOCKED }
-  if (error) return dbProblem(error, "labor charge", {})
-  if (!data?.length) return { ok: false, error: "Labor charge not found." }
+  if (error) return dbProblem(error, "charge", {})
+  if (!data?.length) return { ok: false, error: "Charge not found." }
 
   refreshOrder(data[0].repair_order_id)
-  return { ok: true, data: { message: "The labor charge was deleted." } }
+  return { ok: true, data: { message: "The charge was deleted." } }
 }
 
 export async function setDiscount(_prev: ActionResult<Saved> | null, formData: FormData): Promise<ActionResult<Saved>> {

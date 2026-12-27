@@ -120,7 +120,7 @@ export async function MonthlySection({ period }: { period: ReportPeriod }) {
   )
 }
 
-const quotationOf = (r: { laborCharge: number; mobilization: number; miscellaneous: number; discount: number }) => r.laborCharge + r.mobilization + r.miscellaneous - r.discount
+const quotationOf = (r: { partsCharge: number; laborCharge: number; mobilization: number; miscellaneous: number; discount: number }) => r.partsCharge + r.laborCharge + r.mobilization + r.miscellaneous - r.discount
 
 /**
  * The repair orders of the period, in the columns of the client's own monthly sheet (the same as the Excel file): every order, whatever its status; the
@@ -147,6 +147,7 @@ export async function RepairOrdersSection({ period }: { period: ReportPeriod }) 
                   <TableHead className="hidden md:table-cell">Date</TableHead>
                   <TableHead>Customer / unit</TableHead>
                   <TableHead className="hidden lg:table-cell">Mechanics</TableHead>
+                  <TableHead className="hidden text-right xl:table-cell">Spare parts</TableHead>
                   <TableHead className="hidden text-right xl:table-cell">Labor</TableHead>
                   <TableHead className="hidden text-right xl:table-cell">Mobilization</TableHead>
                   <TableHead className="hidden text-right xl:table-cell">Misc.</TableHead>
@@ -175,6 +176,7 @@ export async function RepairOrdersSection({ period }: { period: ReportPeriod }) 
                         {unit ? <div className="font-mono text-xs text-muted-foreground">{unit}</div> : null}
                       </TableCell>
                       <TableCell className="hidden whitespace-normal lg:table-cell">{r.mechanics.length ? r.mechanics.join(", ") : "—"}</TableCell>
+                      <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.partsCharge)}</TableCell>
                       <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.laborCharge)}</TableCell>
                       <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.mobilization)}</TableCell>
                       <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(r.miscellaneous)}</TableCell>
@@ -197,6 +199,7 @@ export async function RepairOrdersSection({ period }: { period: ReportPeriod }) 
                   <TableCell className="hidden md:table-cell" />
                   <TableCell>{completed.length} completed of {rows.length}</TableCell>
                   <TableCell className="hidden lg:table-cell" />
+                  <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.partsCharge))}</TableCell>
                   <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.laborCharge))}</TableCell>
                   <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.mobilization))}</TableCell>
                   <TableCell className="hidden text-right tabular-nums xl:table-cell">{formatMoney(sum((r) => r.miscellaneous))}</TableCell>

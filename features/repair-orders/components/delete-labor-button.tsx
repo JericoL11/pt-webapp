@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { deleteLaborCharge } from "@/features/repair-orders/repair-orders.actions"
 
-/** Soft delete of one labor charge, with a confirmation. The order's total and payment status update at once. */
+/** Soft delete of one charge, with a confirmation. The order's total and payment status update at once. */
 export function DeleteLaborButton({ id, label }: { id: string; label: string }) {
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -35,12 +35,12 @@ export function DeleteLaborButton({ id, label }: { id: string; label: string }) 
     <AlertDialog open={open} onOpenChange={(next) => { setOpen(next); setError(null) }}>
       <IconTooltip label="Delete">
         <AlertDialogTrigger asChild>
-          <Button type="button" variant="ghost" size="icon-sm" className="text-destructive" aria-label={`Delete labor charge ${label}`}><Trash2 /></Button>
+          <Button type="button" variant="ghost" size="icon-sm" className="text-destructive" aria-label={`Delete charge ${label}`}><Trash2 /></Button>
         </AlertDialogTrigger>
       </IconTooltip>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete this labor charge?</AlertDialogTitle>
+          <AlertDialogTitle>Delete this charge?</AlertDialogTitle>
           <AlertDialogDescription>{label} comes off the total, and the payment status is recalculated. The history keeps it.</AlertDialogDescription>
         </AlertDialogHeader>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
