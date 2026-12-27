@@ -28,6 +28,7 @@ export function VehiclesTable({
             <TableHead className="hidden sm:table-cell">Brand</TableHead>
             <TableHead>Plate</TableHead>
             <TableHead className="hidden md:table-cell">Chassis no.</TableHead>
+            <TableHead className="hidden md:table-cell">Engine no.</TableHead>
             <TableHead className="hidden lg:table-cell">Serial no.</TableHead>
             <TableHead>Warranty</TableHead>
             {showActions ? <TableHead className="w-24"><span className="sr-only">Actions</span></TableHead> : null}
@@ -44,14 +45,20 @@ export function VehiclesTable({
               <TableCell className="hidden sm:table-cell">{v.brand ?? "—"}</TableCell>
               <TableCell className="font-mono text-xs">{v.plateNo ?? "—"}</TableCell>
               <TableCell className="hidden font-mono text-xs md:table-cell">{v.chassisNo ?? "—"}</TableCell>
+              <TableCell className="hidden font-mono text-xs md:table-cell">{v.engineNo ?? "—"}</TableCell>
               <TableCell className="hidden font-mono text-xs lg:table-cell">{v.serialNo ?? "—"}</TableCell>
               <TableCell>
-                {v.underWarranty === null ? (
+                {v.underWarranty === null && !v.purchaseDate ? (
                   "—"
                 ) : (
                   <div className="space-y-0.5">
-                    <StatusBadge status={v.underWarranty ? "warranty" : "inactive"} label={v.underWarranty ? "Under warranty" : "Out of warranty"} />
-                    <div className="text-xs text-muted-foreground">until {formatDate(v.warrantyUntil)}</div>
+                    {v.underWarranty === null ? null : (
+                      <>
+                        <StatusBadge status={v.underWarranty ? "warranty" : "inactive"} label={v.underWarranty ? "Under warranty" : "Out of warranty"} />
+                        <div className="text-xs text-muted-foreground">until {formatDate(v.warrantyUntil)}</div>
+                      </>
+                    )}
+                    {v.purchaseDate ? <div className="text-xs text-muted-foreground">bought {formatDate(v.purchaseDate)}</div> : null}
                   </div>
                 )}
               </TableCell>

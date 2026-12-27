@@ -21,7 +21,7 @@ export type CustomerRow = {
   createdAt: string
   isVip: boolean
   vehicleCount: number
-  /** Words the search box should also find that are not shown: email, TIN, every contact, and each vehicle's plate, chassis and serial number. */
+  /** Words the search box should also find that are not shown: email, TIN, every contact, and each vehicle's plate, chassis, serial and engine number. */
   keywords: string
 }
 
@@ -39,7 +39,7 @@ export async function listCustomers() {
       .limit(MAX_ROWS),
     supabase
       .from("vehicles")
-      .select("customer_id, plate_no, chassis_no, serial_no")
+      .select("customer_id, plate_no, chassis_no, serial_no, engine_no")
       .is("deleted_at", null)
       .limit(MAX_VEHICLES),
     supabase
@@ -55,7 +55,7 @@ export async function listCustomers() {
   const identifiers = new Map<string, string[]>()
   for (const v of vehicles.data) {
     const list = identifiers.get(v.customer_id) ?? []
-    list.push(...[v.plate_no, v.chassis_no, v.serial_no].filter((x): x is string => Boolean(x)))
+    list.push(...[v.plate_no, v.chassis_no, v.serial_no, v.engine_no].filter((x): x is string => Boolean(x)))
     identifiers.set(v.customer_id, list)
   }
   const counts = new Map<string, number>()
@@ -82,6 +82,7 @@ export async function listCustomers() {
 
 export type VehicleRow = {
   id: string
+  typeId: string | null
   unitType: string | null
   brandId: string | null
   brand: string | null
@@ -89,6 +90,9 @@ export type VehicleRow = {
   plateNo: string | null
   chassisNo: string | null
   serialNo: string | null
+  engineNo: string | null
+  purchaseDate: string | null
+  warrantyMonths: number | null
   warrantyUntil: string | null
   notes: string | null
   /** True while the warranty date has not passed; null when no warranty date is set. */
@@ -126,7 +130,7 @@ export async function getCustomer(id: string): Promise<CustomerDetails | null> {
       .maybeSingle(),
     supabase
       .from("vehicles")
-      .select("id, unit_type, brand_id, vehicle_brands(name), make_model, plate_no, chassis_no, serial_no, warranty_until, notes")
+      .select("id, vehicle_type_id, vehicle_types(name), brand_id, vehicle_brands(name), make_model, plate_no, chassis_no, serial_no, engine_no, purchase_date, warranty_months, warranty_until, notes")
       .eq("customer_id", id)
       .is("deleted_at", null)
       .order("created_at"),
@@ -160,13 +164,17 @@ export async function getCustomer(id: string): Promise<CustomerDetails | null> {
     isVip: c.is_vip,
     vehicles: vehicles.data.map((v) => ({
       id: v.id,
-      unitType: v.unit_type,
+      typeId: v.vehicle_type_id,
+      unitType: v.vehicle_types?.name ?? null,
       brandId: v.brand_id,
       brand: v.vehicle_brands?.name ?? null,
       makeModel: v.make_model,
       plateNo: v.plate_no,
       chassisNo: v.chassis_no,
       serialNo: v.serial_no,
+      engineNo: v.engine_no,
+      purchaseDate: v.purchase_date,
+      warrantyMonths: v.warranty_months,
       warrantyUntil: v.warranty_until,
       notes: v.notes,
       underWarranty: v.warranty_until === null ? null : v.warranty_until >= today,

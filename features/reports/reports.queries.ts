@@ -365,7 +365,7 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
 
   const [customers, vehicles, totals, tasks, payments] = await Promise.all([
     inChunks(customerIds, (c) => supabase.from("customers").select("id, name, is_vip").in("id", c)),
-    inChunks(vehicleIds, (c) => supabase.from("vehicles").select("id, unit_type, plate_no, chassis_no, serial_no").in("id", c)),
+    inChunks(vehicleIds, (c) => supabase.from("vehicles").select("id, vehicle_types(name), plate_no, chassis_no, serial_no").in("id", c)),
     inChunks(ids, (c) => supabase.from("v_repair_order_totals").select("repair_order_id, mechanic_overtime, actual_expense, amount_paid").in("repair_order_id", c)),
     inChunks(ids, (c) => supabase.from("schedule_tasks").select("repair_order_id, employee_id").eq("status", "completed").is("deleted_at", null).in("repair_order_id", c)),
     inChunks(ids, (c) => supabase.from("payments").select("repair_order_id, paid_on").is("deleted_at", null).in("repair_order_id", c)),
@@ -392,7 +392,7 @@ export async function listReportRepairOrders(period: ReportPeriod): Promise<Repo
     roDate: o.ro_date,
     customerName: customer.get(o.customer_id)?.name ?? "—",
     isVip: customer.get(o.customer_id)?.is_vip ?? false,
-    unitType: o.vehicle_id ? (vehicle.get(o.vehicle_id)?.unit_type ?? null) : null,
+    unitType: o.vehicle_id ? (vehicle.get(o.vehicle_id)?.vehicle_types?.name ?? null) : null,
     plateNo: o.vehicle_id ? unitNumber(vehicle.get(o.vehicle_id)) : null,
     mechanics: [...(mechanicsOf.get(o.id) ?? [])].sort(),
     isWarranty: o.is_warranty,

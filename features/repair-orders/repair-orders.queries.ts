@@ -250,7 +250,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
   const [customer, vehicle, payments, costs] = await Promise.all([
     supabase.from("customers").select("name").eq("id", o.customer_id).maybeSingle(),
     o.vehicle_id
-      ? supabase.from("vehicles").select("unit_type, vehicle_brands(name), make_model, plate_no, chassis_no, serial_no").eq("id", o.vehicle_id).maybeSingle()
+      ? supabase.from("vehicles").select("vehicle_types(name), vehicle_brands(name), make_model, plate_no, chassis_no, serial_no").eq("id", o.vehicle_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     supabase
       .from("payments")
@@ -285,7 +285,7 @@ export async function getRepairOrder(id: string): Promise<RepairOrderDetails | n
     customerName: customer.data?.name ?? "—",
     vehicleId: o.vehicle_id,
     vehicleLabel: vehicleName(vehicle.data ?? undefined),
-    vehicleDetail: vehicle.data ? [vehicle.data.unit_type, vehicle.data.vehicle_brands?.name, vehicle.data.make_model].filter(Boolean).join(" · ") || null : null,
+    vehicleDetail: vehicle.data ? [vehicle.data.vehicle_types?.name, vehicle.data.vehicle_brands?.name, vehicle.data.make_model].filter(Boolean).join(" · ") || null : null,
     chassisNo: vehicle.data?.chassis_no ?? null,
     reportedProblem: o.reported_problem,
     scopeOfRepair: o.scope_of_repair,
@@ -319,7 +319,7 @@ export async function getFormOptions(): Promise<FormOptions> {
     supabase.from("customers").select("id, name, is_vip").is("deleted_at", null).order("name").limit(MAX_ROWS * 10),
     supabase
       .from("vehicles")
-      .select("id, customer_id, unit_type, vehicle_brands(name), make_model, plate_no, chassis_no, serial_no, warranty_until")
+      .select("id, customer_id, vehicle_types(name), vehicle_brands(name), make_model, plate_no, chassis_no, serial_no, warranty_until")
       .is("deleted_at", null)
       .order("created_at")
       .limit(MAX_VEHICLES),
@@ -333,7 +333,7 @@ export async function getFormOptions(): Promise<FormOptions> {
       id: v.id,
       customerId: v.customer_id,
       label: vehicleName(v) ?? "Vehicle",
-      detail: [v.unit_type, v.vehicle_brands?.name, v.make_model].filter(Boolean).join(" · ") || null,
+      detail: [v.vehicle_types?.name, v.vehicle_brands?.name, v.make_model].filter(Boolean).join(" · ") || null,
       chassisNo: v.chassis_no,
       warrantyUntil: v.warranty_until,
     })),

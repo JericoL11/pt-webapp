@@ -62,7 +62,7 @@ function toEntry(r: Row): AuditEntry {
 
 /** A `brand_id` or `customer_id` reads as its name: an id means nothing to a person. */
 async function withNames(supabase: Awaited<ReturnType<typeof createClient>>, entries: AuditEntry[]): Promise<AuditEntry[]> {
-  const sources = [["brand_id", "vehicle_brands"], ["customer_id", "customers"]] as const
+  const sources = [["brand_id", "vehicle_brands"], ["vehicle_type_id", "vehicle_types"], ["customer_id", "customers"]] as const
   let result = entries
   for (const [field, table] of sources) {
     const ids = [...new Set(result.flatMap((e) => [e.oldData?.[field], e.newData?.[field]]).filter((v): v is string => typeof v === "string"))]

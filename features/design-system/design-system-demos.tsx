@@ -24,7 +24,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
-import { UNIT_TYPES } from "@/features/customers/unit-types"
 import { formatDate, formatMoney } from "@/lib/format"
 
 /** The interactive samples on the design system page. Nothing here reads or saves real data. */
@@ -63,7 +62,7 @@ export function FormSamples() {
               placeholder="Choose a customer" emptyLabel="No customer"
             />
           </Field>
-          <ComboboxField name="sample-combo" label="Dropdown with Others" options={UNIT_TYPES} description="Others lets you type a new name." />
+          <ComboboxField name="sample-combo" label="Dropdown with Others" options={["Dump truck", "Forklift", "Wing van"]} description="Others lets you type a new name." />
           <MultiSelectField name="sample-multi" label="Choose several" options={CUSTOMERS} description="Chosen items show as chips." />
           <DateField name="sample-date" label="Date picker" defaultValue="2026-12-21" />
           <div className="flex items-center gap-3 self-end pb-2">

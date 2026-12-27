@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server"
 import { type CustomerInput, customerSchema, vehicleLabel, vehicleSchema } from "./customers.schema"
 
 const CUSTOMER_FIELDS = ["name", "tin", "phone", "email", "address", "contacts"] as const
-const VEHICLE_FIELDS = ["unitType", "brandId", "makeModel", "plateNo", "chassisNo", "serialNo", "warrantyUntil", "notes"] as const
+const VEHICLE_FIELDS = ["typeId", "brandId", "makeModel", "plateNo", "chassisNo", "engineNo", "serialNo", "purchaseDate", "warrantyMonths", "warrantyUntil", "notes"] as const
 
 /** What the user typed, to refill the form after an error. */
 function typed(formData: FormData, keys: readonly string[]): Record<string, string> {
@@ -23,6 +23,9 @@ type DbError = { code?: string; message: string }
 function dbProblem(error: DbError, what: string, values: Record<string, string>): ActionResult<never> {
   if (error.code === "23514" && error.message.includes("brand is switched off")) {
     return { ok: false, error: "Check the fields below.", fieldErrors: { brandId: ["This brand is switched off. Choose another."] }, values }
+  }
+  if (error.code === "23514" && error.message.includes("vehicle type is switched off")) {
+    return { ok: false, error: "Check the fields below.", fieldErrors: { typeId: ["This type is switched off. Choose another."] }, values }
   }
   if (error.code === "42501") return { ok: false, error: "You are not allowed to do this.", values }
   console.error(`${what} save failed: ${error.code ?? "unknown"}.`)
@@ -168,12 +171,15 @@ export async function createVehicle(_prev: ActionResult<Saved> | null, formData:
   const supabase = await createClient()
   const { error } = await supabase.from("vehicles").insert({
     customer_id: input.customerId,
-    unit_type: input.unitType,
+    vehicle_type_id: input.typeId,
     brand_id: input.brandId,
     make_model: input.makeModel,
     plate_no: input.plateNo,
     chassis_no: input.chassisNo,
     serial_no: input.serialNo,
+    engine_no: input.engineNo,
+    purchase_date: input.purchaseDate,
+    warranty_months: input.warrantyMonths,
     warranty_until: input.warrantyUntil,
     notes: input.notes,
   })
@@ -199,12 +205,15 @@ export async function updateVehicle(_prev: ActionResult<Saved> | null, formData:
   const { data, error } = await supabase
     .from("vehicles")
     .update({
-      unit_type: input.unitType,
+      vehicle_type_id: input.typeId,
       brand_id: input.brandId,
       make_model: input.makeModel,
       plate_no: input.plateNo,
       chassis_no: input.chassisNo,
       serial_no: input.serialNo,
+      engine_no: input.engineNo,
+      purchase_date: input.purchaseDate,
+      warranty_months: input.warrantyMonths,
       warranty_until: input.warrantyUntil,
       notes: input.notes,
     })

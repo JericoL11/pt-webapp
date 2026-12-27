@@ -122,15 +122,16 @@ All in `components/layout/` unless a path is given. Read the file for props.
 ## 5. Patterns
 
 **Routes** (every module): `/x` list · `/x?new=1` create window on the list · `/x/[id]` details · `/x/[id]/edit` update form (same
-`<module>-form.tsx`, prefilled). Customers, Expenses, Mechanics, Employees and Brands **create in a window**: the list's "Add …" button links to
+`<module>-form.tsx`, prefilled). Customers, Expenses, Mechanics, Employees, Brands and Vehicle types **create in a window**: the list's "Add …" button links to
 `?new=1` (`scroll={false}`), the page renders the form in a `UrlDialog` only while it is open and only for roles that may add, and passes the form
 a `cancelHref` back to the list. There is no `/x/new` page for them (Repair orders and Scheduler still have their own). **Saving goes to the new
 record's details page** (and saving an edit returns there) through `useSuccessToast`'s `next`; never with a `router.push` in your own effect,
 because Next keeps the page you left alive and the effect would run again when you return. A result that must be read first (a new employee's
 one-time password) stays in the window with a **View details** button. A server-paged list keeps its place: `?new=1` is added to the current URL.
 **Details pages** are read-only (`Detail` from `components/layout/detail.tsx` for label and value), tabs **Details · History**, actions in the
-header (Edit, and Delete where there is one). Show the History tab only to roles that can read it. Customers edit and
-add vehicles in a `UrlDialog` (`?edit=1`, `?vehicle=new|<id>`), so they have no edit page. Create windows aside, edit and details pages have a `PageBreadcrumb`.
+header (Edit, and Delete where there is one). Show the History tab only to roles that can read it. Customers, Brands and
+Vehicle types have no edit page: **Edit** is only on the details page (no pencil in the list) and opens the form in a `UrlDialog` there (`?edit=1`);
+Customers add and edit vehicles the same way (`?vehicle=new|<id>`). Create windows aside, edit and details pages have a `PageBreadcrumb`.
 Status is never a form field: it changes only through the workflow buttons.
 
 **List page:** `PageHeader` (title, one-line description, "Add …" only for roles that can add) → the module's `<module>-table.tsx`, a Client

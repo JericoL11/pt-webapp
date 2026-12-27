@@ -32,12 +32,19 @@ export type CustomerInput = z.infer<typeof customerSchema>
 export const vehicleSchema = z
   .object({
     customerId: z.uuid(),
-    unitType: optionalText(60),
+    typeId: z.union([z.literal(""), z.uuid()], { error: "Choose a type from the list." }).transform((v) => v || null),
     brandId: z.union([z.literal(""), z.uuid()], { error: "Choose a brand from the list." }).transform((v) => v || null),
     makeModel: optionalText(120),
     plateNo: optionalText(30),
     chassisNo: optionalText(60),
     serialNo: optionalText(60),
+    engineNo: optionalText(60),
+    purchaseDate: optionalDate,
+    warrantyMonths: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 600), "Enter a number of months from 1 to 600, or leave it blank.")
+      .transform((v) => (v === "" ? null : Number(v))),
     warrantyUntil: optionalDate,
     notes: optionalText(500),
   })
@@ -50,4 +57,13 @@ export type VehicleInput = z.infer<typeof vehicleSchema>
 /** What a person calls a vehicle: its plate, else its chassis or serial number. */
 export function vehicleLabel(v: { plateNo: string | null; chassisNo: string | null; serialNo: string | null }) {
   return v.plateNo ?? v.chassisNo ?? v.serialNo ?? "The vehicle"
+}
+
+/** The last day of a warranty that runs `months` from the purchase date, or "" when either is missing. 31 Jan + 1 month is the end of February. */
+export function warrantyEnd(purchaseDate: string, months: string) {
+  const n = Number(months)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(purchaseDate) || !Number.isInteger(n) || n < 1 || n > 600) return ""
+  const [y, m, d] = purchaseDate.split("-").map(Number)
+  const lastDay = new Date(Date.UTC(y, m - 1 + n + 1, 0))
+  return new Date(Date.UTC(lastDay.getUTCFullYear(), lastDay.getUTCMonth(), Math.min(d, lastDay.getUTCDate()))).toISOString().slice(0, 10)
 }

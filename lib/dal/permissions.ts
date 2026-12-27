@@ -33,6 +33,7 @@ export const PERMISSIONS = {
 
   // Vehicle brands: back office keeps the list; everyone who edits a vehicle chooses from it
   "vehicleBrands.manage": BACK_OFFICE,
+  "vehicleTypes.manage": BACK_OFFICE,
 
   // Repair orders and payments
   "repairOrders.view": ALL,

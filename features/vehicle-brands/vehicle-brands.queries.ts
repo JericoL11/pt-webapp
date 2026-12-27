@@ -53,7 +53,7 @@ export async function listBrandVehicles(brandId: string): Promise<BrandVehicle[]
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("vehicles")
-    .select("id, customer_id, unit_type, make_model, plate_no, chassis_no, serial_no, customers!inner(name)")
+    .select("id, customer_id, vehicle_types(name), make_model, plate_no, chassis_no, serial_no, customers!inner(name)")
     .eq("brand_id", brandId)
     .is("deleted_at", null)
     .is("customers.deleted_at", null)
@@ -65,7 +65,7 @@ export async function listBrandVehicles(brandId: string): Promise<BrandVehicle[]
     customerId: v.customer_id,
     customerName: v.customers.name,
     label: v.plate_no ?? v.chassis_no ?? v.serial_no ?? "—",
-    unitType: v.unit_type,
+    unitType: v.vehicle_types?.name ?? null,
     model: v.make_model,
   }))
 }

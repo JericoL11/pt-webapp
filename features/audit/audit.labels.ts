@@ -4,6 +4,7 @@ export const MODULE_LABELS: Record<string, string> = {
   customer_contacts: "Customer contacts",
   vehicles: "Vehicles",
   vehicle_brands: "Vehicle brands",
+  vehicle_types: "Vehicle types",
   employees: "Employees",
   profiles: "Users",
   repair_orders: "Repair orders",

@@ -1310,6 +1310,69 @@ export type Database = {
           },
         ]
       }
+      vehicle_types: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_types_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_types_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_types_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_types_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "v_user_names"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicles: {
         Row: {
           brand_id: string | null
@@ -1326,6 +1389,10 @@ export type Database = {
           unit_type: string | null
           updated_at: string
           updated_by: string | null
+          engine_no: string | null
+          purchase_date: string | null
+          vehicle_type_id: string | null
+          warranty_months: number | null
           warranty_until: string | null
         }
         ComputedFields: never
@@ -1344,6 +1411,10 @@ export type Database = {
           unit_type?: string | null
           updated_at?: string
           updated_by?: string | null
+          engine_no?: string | null
+          purchase_date?: string | null
+          vehicle_type_id?: string | null
+          warranty_months?: number | null
           warranty_until?: string | null
         }
         Update: {
@@ -1361,9 +1432,20 @@ export type Database = {
           unit_type?: string | null
           updated_at?: string
           updated_by?: string | null
+          engine_no?: string | null
+          purchase_date?: string | null
+          vehicle_type_id?: string | null
+          warranty_months?: number | null
           warranty_until?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "vehicles_vehicle_type_id_fkey"
+            columns: ["vehicle_type_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_types"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "vehicles_brand_id_fkey"
             columns: ["brand_id"]

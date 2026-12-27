@@ -11,13 +11,15 @@ import { PageSkeleton } from "@/components/layout/page-skeleton"
 import { RecordTabs } from "@/components/layout/record-tabs"
 import { SectionCard } from "@/components/layout/section-card"
 import { StatusBadge } from "@/components/layout/status-badge"
+import { UrlDialog } from "@/components/layout/url-dialog"
+import { BrandForm } from "@/features/vehicle-brands/components/brand-form"
 import { Button } from "@/components/ui/button"
 import { RecordHistory } from "@/features/audit/record-history"
 import { BrandVehiclesTable } from "@/features/vehicle-brands/components/brand-vehicles-table"
 import { getBrand, listBrandVehicles } from "@/features/vehicle-brands/vehicle-brands.queries"
 import { rolesFor } from "@/lib/dal/permissions"
 import { requireRole } from "@/lib/dal/user"
-import { oneOf } from "@/lib/search-params"
+import { firstParam, oneOf } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Brand" }
 
@@ -28,9 +30,13 @@ async function BrandContent({ params, searchParams }: PageProps<"/vehicles/brand
   const brand = await getBrand(id.data)
   if (!brand) notFound()
 
-  const tab = oneOf((await searchParams).tab, ["history"] as const)
+  const sp = await searchParams
+  const tab = oneOf(sp.tab, ["history"] as const)
   const base = `/vehicles/brands/${brand.id}`
   const vehicles = tab === "history" ? [] : await listBrandVehicles(brand.id)
+
+  // The edit window lives in the URL (?edit=1).
+  const editOpen = tab !== "history" && firstParam(sp.edit) === "1"
 
   return (
     <>
@@ -38,7 +44,7 @@ async function BrandContent({ params, searchParams }: PageProps<"/vehicles/brand
       <PageHeader
         title={brand.name}
         description={<>Created {formatDate(manilaDay(brand.createdAt))} <span className="text-xs">{formatTime(brand.createdAt)}</span></>}
-        actions={<Button asChild variant="outline"><Link href={`${base}/edit`}><Pencil /> Edit</Link></Button>}
+        actions={<Button asChild variant="outline"><Link href={`${base}?edit=1`} scroll={false}><Pencil /> Edit</Link></Button>}
       />
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={brand.isActive ? "active" : "inactive"} />
@@ -58,6 +64,9 @@ async function BrandContent({ params, searchParams }: PageProps<"/vehicles/brand
           <BrandVehiclesTable rows={vehicles} />
         </SectionCard>
       )}
+      <UrlDialog open={editOpen} closeHref={base} title="Edit brand" description="Rename the brand or switch it off. Your changes are recorded in the History.">
+        {editOpen ? <BrandForm brand={brand} cancelHref={base} /> : null}
+      </UrlDialog>
     </>
   )
 }
